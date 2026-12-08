@@ -334,6 +334,8 @@ html.is-3d .hud.is-intro { opacity: 0; }
   opacity: var(--hero); white-space: nowrap;
 }
 .hud-scroll i { width: 1px; height: 20px; background: linear-gradient(var(--core), transparent); animation: hud-drop 2.2s ease-in-out infinite; transform-origin: top; }
+/* En la última tarjeta: la columna no acaba ahí, seguir bajando devuelve a la portada. */
+.hud-end { opacity: var(--end, 0); color: #dbe9ff; text-shadow: 0 0 10px rgba(0, 2, 10, .95), 0 0 3px rgba(0, 2, 10, .9); }
 @keyframes hud-drop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
 

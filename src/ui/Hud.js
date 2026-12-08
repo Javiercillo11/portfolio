@@ -47,6 +47,9 @@ export class Hud {
     const closed = 1 - MathUtils.smoothstep(s.detail, 0, 0.4);
     this.set('--hero', (1 - MathUtils.smoothstep(s.progress, 0, params.takeoff * 0.55)) * closed);
     this.set('--browse', MathUtils.smoothstep(s.browse, 0.6, 1) * closed);
+    // Pista de la última tarjeta: aparece al asentarse en ella y se va en cuanto empieza la vuelta.
+    const n = this.sections.length;
+    this.set('--end', MathUtils.smoothstep(s.cardPos, n - 1.3, n - 1.02) * MathUtils.smoothstep(s.browse, 0.9, 1) * closed);
     // Los botones de arriba solo existen en la portada: fuera de ella no se ven ni reciben foco.
     const onHero = s.progress < params.takeoff * 0.45 && s.detail < 0.05;
     if (onHero !== this.last.onHero) {

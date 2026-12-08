@@ -1,7 +1,7 @@
 /* Idiomas: el español vive en el HTML; aquí solo está el inglés. */
 const EN = {
-  'meta.title': 'Javier Sánchez · Full-stack Developer',
-  'meta.description': 'Portfolio of Javier Sánchez, a full-stack developer specialised in Angular, NestJS, Docker and generative AI with LLMs.',
+  'meta.title': 'Javier Sánchez · Software Developer',
+  'meta.description': 'Portfolio of Javier Sánchez, a software developer specialised in Angular, NestJS, Docker and generative AI with LLMs.',
   'a11y.skip': 'Skip to content',
   'a11y.newTab': '(opens in a new tab)',
   'nav.label': 'Main',
@@ -17,7 +17,7 @@ const EN = {
   'tools.menu': 'Open menu',
   'hero.status': 'Software Developer at CLAUGER · Madrid',
   'hero.hello': 'Hi, I’m',
-  'hero.role': 'Full-stack Developer · Generative AI',
+  'hero.role': 'Software Developer · Generative AI',
   'hero.text': 'I build scalable, secure web apps with Angular, React, NestJS and Docker, and I bring LLMs like Claude into real products: assistants, agents and process automation.',
   'hero.ctaProjects': 'See projects',
   'hero.ctaContact': 'Contact',
@@ -101,6 +101,7 @@ const EN = {
   'credits.model': '3D model: “Spine (collection of thunthu)” by thunthu on Sketchfab, CC Attribution licence. Modified.',
   'hud.role': 'Software Developer',
   'hud.scroll': 'Scroll to explore',
+  'hud.end': 'Scroll to return to the start',
   'hud.fullscreen': 'Fullscreen',
   'hud.sections': 'Sections',
   'hud.open': 'Open',
