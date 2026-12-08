@@ -189,6 +189,31 @@ export async function start() {
     gsap.fromTo(store, { sweep: -0.15 }, { sweep: 1.25, duration: 1.1, delay: 0.3, ease: 'power2.out' });
   }
 
+  /* Fin de la columna: si se sigue haciendo scroll en la última tarjeta, la vista se aleja hasta la
+     portada. La hélice no se rebobina: al terminar, ya lejos y sin tarjetas a la vista, salta al inicio. */
+  function returnHome() {
+    if (store.state !== State.BROWSE) return;
+    store.set(State.RETURN);
+    scroll.stop();
+    ring.hovered = -1;
+    document.body.classList.remove('is-card-hover');
+    const fast = store.reducedMotion;
+    gsap.to(store, {
+      rewind: 1, duration: fast ? 0.4 : 1.5, ease: 'power1.inOut',
+      onComplete: () => {
+        const before = ring.ring.rotation.y;
+        store.rewind = 0;
+        store.set(State.BROWSE);
+        goTo(-1);
+        camJump = false;   // la cámara ya está en la portada: sigue amortiguada, sin salto
+        // La columna gira con la hélice: se compensa el salto para que no se note.
+        spine.spinAngle += before + params.helix.yaw;
+        gsap.delayedCall(0.25, () => { if (store.state === State.BROWSE) scroll.start(); });
+      },
+    });
+  }
+  scroll.onEnd = returnHome;
+
   /* Puntero: parallax, hover y clic sobre las tarjetas */
   const pointer = new THREE.Vector2();
   const pointerSmooth = new THREE.Vector2();
@@ -388,7 +413,7 @@ export async function start() {
   if (import.meta.env.DEV) {
     // advance(n): n fotogramas a 60 fps, para pruebas en ventanas donde el navegador limita rAF.
     const advance = (n = 60) => { for (let k = 0; k < n; k++) frame(1 / 60); };
-    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, spine, orbits, gsap, advance };
+    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, returnHome, post, spine, orbits, gsap, advance };
     if (new URLSearchParams(location.search).has('gui')) {
       const { setupDevTools } = await import('../ui/DevTools.js');
       setupDevTools({ post, spine, orbits });

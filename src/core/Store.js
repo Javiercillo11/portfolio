@@ -6,6 +6,7 @@ export const State = Object.freeze({
   OPENING: 'OPENING',
   DETAIL: 'DETAIL',
   CLOSING: 'CLOSING',
+  RETURN: 'RETURN',     // desde la última tarjeta, la vista se aleja y vuelve al inicio
 });
 
 export class Store {
@@ -21,6 +22,7 @@ export class Store {
     this.detailPlain = false;   // el detalle abierto no usa la tarjeta como pantalla
     this.detailCalm = false;    // la tarjeta-pantalla se atenúa: lleva partículas encima (Skills, Contacto)
     this.detailCenter = false;  // el detalle abierto deja la tarjeta grande y centrada (Sobre mí, Skills, Contacto)
+    this.rewind = 0;         // 0…1 vuelta al inicio desde la última tarjeta (tirón del scroll y luego GSAP)
     this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
     this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0 };
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

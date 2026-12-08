@@ -101,7 +101,8 @@ export class CardRing {
     const s = this.store;
     this.shared.uTime.value = time;
     // La tarjeta activa queda algo girada y a un lado, con la columna asomando detrás.
-    const targetRot = -s.cardPos * dTheta - yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
+    // Vuelta al inicio (rewind): la hélice sigue girando mientras la cámara se aleja, y la última tarjeta se va de lado.
+    const targetRot = -(s.cardPos + 1.4 * s.rewind) * dTheta - yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
     this.ring.rotation.y = this.jump ? targetRot : THREE.MathUtils.damp(this.ring.rotation.y, targetRot, 6, dt);
     this.jump = false;
     this.ring.updateMatrixWorld(true);
