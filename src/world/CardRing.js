@@ -59,9 +59,14 @@ export class CardRing {
      (arriba en pantallas estrechas). */
   mediaTarget(camera, out) {
     const wide = innerWidth > 900;
-    const frac = wide ? 0.5 : 0.86;
-    const nx = wide ? 0.4 : 0;
-    const ny = wide ? 0.04 : 0.56;
+    let frac = wide ? 0.5 : 0.86;
+    let nx = wide ? 0.4 : 0;
+    let ny = wide ? 0.04 : 0.56;
+    // Contacto: la tarjeta queda grande y centrada (mismas medidas que .contact en styles.css).
+    if (this.store.detailCenter) {
+      frac = Math.min(wide ? 0.72 : 0.92, (0.78 * W) / H / camera.aspect);
+      nx = 0; ny = 0;
+    }
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = W / (frac * 2 * tanH * camera.aspect);
     camera.getWorldDirection(this._dir);
@@ -135,6 +140,7 @@ export class CardRing {
         opacity *= 1 - Math.max(away, lag);
       }
 
+      card.uniforms.uCalm.value = i === s.detailIndex && s.detailCalm ? 1 : 0;
       card.group.position.copy(this._p);
       if (i === (s.detailIndex >= 0 ? s.detailIndex : s.active)) this.focusPoint.copy(this._p);
       card.group.quaternion.copy(this._q);

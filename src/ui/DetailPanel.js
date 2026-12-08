@@ -1,9 +1,20 @@
+import { skillIcons, iconMarkup, drawIcon } from '../content/skillIcons.js';
+
+/* Color de cada área de Skills, en el orden del documento. */
+const AREA_COLORS = ['#55dfff', '#6fb4ff', '#b88cff', '#2fd08a', '#f0a44a', '#ff7fb0'];
+const HIVE_COLUMNS = [2, 3, 4, 5, 4, 3, 2];   // 23 celdas en un panal apaisado
+const CLOUD = 3400;      // partículas del logo de Skills
+const CLOUD_RES = 110;   // lado del lienzo donde se muestrea cada icono
+
 /* Panel de detalle: muestra un clon de la sección abierta y se cierra con un gesto de scroll
    (si el contenido no cabe, primero se desplaza y cierra al llegar al extremo). */
 const LIMIT = 30;   // basta un gesto de rueda o un arrastre corto en el extremo del contenido para cerrar
 
 export class DetailPanel {
-  constructor({ onClose }) {
+  constructor({ onClose, onContact, onSkill }) {
+    this.onContact = onContact;
+    this.onSkill = onSkill;
+    this.mouse = { x: -999, y: -999 };
     this.el = document.getElementById('detail');
     this.scroller = document.getElementById('detail-scroll');
     this.body = document.getElementById('detail-body');
@@ -17,9 +28,16 @@ export class DetailPanel {
     this.section = null;
 
     this.closeBtn.addEventListener('click', () => onClose());
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) onClose(); });
+    addEventListener('keydown', (e) => {
+      if (!this.isOpen) return;
+      if (e.key === 'Escape') onClose();
+      else if (this.links && e.key === 'ArrowLeft') this.stepContact(-1);
+      else if (this.links && e.key === 'ArrowRight') this.stepContact(1);
+    });
 
     this.el.addEventListener('wheel', (e) => this.push(e.deltaY), { passive: true });
+    this.el.addEventListener('pointermove', (e) => { this.mouse.x = e.clientX; this.mouse.y = e.clientY; });
+    this.el.addEventListener('pointerleave', () => { this.mouse.x = this.mouse.y = -999; });
     let lastY = 0;
     this.el.addEventListener('touchstart', (e) => { lastY = e.touches[0].clientY; }, { passive: true });
     this.el.addEventListener('touchmove', (e) => {
@@ -49,6 +67,22 @@ export class DetailPanel {
   setPull(p) { this.hint.style.setProperty('--p', Math.min(p, 1).toFixed(3)); }
 
   fill() {
+    this.links = null;
+    this.el.classList.toggle('is-contact', this.section.id === 'contacto');
+    this.cells = null;
+    this.el.classList.toggle('is-skills', this.section.id === 'skills');
+    if (this.section.id === 'skills') {
+      this.el.classList.remove('is-intro');
+      this.body.replaceChildren(this.skills());
+      this.setSkill(this.skillIndex ?? 0, 0);
+      return;
+    }
+    if (this.section.id === 'contacto') {
+      this.el.classList.remove('is-intro');
+      this.body.replaceChildren(this.contact());
+      this.setContact(this.contactIndex ?? 0, 0);
+      return;
+    }
     const clone = this.section.querySelector('.container').cloneNode(true);
     clone.classList.remove('reveal');
     clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
@@ -113,6 +147,242 @@ export class DetailPanel {
     const wrap = document.createDocumentFragment();
     wrap.append(card, lead, ticker);
     return wrap;
+  }
+
+  /* «Skills»: todo va dentro de la tarjeta, grande y centrada. A la izquierda, el título y un panal
+     con el icono de cada tecnología, agrupadas por área; a la derecha, el icono activo en partículas.
+     El cursor hace de lupa sobre el panal. */
+  skills() {
+    const h = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      el.className = cls;
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const sec = this.section;
+    const wrap = h('div', 'skills');
+    const head = h('header', 'contact-head');
+    head.append(h('p', 'contact-meta', this.meta.textContent), h('h2', 'contact-title', sec.querySelector('.section-title').textContent),
+      h('p', 'contact-lead', sec.querySelector('.section-lead').textContent));
+    wrap.append(head);
+    const hive = h('div', 'hive');
+    this.hive = hive;
+    const items = [];
+    sec.querySelectorAll('.card:not(.soft)').forEach((card, area) => {
+      card.querySelectorAll('.tags li[data-icon]').forEach((li) => {
+        items.push({ name: li.textContent.trim(), icon: skillIcons[li.dataset.icon], area, areaName: card.querySelector('h3').textContent });
+      });
+    });
+    // Posición de cada celda en el panal, por columnas: así cada área queda junta.
+    const slots = [];
+    HIVE_COLUMNS.forEach((n, col) => { for (let row = 0; row < n; row++) slots.push({ x: 1.5 * (col - 3), y: Math.sqrt(3) * (row - (n - 1) / 2) }); });
+    this.cells = items.slice(0, slots.length).map((item, i) => {
+      const b = h('button', 'hive-cell');
+      b.type = 'button';
+      b.style.setProperty('--c', AREA_COLORS[item.area % AREA_COLORS.length]);
+      b.setAttribute('aria-label', `${item.name} · ${item.areaName}`);
+      b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="11.4,0 5.7,9.87 -5.7,9.87 -11.4,0 -5.7,-9.87 5.7,-9.87"/><g transform="translate(-5.6 -5.6) scale(.467)">${iconMarkup(item.icon)}</g></svg>`;
+      const pick = () => { this.skillIdle = 0; this.setSkill(i, 1); };
+      b.addEventListener('pointerenter', pick);
+      b.addEventListener('focus', pick);
+      hive.append(b);
+      return { ...item, ...slots[i], el: b, s: 1, ox: 0, oy: 0 };
+    });
+    this.tip = h('span', 'hive-tip');
+    this.tip.setAttribute('aria-hidden', 'true');
+    hive.append(this.tip);
+    wrap.append(hive);
+    // Rótulo del icono de partículas.
+    this.skillLabel = h('p', 'skills-label');
+    this.skillLabel.setAttribute('aria-live', 'polite');
+    this.sName = h('span', 'contact-name');
+    this.sArea = h('span', 'skills-area');
+    this.skillLabel.append(this.sName, this.sArea);
+    // Logo de partículas en 2D: plano y con el color del área (en Contacto son volúmenes 3D).
+    this.cloudCanvas = h('canvas', 'skills-cloud');
+    this.cloudCanvas.setAttribute('aria-hidden', 'true');
+    this.cloud ??= Array.from({ length: CLOUD }, () => ({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.6, vx: 0, vy: 0, seed: Math.random() }));
+    this.cloudTargets = new Map();
+    wrap.append(this.cloudCanvas, this.skillLabel);
+    return wrap;
+  }
+
+  setSkill(i, dir) {
+    const cell = this.cells[i];
+    const changed = i !== this.skillIndex;
+    this.skillIndex = i;
+    this.cells.forEach((c, k) => {
+      c.el.classList.toggle('on', k === i);
+      c.el.classList.toggle('same', c.area === cell.area);
+    });
+    this.sName.textContent = cell.name;
+    this.sArea.textContent = cell.areaName;
+    this.skillLabel.style.setProperty('--c', cell.el.style.getPropertyValue('--c'));
+    this.tip.textContent = cell.name;
+    if (changed || !dir) { this.cloudGoal = this.cloudTarget(cell); this.cloudColor = cell.el.style.getPropertyValue('--c'); this.cloudSince = dir ? 0 : 9; }
+    if (dir && changed) {
+      this.skillLabel.classList.remove('is-swap');
+      void this.skillLabel.offsetWidth;
+      this.skillLabel.classList.add('is-swap');
+    }
+    if (changed || !dir) this.onSkill?.(i, dir);
+  }
+
+  /* Puntos del logo: posiciones al azar dentro de la silueta del icono, en −0,5…0,5. */
+  cloudTarget(cell) {
+    if (this.cloudTargets.has(cell.icon)) return this.cloudTargets.get(cell.icon);
+    const c = document.createElement('canvas');
+    c.width = c.height = CLOUD_RES;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.translate(CLOUD_RES * 0.04, CLOUD_RES * 0.04);
+    drawIcon(ctx, cell.icon, CLOUD_RES * 0.92);
+    const data = ctx.getImageData(0, 0, CLOUD_RES, CLOUD_RES).data;
+    const inside = [];
+    for (let i = 0; i < CLOUD_RES * CLOUD_RES; i++) if (data[i * 4 + 3] > 100) inside.push(i);
+    const pts = new Float32Array(CLOUD * 2);
+    for (let i = 0; i < CLOUD; i++) {
+      const p = inside[Math.floor(Math.random() * inside.length)] ?? 0;
+      pts[i * 2] = ((p % CLOUD_RES) + Math.random()) / CLOUD_RES - 0.5;
+      pts[i * 2 + 1] = (Math.floor(p / CLOUD_RES) + Math.random()) / CLOUD_RES - 0.5;
+    }
+    this.cloudTargets.set(cell.icon, pts);
+    return pts;
+  }
+
+  /* Nube 2D: cada partícula va con un muelle a su punto del logo; al cambiar de icono un remolino
+     las dispersa, y el ratón las aparta. */
+  cloudFrame(t, dt, calm) {
+    const canvas = this.cloudCanvas;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(devicePixelRatio, 2);
+    if (canvas.width !== Math.round(rect.width * dpr)) { canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr); }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    const size = rect.height * 0.56, cx = rect.width / 2, cy = rect.height * 0.43;
+    const mx = (this.mouse.x - rect.left - cx) / size, my = (this.mouse.y - rect.top - cy) / size;
+    this.cloudSince += dt;
+    const since = this.cloudSince, burst = Math.max(0, 1 - since / 0.55), goal = this.cloudGoal;
+    const px = Math.max(1.4, size / 190);
+    for (let i = 0; i < CLOUD; i++) {
+      const p = this.cloud[i];
+      const tx = goal[i * 2], ty = goal[i * 2 + 1];
+      if (calm) { p.x = tx; p.y = ty; p.vx = p.vy = 0; }
+      else {
+        const k = since > p.seed * 0.5 ? 26 : 0;
+        let ax = (tx - p.x) * k, ay = (ty - p.y) * k;
+        ax += (-p.y * 9 + Math.sin(p.seed * 50 + t * 5) * 3) * burst; ay += (p.x * 9 + Math.cos(p.seed * 70 + t * 4) * 3) * burst;
+        const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+        if (d2 < 0.03) { const f = (0.03 - d2) * 2200; ax += dx * f; ay += dy * f; }
+        p.vx = (p.vx + ax * dt) * 0.88; p.vy = (p.vy + ay * dt) * 0.88;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+      const r = px * (0.8 + p.seed * 1.1);
+      ctx.globalAlpha = 0.5 + 0.5 * p.seed;
+      // Las que van rápido se encienden en blanco.
+      ctx.fillStyle = Math.hypot(p.vx, p.vy) > 0.4 ? '#eaf6ff' : this.cloudColor;
+      ctx.fillRect(cx + p.x * size - r / 2, cy + p.y * size - r / 2, r, r);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* Cada fotograma: lupa del cursor sobre el panal y, sin interacción, paso automático de celda. */
+  hiveFrame(now) {
+    if (!this.isOpen || !this.cells) return;
+    this.hiveRaf = requestAnimationFrame((t) => this.hiveFrame(t));
+    const dt = Math.min((now - (this.hiveLast ?? now)) / 1000, 0.05);
+    this.hiveLast = now;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rect = this.hive.getBoundingClientRect();
+    const R = rect.width / 11.6;
+    this.hive.style.height = `${(R * 9.7).toFixed(1)}px`;
+    const cx = rect.width / 2, cy = (R * 9.7) / 2;
+    const mx = this.mouse.x - rect.left, my = this.mouse.y - rect.top;
+    const over = mx > -R && my > -R && mx < rect.width + R && my < R * 10.7;
+    this.hive.classList.toggle('is-over', over);
+    this.skillIdle = (this.skillIdle ?? 0) + dt;
+    if (!calm && !over && this.skillIdle > 3.4) { this.skillIdle = 0; this.setSkill((this.skillIndex + 1) % this.cells.length, 1); }
+    const k = Math.min(1, dt * 12);
+    for (const c of this.cells) {
+      const bx = cx + c.x * R, by = cy + c.y * R;
+      const dx = bx - mx, dy = by - my;
+      const m = over && !calm ? Math.exp(-(dx * dx + dy * dy) / (2 * (R * 1.9) ** 2)) : 0;
+      c.s += (1 + 0.42 * m - c.s) * k; c.ox += (dx * m * 0.3 - c.ox) * k; c.oy += (dy * m * 0.3 - c.oy) * k;
+      const bob = calm ? 0 : Math.sin(now / 900 + c.x * 1.3 + c.y) * 1.5;
+      c.el.style.width = c.el.style.height = `${(R * 2).toFixed(1)}px`;
+      c.el.style.transform = `translate(${(bx + c.ox - R).toFixed(1)}px, ${(by + c.oy + bob - R).toFixed(1)}px) scale(${c.s.toFixed(3)})`;
+      c.el.style.zIndex = Math.round(c.s * 100);
+    }
+    this.cloudFrame(now / 1000, dt, calm);
+    const hot = this.cells[this.skillIndex];
+    this.tip.style.transform = `translate(calc(${(cx + hot.x * R + hot.ox).toFixed(1)}px - 50%), ${(cy + hot.y * R + hot.oy + R * 0.92 * hot.s).toFixed(1)}px)`;
+  }
+
+  /* «Contacto»: todo va dentro de la tarjeta, grande y centrada. Arriba el título; en el centro,
+     un icono de partículas por vía de contacto, de uno en uno, que se cambia con las flechas. */
+  contact() {
+    const h = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      el.className = cls;
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const sec = this.section;
+    this.links = [...sec.querySelectorAll('.contact-card')].map((a) => ({
+      href: a.getAttribute('href'), blank: a.target === '_blank',
+      name: a.querySelector('strong').textContent, value: a.querySelector('.val').textContent,
+      note: a.querySelector('.sr-only')?.textContent ?? '',
+    }));
+    const wrap = h('div', 'contact');
+    const head = h('header', 'contact-head');
+    head.append(h('p', 'contact-meta', this.meta.textContent), h('h2', 'contact-title', sec.querySelector('.section-title').textContent),
+      h('p', 'contact-lead', sec.querySelector('.section-lead').textContent));
+    this.cLink = h('a', 'contact-link');
+    const arrow = (cls, dir) => {
+      const b = h('button', `contact-arrow ${cls}`);
+      b.type = 'button';
+      b.innerHTML = '<svg viewBox="0 0 56 12" aria-hidden="true"><path d="M1 8.5h54M1 8.5l12-7"/></svg>';
+      b.addEventListener('click', () => this.stepContact(dir));
+      return b;
+    };
+    this.cPrev = arrow('prev', -1);
+    this.cNext = arrow('next', 1);
+    const label = h('p', 'contact-label');
+    this.cName = h('span', 'contact-name');
+    this.cValue = h('span', 'contact-value');
+    label.setAttribute('aria-live', 'polite');
+    label.append(this.cName, this.cValue);
+    const dots = h('p', 'contact-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    this.cDots = this.links.map(() => dots.appendChild(h('i', '')));
+    wrap.append(head, this.cPrev, this.cLink, this.cNext, label, dots, h('p', 'contact-credits', sec.querySelector('.contact-credits')?.textContent));
+    return wrap;
+  }
+
+  stepContact(dir) {
+    const n = this.links.length;
+    this.setContact((this.contactIndex + dir + n) % n, dir);
+  }
+
+  setContact(i, dir) {
+    const n = this.links.length;
+    const link = this.links[i];
+    this.contactIndex = i;
+    this.cLink.href = link.href;
+    this.cLink.target = link.blank ? '_blank' : '';
+    this.cLink.rel = link.blank ? 'noopener' : '';
+    this.cLink.setAttribute('aria-label', `${link.name}: ${link.value} ${link.note}`.trim());
+    this.cName.textContent = link.name;
+    this.cValue.textContent = link.value;
+    // Las flechas se anuncian con el nombre del contacto al que llevan.
+    this.cPrev.setAttribute('aria-label', this.links[(i - 1 + n) % n].name);
+    this.cNext.setAttribute('aria-label', this.links[(i + 1) % n].name);
+    this.cDots.forEach((d, k) => d.classList.toggle('on', k === i));
+    const label = this.cName.parentElement;
+    label.classList.remove('is-swap');
+    if (dir) { void label.offsetWidth; label.classList.add('is-swap'); }
+    this.onContact?.(i, dir);
   }
 
   /* Escribe el texto en el párrafo resaltando las tecnologías que menciona. */
@@ -186,6 +456,9 @@ export class DetailPanel {
   open(section, meta) {
     this.section = section;
     this.meta.textContent = meta;
+    this.contactIndex = 0;
+    this.skillIndex = 0;
+    this.skillIdle = 0;
     this.fill();
     this.pull = 0;
     this.setPull(0);
@@ -198,6 +471,9 @@ export class DetailPanel {
     // El foco pasa al contenido (no al botón de cerrar, que solo aparece al tabular).
     this.scroller.focus({ preventScroll: true });
     if (section.id === 'sobre-mi') this.animateIntro();
+    cancelAnimationFrame(this.hiveRaf);
+    this.hiveLast = undefined;
+    if (this.cells) this.hiveRaf = requestAnimationFrame((t) => this.hiveFrame(t));
     clearInterval(this.clockTimer);
     this.tick();
     this.clockTimer = setInterval(() => this.tick(), 1000);
@@ -209,6 +485,8 @@ export class DetailPanel {
     this.introToken++;   // corta la animación en curso: el texto nuevo aparece ya completo
     this.fill();
     this.tick();
+    cancelAnimationFrame(this.hiveRaf);
+    if (this.cells) this.hiveRaf = requestAnimationFrame((t) => this.hiveFrame(t));
   }
 
   close() {
@@ -216,6 +494,7 @@ export class DetailPanel {
     this.isOpen = false;
     this.introToken++;
     clearInterval(this.clockTimer);
+    cancelAnimationFrame(this.hiveRaf);
     clearTimeout(this.decay);
     this.el.classList.remove('is-open');
     this.hideTimer = setTimeout(() => { this.el.hidden = true; }, 600);

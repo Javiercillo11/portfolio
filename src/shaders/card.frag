@@ -3,7 +3,7 @@
 uniform vec2 uSize;
 uniform vec3 uGlow, uTint, uTintB;
 uniform float uFocus, uOpacity, uHover, uTime, uRadius, uKind;
-uniform float uDetail, uHasPhoto;   // 1 cuando la tarjeta es la pantalla del detalle · hay foto
+uniform float uDetail, uHasPhoto, uCalm;   // uCalm: pantalla atenuada, para poner contenido encima   // 1 cuando la tarjeta es la pantalla del detalle · hay foto
 uniform sampler2D uPhoto;
 uniform vec2 uMouse;         // posición del ratón sobre la tarjeta, en unidades de la tarjeta
 uniform sampler2D uScene;   // la escena sin tarjetas, a baja resolución
@@ -141,10 +141,12 @@ void main() {
       media = mix(photo, photo * (uTint * 1.1 + 0.4), 0.12) * 0.85;
     }
     // Estela del ratón: una mancha oscura llena de motas que centellean, como al remover el agua.
-    float wake = exp(-dd * 2.4) * uHover;
+    float wake = exp(-dd * 2.4) * uHover * (1.0 - uCalm);
     vec2 cell = floor((p + bend * 3.0) * 44.0);
     float mote = step(0.7, hash(cell)) * (0.45 + 0.55 * sin(t * 6.0 + hash(cell + 3.0) * 40.0));
     media = mix(media, media * 0.16 + (uTint * 1.4 + 0.45) * mote, wake);
+    // Con contenido encima la pantalla baja a un vidrio oscuro, algo más claro hacia los bordes.
+    media *= mix(1.0, 0.16 + 0.2 * smoothstep(0.25, 1.3, length(p * vec2(0.8, 1.2))), uCalm);
     fill = mix(fill, media * (0.88 + 0.24 * grain), uDetail);
   }
 

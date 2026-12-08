@@ -19,6 +19,8 @@ export class Store {
     this.detail = 0;         // 0 hélice, 1 detalle abierto (lo anima GSAP)
     this.detailIndex = -1;
     this.detailPlain = false;   // el detalle abierto no usa la tarjeta como pantalla
+    this.detailCalm = false;    // la tarjeta-pantalla se atenúa: lleva partículas encima (Skills, Contacto)
+    this.detailCenter = false;  // el detalle abierto deja la tarjeta grande y centrada (Sobre mí, Skills, Contacto)
     this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
     this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0 };
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

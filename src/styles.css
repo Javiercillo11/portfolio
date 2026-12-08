@@ -388,7 +388,7 @@ html.is-3d .detail.is-open { opacity: 1; transform: none; }
 .detail.is-open .detail-body .container > *:nth-child(n+5) { animation-delay: .24s; }
 @keyframes detail-rise { from { opacity: 0; transform: translateY(16px); } }
 .detail-hint {
-  display: flex; align-items: center; gap: 12px; padding: 10px 28px 18px clamp(24px, 4vw, 56px);
+  display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 28px 18px;
   font: 400 .64rem var(--hud-mono); text-transform: uppercase; letter-spacing: .16em; color: #8fb0e6;
   --p: 0;
 }
@@ -417,7 +417,7 @@ html.is-3d .loader { display: grid; }
 }
 
 /* «Sobre mí»: ficha de identidad centrada */
-html.is-3d .detail.is-intro { background: radial-gradient(90% 80% at 50% 45%, rgba(0, 3, 16, .62), rgba(0, 2, 10, .88)); }
+html.is-3d .detail.is-intro { background: none; }
 .detail.is-intro .detail-scroll { width: min(940px, 100%); margin: 0 auto; padding: 32px 28px 16px; }
 /* Centrado vertical: el primer hijo del contenedor está oculto aquí, así que los márgenes van en el cuerpo. */
 .detail.is-intro .detail-body { margin-top: auto; margin-bottom: auto; }
@@ -513,3 +513,102 @@ html.is-3d .detail.is-intro { background: radial-gradient(90% 80% at 50% 45%, rg
   .detail.is-intro .about-text p + p { margin-top: 10px; }
   .detail.is-intro .detail-scroll { padding-top: 24px; }
 }
+
+/* «Contacto»: el contenido va dentro de la tarjeta, grande y centrada.
+   --cw repite el tamaño que CardRing.mediaTarget da a la tarjeta (ancho 72 %, alto máximo 78 %). */
+html.is-3d .detail:is(.is-contact, .is-skills) { background: none; --cw: min(72vw, 124.8vh); }
+.detail:is(.is-contact, .is-skills) .detail-scroll { position: absolute; inset: 0; width: auto; padding: 0; overflow: hidden; align-items: center; justify-content: center; }
+.detail:is(.is-contact, .is-skills) .detail-meta { display: none; }
+.detail:is(.is-contact, .is-skills) .detail-body { margin: auto; }
+.detail:is(.is-contact, .is-skills) .detail-hint { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding-left: 28px; }
+.contact { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #eafff5; }
+.contact > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
+.contact-head { position: absolute; left: 6.5%; top: 9%; max-width: 44%; }
+.contact-meta { font: 400 .72rem var(--hud-mono); letter-spacing: .2em; color: #7dffc4; margin-bottom: 12px; }
+.contact-title { font: 300 clamp(1.5rem, 2.6vw, 2.3rem)/1.1 var(--hud-mono); text-transform: uppercase; color: #fff; margin-bottom: 12px; }
+.contact-lead { font: 400 clamp(.74rem, 1vw, .88rem)/1.6 var(--hud-mono); color: #c3e6d6; }
+/* El icono de partículas vive en el lienzo 3D; este enlace transparente lo hace pulsable. */
+.contact-link { position: absolute; left: 50%; top: 50%; width: 32%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; animation: none; }
+.contact-arrow {
+  position: absolute; top: 50%; width: 72px; height: 48px; margin-top: -24px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: #c3e6d6; display: grid; place-items: center; transition: color .25s, transform .35s cubic-bezier(.16, 1, .3, 1);
+}
+.contact-arrow svg { width: 56px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1; }
+.contact-arrow.prev { left: 21%; }
+.contact-arrow.next { right: 21%; }
+.contact-arrow.next svg { transform: scaleX(-1); }
+.contact-arrow:hover { color: #fff; }
+.contact-arrow.prev:hover { transform: translateX(-6px); }
+.contact-arrow.next:hover { transform: translateX(6px); }
+.contact-label { position: absolute; left: 0; right: 0; bottom: 11.5%; display: grid; justify-items: center; gap: 10px; pointer-events: none; }
+.contact-name { position: relative; padding: 9px 22px; font-size: .86rem; letter-spacing: .12em; color: #fff; }
+/* Corchetes a los lados del nombre. */
+.contact-name::before, .contact-name::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7px; border: 1px solid #7dffc4; }
+.contact-name::before { left: 0; border-right: 0; }
+.contact-name::after { right: 0; border-left: 0; }
+.contact-value { font-size: .74rem; color: #c3e6d6; }
+.contact-label.is-swap > * { animation: contact-swap .9s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes contact-swap { 0% { opacity: 0; filter: blur(6px); letter-spacing: .4em; } 45% { opacity: 0; } }
+.contact-dots { position: absolute; left: 0; right: 0; bottom: 5.5%; display: flex; justify-content: center; gap: 8px; }
+.contact-dots i { width: 14px; height: 2px; background: rgba(195, 230, 214, .3); transition: background .3s, width .3s; }
+.contact-dots i.on { width: 26px; background: #7dffc4; }
+html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; margin-top: 12px; max-width: 520px; font-family: var(--font, inherit); }
+@media (max-width: 900px) {
+  html.is-3d .detail:is(.is-contact, .is-skills) { --cw: min(92vw, 124.8vh); background: none; }
+  .detail:is(.is-contact, .is-skills) .detail-scroll { padding: 0; }
+  /* En estrecho el título no cabe dentro: va encima de la tarjeta. */
+  .contact-head { left: 0; top: auto; bottom: 100%; max-width: none; padding-bottom: 18px; }
+  .contact-arrow.prev { left: 2%; }
+  .contact-arrow.next { right: 2%; }
+  .contact-label { bottom: 3%; gap: 2px; }
+  .contact-name { padding: 6px 16px; font-size: .74rem; }
+  .contact-dots { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .contact > *, .contact-label.is-swap > * { animation: none; } }
+
+/* «Skills»: todo dentro de la tarjeta (mismo tamaño que .contact). Izquierda: título y panal de iconos;
+   derecha: el icono activo en partículas y su rótulo. */
+.skills { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #eaf2ff; }
+.skills > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
+.skills .contact-head { max-width: 40%; }
+.skills .contact-meta { color: var(--cyan-400); }
+.skills .contact-lead { color: #a9bbd9; }
+/* El alto del panal lo fija hiveFrame: 0,836 × su ancho. */
+.hive { position: absolute; left: 6.5%; bottom: 8%; width: 35%; }
+.hive-cell {
+  position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; color: var(--c);
+  clip-path: polygon(100% 50%, 75% 93.3%, 25% 93.3%, 0 50%, 25% 6.7%, 75% 6.7%);
+  opacity: .5; transition: opacity .3s, color .3s; will-change: transform;
+}
+.hive-cell svg { display: block; width: 100%; height: 100%; font-family: var(--hud-mono); }
+.hive-cell polygon { fill: color-mix(in srgb, var(--c) 9%, rgba(2, 10, 34, .72)); stroke: color-mix(in srgb, var(--c) 55%, transparent); stroke-width: .35; transition: fill .3s, stroke .3s; }
+.hive-cell.same { opacity: 1; }
+.hive-cell.same polygon { fill: color-mix(in srgb, var(--c) 18%, rgba(2, 10, 34, .72)); }
+.hive-cell.on { color: #fff; }
+.hive-cell.on polygon { fill: color-mix(in srgb, var(--c) 38%, rgba(2, 10, 34, .7)); stroke: var(--c); stroke-width: .7; }
+.hive-cell:focus-visible { outline: 0; }
+.hive-cell:focus-visible polygon { stroke: #fff; stroke-width: .9; }
+.hive-tip {
+  display: none; position: absolute; left: 0; top: 0; z-index: 300; pointer-events: none; white-space: nowrap;
+  font: 400 .72rem var(--hud-mono); color: #fff; padding: 4px 11px; border-radius: 999px;
+  background: rgba(2, 10, 34, .92); border: 1px solid rgba(143, 176, 230, .5);
+}
+/* Lienzo del logo de partículas: la mitad derecha de la tarjeta. */
+.skills-cloud { position: absolute; left: 46%; top: 0; width: 54%; height: 100%; pointer-events: none; }
+.skills-label {
+  position: absolute; left: 46%; right: 0; bottom: 9%; display: grid; justify-items: center; gap: 8px;
+  pointer-events: none; --c: #55dfff;
+}
+.skills-label .contact-name::before, .skills-label .contact-name::after { border-color: var(--c); }
+.skills-area { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--c); }
+.skills-label.is-swap > * { animation: contact-swap .9s cubic-bezier(.16, 1, .3, 1) both; }
+@media (max-width: 900px) {
+  /* En estrecho solo el logo cabe dentro: el título va encima de la tarjeta y el panal debajo,
+     y el nombre ya lo da la etiqueta del panal. */
+  .skills .contact-head { max-width: none; }
+  .skills-label { display: none; }
+  .skills-cloud { left: 0; width: 100%; }
+  .hive { left: 12%; bottom: auto; top: 100%; width: 76%; margin-top: 14px; }
+  .hive-tip { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .skills > *, .skills-label.is-swap > * { animation: none; } }

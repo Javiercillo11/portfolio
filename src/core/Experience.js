@@ -11,6 +11,7 @@ import { Background } from '../world/Background.js';
 import { Particles } from '../world/Particles.js';
 import { Plankton } from '../world/Plankton.js';
 import { CardRing } from '../world/CardRing.js';
+import { ParticleIcons, contactIcons } from '../world/ParticleIcons.js';
 import { PostFX } from '../post/PostFX.js';
 import { Hud } from '../ui/Hud.js';
 import { DetailPanel } from '../ui/DetailPanel.js';
@@ -64,6 +65,8 @@ export async function start() {
   const plankton = new Plankton(store, quality);
   const background = new Background(store, quality);
   const ring = new CardRing(store, sections.length);
+  const contactIndex = ids.indexOf('contacto');
+  const icons = contactIndex >= 0 ? new ParticleIcons(ring.cards[contactIndex], quality, contactIcons) : null;
   stage.add(spine.group, orbits.group, particles.group, plankton.group);
   scene.add(background.group, stage, ring.ring, ring.group);
   const post = new PostFX(renderer, scene, camera, store, quality, ring.focusPoint);
@@ -94,7 +97,10 @@ export async function start() {
   /* Scroll, panel, rutas e interfaz */
   const scroll = new Scroll(store, sections.length);
   scroll.stop();
-  const panel = new DetailPanel({ onClose: () => requestClose() });
+  const panel = new DetailPanel({
+    onClose: () => requestClose(),
+    onContact: (i, dir) => icons?.show(i, dir, store.reducedMotion),
+  });
   const router = new Router(ids, {
     onOpen: (i) => { if (store.state === State.BROWSE) { goTo(i); openDetail(i); } },
     onClose: () => closeDetail(),
@@ -139,7 +145,10 @@ export async function start() {
     store.set(State.OPENING);
     closeRequested = false;
     store.detailIndex = i;
-    store.detailPlain = ids[i] === 'sobre-mi';
+    // «Sobre mí», «Skills» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
+    store.detailPlain = false;
+    store.detailCenter = ids[i] === 'contacto' || ids[i] === 'sobre-mi' || ids[i] === 'skills';
+    store.detailCalm = store.detailCenter;
     ring.hovered = -1;
     document.body.classList.remove('is-card-hover');
     scroll.stop();
@@ -235,6 +244,7 @@ export async function start() {
     const pr = renderer.getPixelRatio();
     const pointScale = (innerHeight * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     for (const m of [spine, orbits, particles, plankton]) m.resize(pointScale, pr);
+    icons?.resize(pointScale);
     background.resize(pointScale, pr);
   }
 
@@ -325,6 +335,7 @@ export async function start() {
       }
     }
     ring.update(time, dt, camera, pointerSmooth);
+    icons?.update(time, store, pointer, camera);
     spine.update(time, dt, ring.ring.rotation.y);
     orbits.update(time, dt);
     particles.update(time);
