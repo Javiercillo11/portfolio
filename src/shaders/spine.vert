@@ -5,6 +5,7 @@ attribute vec3 aCenter;
 uniform float uTime, uWave;
 varying vec3 vNormal, vViewDir;
 varying float vHeight, vIndex;
+varying vec3 vObj, vWorld;
 
 void main() {
   vec3 p = position;
@@ -17,6 +18,8 @@ void main() {
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vNormal = normalize(mat3(modelMatrix) * n);
   vViewDir = normalize(cameraPosition - wp.xyz);
+  vObj = position;
+  vWorld = wp.xyz;
   vHeight = aHeight;
   vIndex = aIndex;
   gl_Position = projectionMatrix * viewMatrix * wp;

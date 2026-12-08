@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Card } from './Card.js';
-import { params, sectionTones } from '../content/theme.js';
+import { params, sectionTones, sectionAccents } from '../content/theme.js';
 
-const { dTheta, y0, dY, radius } = params.helix;
+const { dTheta, y0, dY, radius, yaw } = params.helix;
 const W = params.card.width;
 const H = params.card.height;
 const smooth = THREE.MathUtils.smoothstep;
@@ -19,8 +19,11 @@ export class CardRing {
     this.raycaster = new THREE.Raycaster();
     this.shared = {
       uTime: { value: 0 },
+      uScene: { value: null },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      blank: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1),
       faceGeo: new THREE.PlaneGeometry(W, H),
-      bodyGeo: new RoundedBoxGeometry(W, H, 0.08, 4, 0.1),
+      bodyGeo: new RoundedBoxGeometry(W, H, 0.14, 5, 0.13),
     };
     this.slots = [];
     this.cards = [];
@@ -33,12 +36,16 @@ export class CardRing {
       this.slots.push(slot);
       const card = new Card(i, this.shared);
       card.uniforms.uTint.value.set(sectionTones[i % sectionTones.length]);
+      card.uniforms.uTintB.value.set(sectionAccents[i % sectionAccents.length]);
+      card.uniforms.uGlow.value.set(sectionTones[i % sectionTones.length]).lerp(new THREE.Color('#bfe3ff'), 0.25);
       this.group.add(card.group);
       this.cards.push(card);
     }
     this.jump = true;
+    this.focusPoint = new THREE.Vector3(0, y0, radius);   // dónde enfoca la cámara
     this._p = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3();
     this._t = new THREE.Vector3(); this._n = new THREE.Vector3(); this._c = new THREE.Vector3();
+    this._m = new THREE.Vector3();
     this._dir = new THREE.Vector3(); this._right = new THREE.Vector3(); this._up = new THREE.Vector3();
   }
 
@@ -48,12 +55,13 @@ export class CardRing {
     return Promise.all(this.cards.map((c, i) => c.setContent(items[i])));
   }
 
-  /* Posición del detalle: a la derecha del panel en pantallas anchas, arriba en estrechas. */
-  detailTarget(camera, out) {
+  /* Pantalla del detalle: tras la zambullida, la tarjeta se asienta a la derecha del texto
+     (arriba en pantallas estrechas). */
+  mediaTarget(camera, out) {
     const wide = innerWidth > 900;
-    const frac = wide ? 0.4 : 0.8;
-    const nx = wide ? 0.44 : 0;
-    const ny = wide ? 0 : 0.62;
+    const frac = wide ? 0.5 : 0.86;
+    const nx = wide ? 0.4 : 0;
+    const ny = wide ? 0.04 : 0.56;
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = W / (frac * 2 * tanH * camera.aspect);
     camera.getWorldDirection(this._dir);
@@ -65,17 +73,30 @@ export class CardRing {
       .addScaledVector(this._up, ny * tanH * dist);
   }
 
+  /* Zambullida: al abrir, la tarjeta viene de frente hacia la cámara hasta llenar la pantalla. */
+  detailTarget(camera, out) {
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // Tan cerca que la tarjeta desborda la pantalla por los cuatro lados.
+    const dist = Math.min(W / (1.9 * 2 * tanH * camera.aspect), H / (1.9 * 2 * tanH));
+    camera.getWorldDirection(this._dir);
+    return out.copy(camera.position).addScaledVector(this._dir, Math.max(dist, 0.18));
+  }
+
   pick(pointer, camera) {
     this.raycaster.setFromCamera(pointer, camera);
     const faces = this.cards.filter((c) => c.group.visible && c.uniforms.uOpacity.value > 0.3).map((c) => c.face);
     const hit = this.raycaster.intersectObjects(faces, false)[0];
-    return hit ? hit.object.userData.card : -1;
+    if (!hit) return -1;
+    // Punto de impacto en coordenadas de la tarjeta, para las ondas del ratón.
+    this.cards[hit.object.userData.card].uniforms.uMouse.value.set((hit.uv.x - 0.5) * W, (hit.uv.y - 0.5) * H);
+    return hit.object.userData.card;
   }
 
   update(time, dt, camera, pointer) {
     const s = this.store;
     this.shared.uTime.value = time;
-    const targetRot = -s.cardPos * dTheta;
+    // La tarjeta activa queda algo girada y a un lado, con la columna asomando detrás.
+    const targetRot = -s.cardPos * dTheta - yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
     this.ring.rotation.y = this.jump ? targetRot : THREE.MathUtils.damp(this.ring.rotation.y, targetRot, 6, dt);
     this.jump = false;
     this.ring.updateMatrixWorld(true);
@@ -86,17 +107,26 @@ export class CardRing {
       const slot = this.slots[i];
       slot.matrixWorld.decompose(this._p, this._q, this._s);
       const focus = 1 - THREE.MathUtils.clamp(Math.abs(s.cardPos - i), 0, 1);
-      let opacity = s.browse * THREE.MathUtils.lerp(0.32, 1, focus);
-      let scale = THREE.MathUtils.lerp(0.72, 1, focus);
+      // Las tarjetas no aparecen hasta que la cámara casi ha llegado a la primera, y solo se muestran
+      // la activa y sus vecinas inmediatas; el resto de la hélice queda oculto.
+      const arrive = smooth(s.browse, 0.6, 1);
+      const near = 1 - smooth(Math.abs(s.cardPos - i), 1.15, 1.9);
+      // Opacas siempre que se ven: si fueran translúcidas, la escena nítida se colaría a través del vidrio.
+      let opacity = arrive * near;
+      let scale = THREE.MathUtils.lerp(0.94, 1, focus);
       this._n.set(0, 0, 1).applyQuaternion(this._q);
 
       if (i === s.detailIndex && d > 0) {
-        // La tarjeta abierta vuela hacia la cámara; al volver describe un pequeño arco.
+        // La tarjeta abierta viene hacia la cámara; al cerrar hace el camino inverso y emerge.
         this.detailTarget(camera, this._t);
-        this._p.lerp(this._t, d);
-        this._p.y += Math.sin(d * Math.PI) * 0.35;
-        this._q.slerp(camera.quaternion, d);
+        this.mediaTarget(camera, this._m);
+        // Dos tiempos: primero llena la pantalla; después se retira y queda como pantalla del detalle.
+        this._p.lerp(this._t, smooth(d, 0, 0.62));
+        this._p.lerp(this._m, smooth(d, 0.55, 1));
+        this._q.slerp(camera.quaternion, Math.min(d * 1.6, 1));
         opacity = THREE.MathUtils.lerp(opacity, 1, d);
+        // En «Sobre mí» no queda pantalla: la tarjeta se atraviesa y el protagonismo es de la ficha.
+        if (s.detailPlain) opacity *= 1 - smooth(d, 0.6, 0.9);
         scale = THREE.MathUtils.lerp(scale, 1, d);
       } else if (d > 0) {
         // Las demás se apartan del eje y se desvanecen, escalonadas.
@@ -106,11 +136,12 @@ export class CardRing {
       }
 
       card.group.position.copy(this._p);
+      if (i === (s.detailIndex >= 0 ? s.detailIndex : s.active)) this.focusPoint.copy(this._p);
       card.group.quaternion.copy(this._q);
       card.group.scale.setScalar(scale);
       this._n.set(0, 0, 1).applyQuaternion(this._q);
       const facing = smooth(this._n.dot(this._c.copy(camera.position).sub(this._p).normalize()), 0.05, 0.4);
-      card.apply(focus, opacity, facing, pointer, dt, this.hovered === i && d === 0, Math.min(d * 3, 1));
+      card.apply(focus, opacity, facing, pointer, dt, this.hovered === i, i === s.detailIndex ? d : 0);
     });
   }
 }

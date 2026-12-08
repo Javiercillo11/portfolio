@@ -44,6 +44,12 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="M19 3v4M21 5h-4"/></symbol>
   <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+  <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+  <!-- Ondulación de agua para el contenido de los botones al pasar el ratón. -->
+  <filter id="hud-water" x="-20%" y="-40%" width="140%" height="180%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="2" seed="3" result="n"><animate attributeName="baseFrequency" dur="3.2s" values="0.02 0.09;0.035 0.14;0.02 0.09" repeatCount="indefinite"/></feTurbulence>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z"/></symbol>
 </svg>
 
@@ -55,39 +61,27 @@
 
 <div class="hud is-intro" id="hud">
   <div class="hud-top">
-    <span class="hud-brand" aria-hidden="true">javier<span>.dev</span></span>
     <div class="hud-tools">
+      <button class="hud-btn" id="hud-fullscreen" type="button" aria-pressed="false" aria-label="Pantalla completa" data-i18n-attr="aria-label:hud.fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg></button>
       <button class="hud-btn lang-btn" type="button" aria-label="Switch to English" data-i18n-attr="aria-label:tools.lang" lang="en"><span aria-hidden="true" data-i18n="tools.langShort">EN</span></button>
-      <button class="hud-btn" id="hud-fullscreen" type="button" aria-pressed="false" data-i18n="hud.fullscreen">Pantalla completa</button>
     </div>
   </div>
 
-  <div class="hud-hero" id="hud-hero" aria-hidden="true">
-    <p class="hud-kicker" data-i18n="hero.status">Software Developer en CLAUGER · Madrid</p>
-    <p class="hud-name">Javier Sánchez</p>
-    <p class="hud-role" data-i18n="hud.role">Software Developer</p>
-  </div>
+  <span id="hud-role" hidden data-i18n="hud.role">Software Developer</span>
   <p class="hud-scroll" id="hud-scroll" aria-hidden="true"><span data-i18n="hud.scroll">Scroll para explorar</span><i></i></p>
 
   <span id="hud-open" hidden data-i18n="hud.open">Abrir</span>
   <nav class="hud-cards" id="hud-cards" aria-label="Secciones" data-i18n-attr="aria-label:hud.sections"></nav>
 
-  <div class="hud-counter" id="hud-counter">
-    <button class="hud-step" type="button" data-step="-1" aria-label="Sección anterior" data-i18n-attr="aria-label:hud.prev">‹‹</button>
-    <span aria-hidden="true"><b id="hud-index">01</b> / <span id="hud-total">06</span></span>
-    <button class="hud-step" type="button" data-step="1" aria-label="Sección siguiente" data-i18n-attr="aria-label:hud.next">››</button>
-  </div>
-
-  <p class="hud-credits" data-i18n="credits.model">Modelo 3D: «Spine (collection of thunthu)» de thunthu en Sketchfab, licencia Creative Commons Atribución. Modificado.</p>
 </div>
 
 <aside class="detail" id="detail" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Detalle de la sección" data-i18n-attr="aria-label:detail.label" hidden>
-  <button class="detail-close" id="detail-close" type="button">← <span data-i18n="detail.close">Cerrar</span></button>
-  <div class="detail-scroll" id="detail-scroll">
+  <button class="detail-close" id="detail-close" type="button"><span data-i18n="detail.close">Cerrar</span></button>
+  <div class="detail-scroll" id="detail-scroll" tabindex="-1">
     <p class="detail-meta" id="detail-meta"></p>
     <div class="detail-body" id="detail-body"></div>
   </div>
-  <p class="detail-hint" id="detail-hint" aria-hidden="true"><i></i><span data-i18n="detail.hint">Sigue haciendo scroll para cerrar</span></p>
+  <p class="detail-hint" id="detail-hint" aria-hidden="true"><i></i><span data-i18n="detail.hint">Scroll para cerrar</span></p>
 </aside>
 
 
@@ -163,7 +157,7 @@
         <ul class="facts">
           <li><span data-i18n="about.f.location">Ubicación</span><span>Madrid, España</span></li>
           <li><span data-i18n="about.f.role">Puesto actual</span><span>Software Developer · CLAUGER</span></li>
-          <li><span data-i18n="about.f.exp">Experiencia</span><span data-i18n="about.f.expVal">+3 años en desarrollo</span></li>
+          <li><span data-i18n="about.f.exp">Experiencia</span><span data-i18n="about.f.expVal">+4 años en desarrollo</span></li>
           <li><span data-i18n="about.f.focus">Enfoque</span><span data-i18n="about.f.focusVal">Full-stack e IA generativa</span></li>
           <li><span data-i18n="about.f.langs">Idiomas</span><span data-i18n="about.f.langsVal">Español nativo · Inglés profesional</span></li>
         </ul>
@@ -362,6 +356,7 @@
           <span><strong>GitHub</strong><span class="val">Javiercillo11</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></span>
         </a>
       </div>
+      <p class="contact-credits" data-i18n="credits.model">Modelo 3D: «Spine (collection of thunthu)» de thunthu en Sketchfab, licencia Creative Commons Atribución. Modificado.</p>
     </div>
   </section>
 </main>

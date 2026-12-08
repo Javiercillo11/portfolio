@@ -1,7 +1,13 @@
-// Cara de la tarjeta: vidrio oscuro con borde emisivo (SDF de rectángulo redondeado).
+// Cara de la tarjeta: vidrio esmerilado «sumergido». Deja ver lo que hay detrás, borroso y ondulado,
+// con un tinte tenue, un filo fino y la preview animada de la sección cuando está activa.
 uniform vec2 uSize;
-uniform vec3 uGlow, uTint;
-uniform float uFocus, uOpacity, uHover, uTime, uRadius;
+uniform vec3 uGlow, uTint, uTintB;
+uniform float uFocus, uOpacity, uHover, uTime, uRadius, uKind;
+uniform float uDetail, uHasPhoto;   // 1 cuando la tarjeta es la pantalla del detalle · hay foto
+uniform sampler2D uPhoto;
+uniform vec2 uMouse;         // posición del ratón sobre la tarjeta, en unidades de la tarjeta
+uniform sampler2D uScene;   // la escena sin tarjetas, a baja resolución
+uniform vec2 uRes;          // tamaño del lienzo en píxeles
 varying vec2 vUv;
 varying vec3 vNormal, vViewDir;
 
@@ -9,10 +15,64 @@ float sdRoundBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float a = 0.5, s = 0.0;
+  for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.1 + 7.3; a *= 0.5; }
+  return s;
+}
+
+// Motivo animado de cada sección, en coordenadas de la tarjeta (p) y con el tiempo t.
+float motif(vec2 p, float t) {
+  if (uKind < 0.5) {            // sobre mí: ondas de radar desde un foco
+    float d = length(p - vec2(0.62, 0.05));
+    return smoothstep(0.035, 0.0, abs(fract(d * 2.6 - t * 0.35) - 0.5) - 0.44) * smoothstep(1.5, 0.1, d);
+  } else if (uKind < 1.5) {     // skills: rejilla de nodos que se encienden
+    vec2 g = p * 6.5;
+    vec2 c = floor(g);
+    float on = step(0.55, fract(hash(c) + t * (0.08 + 0.12 * hash(c + 3.0))));
+    return smoothstep(0.34, 0.2, length(fract(g) - 0.5)) * (0.15 + 0.85 * on);
+  } else if (uKind < 2.5) {     // experiencia: barras de una línea de tiempo que avanzan
+    float row = floor(p.y * 9.0);
+    float x = fract(p.x * 0.55 + t * (0.05 + 0.09 * hash(vec2(row, 1.0))) + hash(vec2(row, 7.0)));
+    float bar = step(x, 0.25 + 0.5 * hash(vec2(row, 3.0)));
+    return bar * step(0.25, fract(p.y * 9.0)) * step(fract(p.y * 9.0), 0.62);
+  } else if (uKind < 3.5) {     // proyectos: ventanas que derivan
+    float s = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      vec2 c = vec2(0.25 + 0.8 * sin(t * 0.21 + fi * 2.1), 0.42 * sin(t * 0.17 + fi * 1.3));
+      float d = sdRoundBox(p - c, vec2(0.34, 0.2) * (0.7 + 0.2 * fi), 0.03);
+      s += smoothstep(0.012, 0.0, abs(d)) + smoothstep(0.0, -0.3, d) * 0.12;
+    }
+    return s;
+  } else if (uKind < 4.5) {     // formación: franjas diagonales que barren
+    float k = fract((p.x + p.y * 0.6) * 2.2 - t * 0.22);
+    return smoothstep(0.0, 0.06, k) * smoothstep(0.42, 0.3, k);
+  }
+  // contacto: señal de onda
+  float s = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float y = 0.22 * sin(p.x * (3.0 + fi * 1.7) + t * (0.9 + fi * 0.4) + fi) * (0.6 + 0.4 * sin(t * 0.3 + fi));
+    s += smoothstep(0.018, 0.0, abs(p.y - y + 0.05)) * (1.0 - 0.25 * fi);
+  }
+  return s;
+}
 
 void main() {
   vec2 p = (vUv - 0.5) * uSize;
   float d = sdRoundBox(p, uSize * 0.5, uRadius);
+  // En el detalle las esquinas pasan de redondeadas a achaflanadas.
+  vec2 ap = abs(p);
+  vec2 hb = uSize * 0.5;
+  float dCh = max(max(ap.x - hb.x, ap.y - hb.y), (ap.x + ap.y - (hb.x + hb.y - 0.17)) * 0.70710678);
+  d = mix(d, dCh, uDetail);
   float aa = fwidth(d);
   float inside = 1.0 - smoothstep(-aa, aa, d);
   if (inside < 0.01) discard;
@@ -21,17 +81,82 @@ void main() {
   float glow = exp(-abs(d + 0.016) * 16.0);
   float fres = pow(max(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0), 2.0);
 
-  vec3 fill = mix(vec3(0.0, 0.006, 0.035), uTint * 0.11, vUv.y * 0.8 + 0.1);
-  fill += uTint * 0.05 * smoothstep(0.35, 0.0, abs(vUv.x + vUv.y * 0.35 - 0.3 - 0.5 * sin(uTime * 0.25)));
-  fill += uTint * fres * 0.25;
-  fill *= 1.0 - 0.1 * step(0.5, fract(vUv.y * 90.0));
+  // Las tarjetas no activas se rompen en bandas, como una señal con interferencias.
+  float away = 1.0 - uFocus;
+  vec2 q = p;
+  float band = floor(vUv.y * 22.0);
+  q.x += (hash(vec2(band, floor(uTime * 9.0))) - 0.5) * 0.22 * away * step(0.72, hash(vec2(band * 1.7, floor(uTime * 5.0))));
 
-  float energy = 0.25 + 0.9 * uFocus + 0.8 * uHover;
-  vec3 col = fill + uGlow * (line * (0.5 + 1.6 * energy) + glow * 0.18 * energy);
+  // Preview: flujo de color con el motivo de la sección encima.
+  float t = uTime;
+  float flow = fbm(q * 1.5 + vec2(t * 0.07, -t * 0.045) + fbm(q * 2.3 - t * 0.06) * 0.9);
+  vec3 preview = mix(uTint, uTintB, smoothstep(0.3, 0.75, flow)) * (0.07 + 0.36 * flow * flow);
+  float m = motif(q, t);
+  preview += mix(uTint, uTintB, 0.35) * m * (0.14 + 0.2 * uFocus);
+  // El lado del texto queda más oscuro para que se lea.
+  preview *= mix(0.3, 1.0, smoothstep(-0.55, 0.75, p.x - p.y * 0.25));
+  float grain = hash(vUv * uSize * 160.0 + fract(t) * 13.0);
+  preview *= 0.82 + 0.36 * grain;
+
+  vec2 suv = gl_FragCoord.xy / uRes;
+  // Placa de agua: ondas anchas que desplazan la imagen, rizado medio que la rompe en manchas
+  // y un temblor fino. Todo se mueve despacio, así que lo de detrás «nada» dentro de la tarjeta.
+  vec2 warp = vec2(fbm(p * 1.3 + vec2(t * 0.09, 3.1)), fbm(p * 1.3 + vec2(7.7, -t * 0.08))) - 0.5;
+  vec2 ripple = vec2(noise(p * 3.2 + warp * 2.5 + vec2(t * 0.2, 1.7)), noise(p * 3.2 + warp * 2.5 + vec2(5.3, t * 0.17))) - 0.5;
+  vec2 fine = vec2(noise(p * 11.0 - t * 0.3), noise(p * 11.0 + 9.0 + t * 0.26)) - 0.5;
+  vec2 bend = warp * 0.034 + ripple * 0.02 + fine * 0.006 + (vUv - 0.5) * 0.01;
+  // El ratón levanta ondas en la placa.
+  vec2 dm = p - uMouse;
+  float dd = length(dm);
+  bend += normalize(dm + 1e-4) * sin(dd * 24.0 - t * 7.0) * exp(-dd * 3.2) * 0.022 * uHover;
+  float asp = uRes.x / uRes.y;
+  vec3 behind = vec3(0.0);
+  for (int i = 0; i < 16; i++) {
+    float a = float(i) * 2.39996;
+    float rr = sqrt((float(i) + 0.5) / 16.0) * 0.012;
+    // Se recortan los brillos (destellos, bordes) para que no quemen el vidrio.
+    behind += min(texture2D(uScene, suv + bend + vec2(cos(a), sin(a) * asp) * rr).rgb, vec3(0.5));
+  }
+  behind /= 16.0;
+  // Cáusticas suaves: la luz se mueve por dentro del vidrio.
+  float caustic = 0.8 + 0.4 * noise(p * 3.5 + vec2(t * 0.22, -t * 0.18));
+
+  // Vidrio oscuro: lo de detrás se adivina con suavidad, teñido y muy atenuado, sin llegar a blanquear.
+  // El tinte solo colorea a medias: si multiplicara del todo, una tarjeta cálida apagaría la columna azul.
+  vec3 glass = behind * 0.4 * caustic * mix(vec3(1.0), uTint * 1.4 + 0.25, 0.35);
+  glass += uTint * (0.014 + 0.03 * vUv.y);                 // velo de color, algo más denso arriba
+  glass += vec3(0.5, 0.65, 1.0) * fres * 0.05;             // reflejo rasante
+  // Al pasar el ratón la preview se aviva y aparece un punto de luz bajo el puntero.
+  vec3 fill = glass + preview * (0.05 + 0.38 * uFocus + 0.4 * uHover);
+  fill += uTint * exp(-dd * 3.5) * 0.14 * uHover;
+  fill *= 0.9 + 0.2 * grain;
+
+  // Pantalla del detalle: la foto (o la preview a plena fuerza), movida por el agua.
+  if (uDetail > 0.001) {
+    vec2 muv = vUv + bend * 0.7;
+    vec3 media = preview * 2.2 + glass * 0.6 + uTint * 0.03;
+    if (uHasPhoto > 0.5) {
+      // Foto cuadrada en marco apaisado: se usa todo el ancho y se recorta en vertical.
+      vec3 photo = texture2D(uPhoto, vec2(muv.x, (muv.y - 0.5) * (uSize.y / uSize.x) + 0.56)).rgb;
+      media = mix(photo, photo * (uTint * 1.1 + 0.4), 0.12) * 0.85;
+    }
+    // Estela del ratón: una mancha oscura llena de motas que centellean, como al remover el agua.
+    float wake = exp(-dd * 2.4) * uHover;
+    vec2 cell = floor((p + bend * 3.0) * 44.0);
+    float mote = step(0.7, hash(cell)) * (0.45 + 0.55 * sin(t * 6.0 + hash(cell + 3.0) * 40.0));
+    media = mix(media, media * 0.16 + (uTint * 1.4 + 0.45) * mote, wake);
+    fill = mix(fill, media * (0.88 + 0.24 * grain), uDetail);
+  }
+
+  // Filo fino y claro en lugar de borde de neón; se aviva con el foco y el hover.
+  float energy = 0.3 + 0.7 * uFocus + 0.8 * uHover;
+  vec3 rimCol = mix(uGlow, vec3(0.75, 0.86, 1.0), 0.55);
+  vec3 col = fill + rimCol * (line * (0.1 + 0.3 * energy) + glow * 0.035 * energy) * (1.0 - 0.8 * uDetail);
   // Marca de esquina: pequeño trazo bajo la etiqueta.
   float tick = step(abs(p.y - uSize.y * 0.5 + 0.34), 0.004) * step(abs(p.x + uSize.x * 0.5 - 0.3), 0.15);
-  col += uGlow * tick * (0.6 + energy);
+  col += rimCol * tick * (0.25 + 0.4 * energy) * (1.0 - uDetail);
 
-  float alpha = inside * mix(0.96, 1.0, max(line, tick));
-  gl_FragColor = vec4(col, alpha * uOpacity);
+  // Dentro del detalle la escena se oscurece; la pantalla compensa para seguir legible.
+  col *= 1.0 + 0.55 * uDetail;
+  gl_FragColor = vec4(col, inside * uOpacity);
 }

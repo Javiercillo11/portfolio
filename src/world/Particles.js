@@ -23,7 +23,7 @@ export class Particles {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     this.uniforms = {
-      uTime: { value: 0 }, uSize: { value: 0.05 }, uScale: { value: 1 }, uOn: { value: 0 }, uTop: { value: TOP },
+      uTime: { value: 0 }, uSize: { value: 0.05 }, uScale: { value: 1 }, uOn: { value: 0 }, uTop: { value: TOP }, uColorful: { value: 0 },
       uColor: { value: new THREE.Color(palette.blue500) }, uColorB: { value: new THREE.Color(palette.cyan400) },
     };
     this.points = new THREE.Points(geo, new THREE.ShaderMaterial({
@@ -40,5 +40,6 @@ export class Particles {
     const s = this.store;
     this.uniforms.uTime.value = s.reducedMotion ? 0 : time;
     this.uniforms.uOn.value = s.intro.stars * (1 - 0.5 * s.detail);
+    this.uniforms.uColorful.value = 0.15 + 0.85 * s.browse;
   }
 }

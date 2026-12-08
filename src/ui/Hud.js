@@ -3,16 +3,14 @@ import { params } from '../content/theme.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-/* Interfaz DOM sobre el lienzo: hero, indicador de scroll, contador y acceso por teclado a las tarjetas. */
+/* Interfaz DOM sobre el lienzo: hero, indicador de scroll y acceso por teclado a las tarjetas. */
 export class Hud {
-  constructor(store, sections, { onStep, onFocusCard, onOpenCard }) {
+  constructor(store, sections, { onFocusCard, onOpenCard }) {
     this.store = store;
     this.sections = sections;
     this.root = document.documentElement;
     this.el = document.getElementById('hud');
-    this.index = document.getElementById('hud-index');
     this.openLabel = document.getElementById('hud-open');
-    document.getElementById('hud-total').textContent = pad(sections.length);
     this.last = {};
 
     const nav = document.getElementById('hud-cards');
@@ -23,9 +21,6 @@ export class Hud {
       b.addEventListener('click', () => onOpenCard(i));
       nav.append(b);
       return b;
-    });
-    this.el.querySelectorAll('[data-step]').forEach((b) => {
-      b.addEventListener('click', () => onStep(Number(b.dataset.step)));
     });
     this.label();
   }
@@ -52,14 +47,16 @@ export class Hud {
     const closed = 1 - MathUtils.smoothstep(s.detail, 0, 0.4);
     this.set('--hero', (1 - MathUtils.smoothstep(s.progress, 0, params.takeoff * 0.55)) * closed);
     this.set('--browse', MathUtils.smoothstep(s.browse, 0.6, 1) * closed);
+    // Los botones de arriba solo existen en la portada: fuera de ella no se ven ni reciben foco.
+    const onHero = s.progress < params.takeoff * 0.45 && s.detail < 0.05;
+    if (onHero !== this.last.onHero) {
+      this.last.onHero = onHero;
+      this.el.classList.toggle('is-hero', onHero);
+    }
     const browsing = s.browse > 0.6 && s.detail < 0.4;
     if (browsing !== this.last.browsing) {
       this.last.browsing = browsing;
       this.el.classList.toggle('is-browse', browsing);
-    }
-    if (s.active !== this.last.active) {
-      this.last.active = s.active;
-      this.index.textContent = pad(s.active + 1);
     }
   }
 }

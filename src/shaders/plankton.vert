@@ -1,0 +1,31 @@
+// Motas en suspensión: racimos que se mecen y giran muy despacio, como partículas en un líquido.
+attribute vec3 aCenter;
+attribute vec3 aColor;
+attribute float aSeed;
+uniform float uTime, uSize, uScale, uOn;
+varying vec3 vColor;
+varying float vA;
+
+void main() {
+  float t = uTime;
+  float ph = aSeed * 6.2831853;
+  float cp = dot(aCenter, vec3(1.3, 0.7, 2.1));           // fase propia de cada racimo
+  // El racimo entero deriva y cabecea.
+  vec3 c = aCenter + vec3(sin(t * 0.11 + cp), sin(t * 0.085 + cp * 1.7) * 0.7, cos(t * 0.097 + cp * 2.3)) * 0.32;
+  // Cada mota orbita lentamente su centro y respira hacia dentro y hacia fuera.
+  float a = t * 0.06 * (fract(cp * 0.37) > 0.5 ? 1.0 : -1.0) + sin(t * 0.21 + ph) * 0.18;
+  float ca = cos(a), sa = sin(a);
+  vec3 o = position;
+  o.xz = mat2(ca, -sa, sa, ca) * o.xz;
+  o *= 1.0 + 0.1 * sin(t * 0.3 + ph * 3.0);
+  o += vec3(sin(t * 0.47 + ph * 5.0), cos(t * 0.39 + ph * 7.0), sin(t * 0.43 + ph * 3.0)) * 0.05;
+
+  vec4 mv = modelViewMatrix * vec4(c + o, 1.0);
+  // Lo lejano se apaga, como visto a través de agua turbia.
+  float depth = smoothstep(26.0, 5.0, -mv.z);
+  vColor = aColor * (0.35 + 0.65 * depth);
+  vA = uOn * (0.3 + 0.6 * depth) * smoothstep(1.5, 4.0, -mv.z);
+  // Motas pequeñas: nunca más de unos pocos píxeles, aunque pasen cerca de la cámara.
+  gl_PointSize = clamp(uSize * (0.45 + 1.1 * aSeed * aSeed) * uScale / -mv.z, 1.5, 0.0095 * uScale);
+  gl_Position = projectionMatrix * mv;
+}

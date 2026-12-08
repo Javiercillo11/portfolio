@@ -17,8 +17,10 @@ export class Background {
         uVoid: { value: new THREE.Color(palette.void) },
         uDeep: { value: new THREE.Color('#01051c') },
         uNebula: { value: new THREE.Color(palette.nebula) },
+        uColor: { value: 0.25 }, uTime: { value: 0 },
       },
     }));
+    this.domeUniforms = dome.material.uniforms;
     dome.frustumCulled = false;
     dome.renderOrder = -10;
     this.group.add(dome);
@@ -53,5 +55,8 @@ export class Background {
   update(time) {
     this.uniforms.uTime.value = this.store.reducedMotion ? 0 : time;
     this.uniforms.uOn.value = this.store.intro.stars;
+    this.domeUniforms.uTime.value = this.uniforms.uTime.value;
+    // El hero se mantiene casi negro; al recorrer las tarjetas el fondo gana color.
+    this.domeUniforms.uColor.value = this.store.intro.stars * (0.22 + 0.6 * this.store.browse);
   }
 }

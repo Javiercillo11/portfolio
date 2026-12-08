@@ -18,9 +18,9 @@ export class Store {
     this.active = 0;         // tarjeta más cercana
     this.detail = 0;         // 0 hélice, 1 detalle abierto (lo anima GSAP)
     this.detailIndex = -1;
+    this.detailPlain = false;   // el detalle abierto no usa la tarjeta como pantalla
     this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
-    this.kick = 0;           // pulso de los anillos del suelo al cerrar
-    this.intro = { stars: 0, platform: 0, reveal: 0, draw: 0, hud: 0 };
+    this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0 };
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.listeners = new Map();
   }

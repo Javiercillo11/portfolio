@@ -30,7 +30,7 @@ const EN = {
   'about.f.location': 'Location',
   'about.f.role': 'Current role',
   'about.f.exp': 'Experience',
-  'about.f.expVal': '3+ years in development',
+  'about.f.expVal': '4+ years in development',
   'about.f.focus': 'Focus',
   'about.f.focusVal': 'Full-stack & generative AI',
   'about.f.langs': 'Languages',
@@ -107,13 +107,11 @@ const EN = {
   'hud.role': 'Software Developer',
   'hud.scroll': 'Scroll to explore',
   'hud.fullscreen': 'Fullscreen',
-  'hud.prev': 'Previous section',
-  'hud.next': 'Next section',
   'hud.sections': 'Sections',
   'hud.open': 'Open',
   'hud.loading': 'Loading',
   'detail.close': 'Close',
-  'detail.hint': 'Keep scrolling to close',
+  'detail.hint': 'Scroll to close',
   'detail.label': 'Section detail'
 };
 

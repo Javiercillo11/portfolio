@@ -68,7 +68,7 @@ export class Spine {
 
     this.uniforms = {
       uTime: { value: 0 }, uReveal: { value: 0 }, uWave: { value: 0 }, uSweep: { value: -0.2 }, uDim: { value: 1 },
-      uPieces: { value: pieces }, uRim: { value: 0.95 }, uBody: { value: 1 },
+      uPieces: { value: pieces }, uRim: { value: 0.95 }, uBody: { value: 1 }, uCrystal: { value: 0 },
       uBlue: { value: hdr(palette.blue600) },
       uCyan: { value: hdr(palette.cyan400) },
       uViolet: { value: hdr(palette.violet) },
@@ -92,6 +92,7 @@ export class Spine {
       vertexShader: edgesVert, fragmentShader: edgesFrag, uniforms: this.edgeUniforms,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
+    this.edgeOpacity = this.edgeUniforms.uOpacity.value;
     this.group.add(this.edges);
 
     // Destellos repartidos por la superficie.
@@ -112,6 +113,7 @@ export class Spine {
       vertexShader: sparkVert, fragmentShader: sparkFrag, uniforms: this.sparkUniforms,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
+    this.sparkSize = this.sparkUniforms.uSize.value;
     this.group.add(this.sparks);
   }
 
@@ -132,6 +134,11 @@ export class Spine {
     u.uWave.value = THREE.MathUtils.damp(u.uWave.value, s.velocity, 5, dt);
     u.uSweep.value = s.sweep;
     u.uDim.value = 1 - 0.62 * s.detail;
+    // Portada: holograma con un toque irisado. De cerca: cristal oscuro iridiscente.
+    const crystal = 0.35 + 0.5 * s.browse;
+    u.uCrystal.value = crystal;
+    this.edgeUniforms.uOpacity.value = this.edgeOpacity * (1 - 0.75 * crystal);
+    this.sparkUniforms.uSize.value = this.sparkSize * (1 - 0.45 * crystal);
     if (!this.dragging) {
       if (!s.reducedMotion) this.spinAngle += dt * params.spin * (1 - 0.7 * s.browse);
       this.spinAngle += this.dragVel * dt;
