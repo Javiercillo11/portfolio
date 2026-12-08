@@ -6,9 +6,10 @@
 <title>Javier Sánchez · Full-stack Developer</title>
 <meta name="description" content="Portafolio de Javier Sánchez, desarrollador full-stack especializado en Angular, NestJS, Docker e IA generativa con LLMs.">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000008">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M22 22 12 32l10 10M42 22l10 10-10 10' fill='none' stroke='%232dd4bf' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M36 18 28 46' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
-  /* Tema e idioma antes del primer pintado: sin parpadeo. */
+  /* Tema, idioma y modo antes del primer pintado: sin parpadeo. */
   (function () {
     var d = document.documentElement, t, l;
     d.classList.add('js');
@@ -16,6 +17,8 @@
     var q = new URLSearchParams(location.search).get('lang');
     if (q === 'en' || q === 'es') l = q;
     if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    /* La versión 3D es oscura por diseño y solo se activa si hay WebGL 2. */
+    if ('WebGL2RenderingContext' in window) { d.classList.add('is-3d'); t = 'dark'; }
     d.setAttribute('data-theme', t);
     d.lang = l === 'en' ? 'en' : 'es';
   })();
@@ -23,271 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
-<style>
-  :root {
-    --bg: #0b1120;
-    --surface: #111a2e;
-    --surface-2: #17223a;
-    --text: #e2e8f0;
-    --heading: #f8fafc;
-    --muted: #9fb0c8;
-    --border: #23314d;
-    --accent: #60a5fa;
-    --accent-2: #2dd4bf;
-    --on-accent: #0b1120;
-    --tag-bg: rgba(96, 165, 250, .12);
-    --tag-text: #bfdbfe;
-    --tag-2-bg: rgba(45, 212, 191, .12);
-    --tag-2-text: #99f6e4;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
-    --code-bg: #0a0f1c;
-    --code-text: #cbd5e1;
-    --code-key: #93c5fd;
-    --code-str: #5eead4;
-    --code-com: #8b9bb4;
-    --header-bg: rgba(11, 17, 32, .82);
-    --radius: 14px;
-    --max: 1100px;
-    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    color-scheme: dark;
-  }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-      --bg: #f6f8fb; --surface: #ffffff; --surface-2: #eef2f7; --text: #1e293b; --heading: #0f172a;
-      --muted: #475569; --border: #dbe3ee; --accent: #2563eb; --accent-2: #0f766e; --on-accent: #ffffff;
-      --tag-bg: #e8f0fe; --tag-text: #1d4ed8; --tag-2-bg: #e0f5f1; --tag-2-text: #0f5f58;
-      --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
-      --code-bg: #0f172a; --header-bg: rgba(246, 248, 251, .85);
-      color-scheme: light;
-    }
-  }
-  :root[data-theme="light"] {
-    --bg: #f6f8fb; --surface: #ffffff; --surface-2: #eef2f7; --text: #1e293b; --heading: #0f172a;
-    --muted: #475569; --border: #dbe3ee; --accent: #2563eb; --accent-2: #0f766e; --on-accent: #ffffff;
-    --tag-bg: #e8f0fe; --tag-text: #1d4ed8; --tag-2-bg: #e0f5f1; --tag-2-text: #0f5f58;
-    --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
-    --code-bg: #0f172a; --header-bg: rgba(246, 248, 251, .85);
-    color-scheme: light;
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  /* Evita ver el español un instante cuando se carga en inglés. */
-  html[lang="en"]:not(.i18n-ready) body { visibility: hidden; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 400 1rem/1.65 var(--font);
-    -webkit-font-smoothing: antialiased;
-  }
-  h1, h2, h3 { color: var(--heading); line-height: 1.2; margin: 0; }
-  p { margin: 0; }
-  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  ul { margin: 0; padding: 0; }
-  img { max-width: 100%; display: block; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-  .sr-only {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
-  .skip-link {
-    position: absolute; left: 16px; top: -100px; z-index: 100;
-    background: var(--accent); color: var(--on-accent); padding: .6rem 1rem;
-    border-radius: 8px; font-weight: 600; text-decoration: none;
-  }
-  .skip-link:focus { top: 12px; }
-  .icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
-
-  /* Cabecera y menú */
-  .site-header {
-    position: sticky; top: 0; z-index: 50;
-    background: var(--header-bg); border-bottom: 1px solid var(--border);
-    -webkit-backdrop-filter: saturate(160%) blur(10px); backdrop-filter: saturate(160%) blur(10px);
-  }
-  .site-header .header-inner { display: flex; align-items: center; gap: 16px; padding-block: 12px; flex-wrap: wrap; }
-  .brand { font-weight: 700; color: var(--heading); text-decoration: none; letter-spacing: -.01em; margin-right: auto; }
-  .brand span { color: var(--accent-2); }
-  .nav-list { display: flex; gap: 4px; list-style: none; flex-wrap: wrap; }
-  .nav-list a {
-    display: block; padding: .4rem .7rem; border-radius: 8px;
-    color: var(--muted); text-decoration: none; font-size: .925rem; font-weight: 600;
-  }
-  .nav-list a:hover { color: var(--heading); background: var(--surface-2); }
-  .nav-list a[aria-current="true"] { color: var(--accent); background: var(--tag-bg); }
-  .tools { display: flex; gap: 6px; }
-  .icon-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-width: 40px; height: 40px; padding: 0 10px;
-    border: 1px solid var(--border); border-radius: 10px;
-    background: var(--surface); color: var(--heading);
-    font: 600 .85rem var(--font); cursor: pointer;
-  }
-  .icon-btn:hover { border-color: var(--accent); }
-  /* Se muestra el icono del tema al que se cambia. */
-  :root[data-theme="light"] .theme-btn .i-sun, :root[data-theme="dark"] .theme-btn .i-moon { display: none; }
-  .menu-btn, html:not(.js) .js-only { display: none; }
-
-  @media (max-width: 720px) {
-    html.js .menu-btn { display: inline-flex; }
-    html.js .site-nav { order: 3; width: 100%; display: none; }
-    html.js .site-nav.is-open { display: block; }
-    html.js .nav-list { flex-direction: column; }
-    html.js .nav-list a { padding: .7rem .8rem; }
-    html:not(.js) .site-nav { order: 3; width: 100%; }
-  }
-
-  /* Secciones */
-  section { padding: 88px 0; scroll-margin-top: 64px; }
-  section + section { border-top: 1px solid var(--border); }
-  .eyebrow {
-    display: inline-block; font: 600 .8rem var(--mono); color: var(--accent-2);
-    letter-spacing: .04em; margin-bottom: 10px;
-  }
-  .section-title { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.02em; margin-bottom: 12px; }
-  .section-lead { color: var(--muted); max-width: 62ch; margin-bottom: 40px; }
-  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 24px; box-shadow: var(--shadow);
-  }
-  .card h3 { font-size: 1.1rem; margin-bottom: 8px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
-  .tags li {
-    font-size: .8rem; font-weight: 600; padding: .25rem .65rem; border-radius: 999px;
-    background: var(--tag-bg); color: var(--tag-text);
-  }
-  .tags.alt li { background: var(--tag-2-bg); color: var(--tag-2-text); }
-
-  /* Portada */
-  .hero { padding: 96px 0 88px; }
-  .hero-grid { display: grid; gap: 48px; grid-template-columns: 1.15fr .85fr; align-items: center; }
-  .hero-id { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
-  .avatar {
-    position: relative; width: 88px; height: 88px; flex: none; border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1.6rem;
-    box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent-2);
-  }
-  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-  .status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
-  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 0 4px var(--tag-2-bg); }
-  .hero h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); letter-spacing: -.03em; margin-bottom: 14px; }
-  .hero h1 .name { color: var(--accent); }
-  .hero-role { font-size: 1.2rem; font-weight: 600; color: var(--heading); margin-bottom: 14px; }
-  .hero-text { color: var(--muted); font-size: 1.075rem; max-width: 52ch; margin-bottom: 30px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px; padding: .75rem 1.2rem;
-    border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid transparent;
-  }
-  .btn-primary { background: var(--accent); color: var(--on-accent); }
-  .btn-primary:hover { filter: brightness(1.08); }
-  .btn-ghost { border-color: var(--border); color: var(--heading); background: var(--surface); }
-  .btn-ghost:hover { border-color: var(--accent); }
-  .code {
-    background: var(--code-bg); color: var(--code-text); border: 1px solid var(--border);
-    border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
-  }
-  .code-bar { display: flex; gap: 7px; padding: 12px 16px; border-bottom: 1px solid rgba(148, 163, 184, .15); }
-  .code-bar span { width: 11px; height: 11px; border-radius: 50%; background: #475569; }
-  .code-bar span:nth-child(1) { background: #f87171; }
-  .code-bar span:nth-child(2) { background: #fbbf24; }
-  .code-bar span:nth-child(3) { background: #34d399; }
-  .code pre {
-    margin: 0; padding: 20px; font: .875rem/1.75 var(--mono);
-    white-space: pre-wrap; word-break: break-word;
-  }
-  .code .k { color: var(--code-key); }
-  .code .s { color: var(--code-str); }
-  .code .c { color: var(--code-com); }
-  .cursor { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; background: var(--code-str); animation: blink 1.1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  /* Sobre mí */
-  .about-grid { display: grid; gap: 40px; grid-template-columns: 1.4fr 1fr; align-items: start; }
-  .about-text p + p { margin-top: 16px; }
-  .facts { list-style: none; display: grid; gap: 14px; }
-  .facts li { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px dashed var(--border); padding-bottom: 12px; }
-  .facts li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .facts span:first-child { color: var(--muted); }
-  .facts span:last-child { font-weight: 600; color: var(--heading); text-align: right; }
-
-  /* Skills */
-  .skill-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .skill-icon {
-    width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
-    background: var(--tag-bg); color: var(--accent);
-  }
-  .skill-head h3 { margin: 0; }
-  .soft { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-  .soft h3 { font-size: 1rem; margin: 0; }
-
-  /* Experiencia */
-  .timeline { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 24px; }
-  .timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
-  .timeline > li { position: relative; padding-left: 36px; }
-  .timeline > li::before {
-    content: ""; position: absolute; left: 0; top: 28px; width: 16px; height: 16px; border-radius: 50%;
-    background: var(--bg); border: 3px solid var(--accent);
-  }
-  .timeline > li:first-child::before { border-color: var(--accent-2); background: var(--accent-2); }
-  .job-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 4px; }
-  .job-meta { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
-  .job-date { font: 600 .85rem var(--mono); color: var(--accent-2); white-space: nowrap; }
-  .bullets { padding-left: 1.1rem; margin-bottom: 18px; }
-  .bullets li + li { margin-top: 6px; }
-  .bullets li::marker { color: var(--accent); }
-
-  /* Proyectos */
-  .group-title { font-size: 1rem; color: var(--muted); font-weight: 600; margin: 0 0 16px; }
-  .group-title + .grid { margin-bottom: 40px; }
-  .project { display: flex; flex-direction: column; gap: 12px; }
-  .project p { color: var(--muted); }
-  .project .tags { margin-top: auto; padding-top: 4px; }
-  .project-kicker { font: 600 .78rem var(--mono); color: var(--accent-2); text-transform: uppercase; letter-spacing: .05em; }
-  .links { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; font-size: .925rem; }
-  .links a { display: inline-flex; align-items: center; gap: 6px; }
-
-  /* Formación */
-  .edu { list-style: none; display: grid; gap: 14px; }
-  .edu li { display: grid; grid-template-columns: 150px 1fr; gap: 6px 20px; align-items: baseline; }
-  .edu .job-date { white-space: normal; }
-  .edu h3 { font-size: 1.025rem; }
-  .edu p { color: var(--muted); font-size: .95rem; }
-
-  /* Contacto */
-  .contact-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .contact-card {
-    display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text);
-    transition: border-color .2s, transform .2s;
-  }
-  .contact-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .contact-card strong { display: block; color: var(--heading); }
-  .contact-card span.val { color: var(--muted); font-size: .9rem; word-break: break-all; }
-  .site-footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: .9rem; text-align: center; }
-
-  /* Aparición de secciones: solo con JS, el contenido nunca depende de ello. */
-  html.js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
-  html.js .reveal.is-visible { opacity: 1; transform: none; }
-
-  @media (max-width: 860px) {
-    .hero-grid, .about-grid { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 720px) {
-    .container { padding: 0 16px; }
-    section { padding: 64px 0; }
-    .hero { padding: 56px 0 64px; }
-    .grid { grid-template-columns: 1fr; }
-    .edu li { grid-template-columns: 1fr; }
-    .card { padding: 20px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    html.js .reveal { opacity: 1; transform: none; }
-  }
-</style>
+<link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -299,7 +38,7 @@
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
-  <symbol id="i-arrow"viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
   <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
   <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="M19 3v4M21 5h-4"/></symbol>
@@ -309,6 +48,48 @@
 </svg>
 
 <a class="skip-link" href="#main" data-i18n="a11y.skip">Saltar al contenido</a>
+
+<!-- Versión 3D: lienzo, recorrido de scroll e interfaz superpuesta. Solo visibles con html.is-3d. -->
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="scroll-track" aria-hidden="true"></div>
+
+<div class="hud is-intro" id="hud">
+  <div class="hud-top">
+    <span class="hud-brand" aria-hidden="true">javier<span>.dev</span></span>
+    <div class="hud-tools">
+      <button class="hud-btn lang-btn" type="button" aria-label="Switch to English" data-i18n-attr="aria-label:tools.lang" lang="en"><span aria-hidden="true" data-i18n="tools.langShort">EN</span></button>
+      <button class="hud-btn" id="hud-fullscreen" type="button" aria-pressed="false" data-i18n="hud.fullscreen">Pantalla completa</button>
+    </div>
+  </div>
+
+  <div class="hud-hero" id="hud-hero" aria-hidden="true">
+    <p class="hud-kicker" data-i18n="hero.status">Software Developer en CLAUGER · Madrid</p>
+    <p class="hud-name">Javier Sánchez</p>
+    <p class="hud-role" data-i18n="hud.role">Software Developer</p>
+  </div>
+  <p class="hud-scroll" id="hud-scroll" aria-hidden="true"><span data-i18n="hud.scroll">Scroll para explorar</span><i></i></p>
+
+  <span id="hud-open" hidden data-i18n="hud.open">Abrir</span>
+  <nav class="hud-cards" id="hud-cards" aria-label="Secciones" data-i18n-attr="aria-label:hud.sections"></nav>
+
+  <div class="hud-counter" id="hud-counter">
+    <button class="hud-step" type="button" data-step="-1" aria-label="Sección anterior" data-i18n-attr="aria-label:hud.prev">‹‹</button>
+    <span aria-hidden="true"><b id="hud-index">01</b> / <span id="hud-total">06</span></span>
+    <button class="hud-step" type="button" data-step="1" aria-label="Sección siguiente" data-i18n-attr="aria-label:hud.next">››</button>
+  </div>
+
+  <p class="hud-credits" data-i18n="credits.model">Modelo 3D: «Spine (collection of thunthu)» de thunthu en Sketchfab, licencia Creative Commons Atribución. Modificado.</p>
+</div>
+
+<aside class="detail" id="detail" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Detalle de la sección" data-i18n-attr="aria-label:detail.label" hidden>
+  <button class="detail-close" id="detail-close" type="button">← <span data-i18n="detail.close">Cerrar</span></button>
+  <div class="detail-scroll" id="detail-scroll">
+    <p class="detail-meta" id="detail-meta"></p>
+    <div class="detail-body" id="detail-body"></div>
+  </div>
+  <p class="detail-hint" id="detail-hint" aria-hidden="true"><i></i><span data-i18n="detail.hint">Sigue haciendo scroll para cerrar</span></p>
+</aside>
+
 
 <header class="site-header">
   <div class="container header-inner">
@@ -350,7 +131,7 @@
         <div class="actions">
           <a class="btn btn-primary" href="#proyectos"><span data-i18n="hero.ctaProjects">Ver proyectos</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-ghost" href="#contacto" data-i18n="hero.ctaContact">Contacto</a>
-          <a class="btn btn-ghost" href="Fco_Javier_Sanchez_CV_FullStack_Developer.pdf" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="hero.ctaCv">Descargar CV</span><span class="sr-only" data-i18n="hero.ctaCvInfo">(PDF, 34 KB)</span></a>
+          <a class="btn btn-ghost" href="cv.pdf" download="Fco_Javier_Sanchez_CV_FullStack_Developer.pdf"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="hero.ctaCv">Descargar CV</span><span class="sr-only" data-i18n="hero.ctaCvInfo">(PDF, 34 KB)</span></a>
         </div>
       </div>
       <div class="code" aria-hidden="true">
@@ -369,7 +150,7 @@
     </div>
   </section>
 
-  <section id="sobre-mi" aria-labelledby="about-title">
+  <section id="sobre-mi" data-card-meta="ABOUT" aria-labelledby="about-title">
     <div class="container about-grid reveal">
       <div class="about-text">
         <span class="eyebrow">01 · about</span>
@@ -390,7 +171,7 @@
     </div>
   </section>
 
-  <section id="skills" aria-labelledby="skills-title">
+  <section id="skills" data-card-meta="SKILLS" aria-labelledby="skills-title">
     <div class="container reveal">
       <span class="eyebrow">02 · skills</span>
       <h2 class="section-title" id="skills-title" data-i18n="skills.title">Skills</h2>
@@ -434,7 +215,7 @@
     </div>
   </section>
 
-  <section id="experiencia" aria-labelledby="exp-title">
+  <section id="experiencia" data-card-meta="EXPERIENCE" aria-labelledby="exp-title">
     <div class="container reveal">
       <span class="eyebrow">03 · experience</span>
       <h2 class="section-title" id="exp-title" data-i18n="exp.title">Experiencia</h2>
@@ -485,7 +266,7 @@
     </div>
   </section>
 
-  <section id="proyectos" aria-labelledby="projects-title">
+  <section id="proyectos" data-card-meta="PROJECTS" aria-labelledby="projects-title">
     <div class="container reveal">
       <span class="eyebrow">04 · projects</span>
       <h2 class="section-title" id="projects-title" data-i18n="proj.title">Proyectos</h2>
@@ -547,7 +328,7 @@
     </div>
   </section>
 
-  <section id="formacion" aria-labelledby="edu-title">
+  <section id="formacion" data-card-meta="EDUCATION" aria-labelledby="edu-title">
     <div class="container reveal">
       <span class="eyebrow">05 · education</span>
       <h2 class="section-title" id="edu-title" data-i18n="edu.title">Formación</h2>
@@ -562,7 +343,7 @@
     </div>
   </section>
 
-  <section id="contacto" aria-labelledby="contact-title">
+  <section id="contacto" data-card-meta="CONTACT" aria-labelledby="contact-title">
     <div class="container reveal">
       <span class="eyebrow">06 · contact</span>
       <h2 class="section-title" id="contact-title" data-i18n="contact.title">Contacto</h2>
@@ -586,235 +367,12 @@
 </main>
 
 <footer class="site-footer">
-  <div class="container"><p>© 2026 Francisco Javier Sánchez Vargas · <span data-i18n="footer.made">Hecho a mano con HTML, CSS y JavaScript.</span></p></div>
+  <div class="container"><p>© 2026 Francisco Javier Sánchez Vargas · <span data-i18n="footer.made">Hecho con HTML, CSS, JavaScript y Three.js.</span></p>
+    <p class="credits" data-i18n="credits.model">Modelo 3D: «Spine (collection of thunthu)» de thunthu en Sketchfab, licencia Creative Commons Atribución. Modificado.</p></div>
 </footer>
 
-<script>
-(function () {
-  var root = document.documentElement;
+<div class="loader" id="loader" role="status"><span class="sr-only" data-i18n="hud.loading">Cargando</span><b id="loader-pct" aria-hidden="true">000</b></div>
 
-  var I18N = {
-    en: {
-      'meta.title': 'Javier Sánchez · Full-stack Developer',
-      'meta.description': 'Portfolio of Javier Sánchez, a full-stack developer specialised in Angular, NestJS, Docker and generative AI with LLMs.',
-      'a11y.skip': 'Skip to content',
-      'a11y.newTab': '(opens in a new tab)',
-      'nav.label': 'Main',
-      'nav.about': 'About',
-      'nav.skills': 'Skills',
-      'nav.experience': 'Experience',
-      'nav.projects': 'Projects',
-      'nav.education': 'Education',
-      'nav.contact': 'Contact',
-      'tools.lang': 'Cambiar a español',
-      'tools.langShort': 'ES',
-      'tools.theme': 'Toggle colour theme',
-      'tools.menu': 'Open menu',
-      'hero.status': 'Software Developer at CLAUGER · Madrid',
-      'hero.hello': 'Hi, I’m',
-      'hero.role': 'Full-stack Developer · Generative AI',
-      'hero.text': 'I build scalable, secure web apps with Angular, React, NestJS and Docker, and I bring LLMs like Claude into real products: assistants, agents and process automation.',
-      'hero.ctaProjects': 'See projects',
-      'hero.ctaContact': 'Contact',
-      'hero.ctaCv': 'Download CV',
-      'hero.ctaCvInfo': '(PDF, 34 KB, in Spanish)',
-      'about.title': 'About me',
-      'about.p1': 'I’m a software developer who has worked across the whole lifecycle: analysis, design, development, testing, deployment and production maintenance.',
-      'about.p2': 'I care about clean code, automation and security. I set up CI/CD pipelines, review quality before every release and design solutions that grow with the business.',
-      'about.p3': 'Away from the keyboard I’ve been a Spanish Football Federation referee since 2021: making fast decisions under pressure and working as a team are trained on the pitch too.',
-      'about.f.location': 'Location',
-      'about.f.role': 'Current role',
-      'about.f.exp': 'Experience',
-      'about.f.expVal': '3+ years in development',
-      'about.f.focus': 'Focus',
-      'about.f.focusVal': 'Full-stack & generative AI',
-      'about.f.langs': 'Languages',
-      'about.f.langsVal': 'Native Spanish · Professional English',
-      'skills.title': 'Skills',
-      'skills.lead': 'The technologies I work with every day, grouped by area.',
-      'skills.rest': 'REST APIs',
-      'skills.micro': 'Microservices',
-      'skills.ai': 'Generative AI',
-      'skills.agents': 'AI agents',
-      'skills.skills': 'Skills & workflows',
-      'skills.tokens': 'Token optimisation',
-      'skills.data': 'Data',
-      'skills.model': 'Data modelling',
-      'skills.testing': 'Testing & quality',
-      'skills.audits': 'Security audits',
-      'skills.soft': 'Soft skills',
-      'skills.s1': 'Working under pressure',
-      'skills.s2': 'Decision-making',
-      'skills.s3': 'Teamwork',
-      'skills.s4': 'Product mindset',
-      'exp.title': 'Experience',
-      'exp.lead': 'Company projects in energy, education and industry, always end to end.',
-      'exp.d1': 'May 2026 – present',
-      'exp.m1': 'Full-stack & AI',
-      'exp.c1': 'I integrate generative AI and LLMs (Anthropic’s Claude) into products and internal processes.',
-      'exp.c2': 'I design custom skills, agents and workflows, and optimise token usage.',
-      'exp.c3': 'Full-stack development with React, NestJS and PostgreSQL on dockerised microservices.',
-      'exp.c4': 'I run security audits and technical reviews before every deployment.',
-      'exp.c5': 'I manage releases, CI/CD pipelines and production monitoring.',
-      'exp.d2': 'Jan 2024 – Jan 2026',
-      'exp.m2': 'GDPR compliance platform',
-      'exp.p1': 'Refactored components following Clean Code and strengthened the test suite.',
-      'exp.p2': 'Built new features and maintained an app handling sensitive data.',
-      'exp.p3': 'End-to-end testing with Cypress on every release.',
-      'exp.p4': 'CI/CD pipelines with TeamCity and quality analysis with SonarQube.',
-      'exp.p5': 'Scrum: short sprints, retrospectives and incremental delivery.',
-      'exp.d3': 'Sep 2021 – Aug 2022',
-      'exp.m3': 'Project for Repsol',
-      'exp.i1': 'CRUD features and enhancements for managing energy processes.',
-      'exp.i2': 'Angular frontend and Spring Boot backend on a SQL database.',
-      'exp.i3': 'Tests with Jasmine and CI/CD with Jenkins and SonarQube.',
-      'exp.i4': 'Scrum with Jira and version control with Git.',
-      'proj.title': 'Projects',
-      'proj.lead': 'A selection of professional and personal projects.',
-      'proj.work': 'Company projects',
-      'proj.personal': 'On GitHub',
-      'proj.agents': 'Agents',
-      'proj.w1.t': 'Assistants and agents with Claude',
-      'proj.w1.d': 'Smart flows and AI-assisted tools that automate internal tasks, with custom skills and agents and efficient token usage.',
-      'proj.w2.t': 'GDPR compliance platform',
-      'proj.w2.d': 'An app for managing personal data under the GDPR: dockerised, with E2E tests and quality and security analysis on every delivery.',
-      'proj.w3.t': 'Energy process management',
-      'proj.w3.d': 'A system for optimising and managing Repsol’s energy processes, with a layered architecture and continuous deployment.',
-      'proj.g1.t': '3D arcade',
-      'proj.g1.d': 'A first-person arcade with six playable machines, prizes, high scores and up to 5 players. It deploys itself to GitHub Pages on every push.',
-      'proj.g2.t': 'User management with Spring Boot',
-      'proj.g2.d': 'User CRUD with login, route guards and business validation. Layered backend with validated DTOs and a frontend served by Nginx.',
-      'proj.g3.t': 'Full-stack mini app with NestJS',
-      'proj.g3.d': 'The same app with a modular NestJS backend and class-validator validation: good practices without over-engineering.',
-      'proj.demo': 'Play online',
-      'proj.code': 'Code',
-      'edu.title': 'Education',
-      'edu.lead': 'Continuous technical training in frontend, backend and application development.',
-      'edu.e1': 'Backend Bootcamp (Java track)',
-      'edu.e2': 'OpenCells training',
-      'edu.e3': 'Frontend Bootcamp (Angular track)',
-      'edu.e4': 'Higher VET Diploma in Web Application Development (DAW)',
-      'edu.e5': 'Higher VET Diploma in Multiplatform Application Development (DAM)',
-      'contact.title': 'Contact',
-      'contact.lead': 'Got a project or a role in mind? Drop me a line.',
-      'footer.made': 'Handmade with HTML, CSS and JavaScript.'
-    }
-  };
-
-  /* Textos en español: los que ya están en el HTML, guardados en la primera pasada. */
-  var ES = {
-    'meta.title': document.title,
-    'meta.description': document.querySelector('meta[name="description"]').content
-  };
-  var textEls = document.querySelectorAll('[data-i18n]');
-  var attrEls = document.querySelectorAll('[data-i18n-attr]');
-  textEls.forEach(function (el) { ES[el.dataset.i18n] = el.textContent; });
-  attrEls.forEach(function (el) {
-    el.dataset.i18nAttr.split(';').forEach(function (pair) {
-      var p = pair.split(':');
-      ES[p[1]] = el.getAttribute(p[0]);
-    });
-  });
-
-  function t(lang, key) {
-    return (lang === 'en' && I18N.en[key]) || ES[key];
-  }
-
-  function applyLang(lang) {
-    root.lang = lang;
-    document.title = t(lang, 'meta.title');
-    document.querySelector('meta[name="description"]').content = t(lang, 'meta.description');
-    textEls.forEach(function (el) { el.textContent = t(lang, el.dataset.i18n); });
-    attrEls.forEach(function (el) {
-      el.dataset.i18nAttr.split(';').forEach(function (pair) {
-        var p = pair.split(':');
-        el.setAttribute(p[0], t(lang, p[1]));
-      });
-    });
-    /* El botón de idioma está escrito en el idioma al que cambia. */
-    langBtn.lang = lang === 'en' ? 'es' : 'en';
-  }
-
-  function store(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) {}
-  }
-
-  var langBtn = document.querySelector('.lang-btn');
-  var themeBtn = document.querySelector('.theme-btn');
-  var menuBtn = document.querySelector('.menu-btn');
-  var nav = document.getElementById('site-nav');
-
-  try {
-    applyLang(root.lang === 'en' ? 'en' : 'es');
-  } finally {
-    root.classList.add('i18n-ready');
-  }
-
-  langBtn.addEventListener('click', function () {
-    var next = root.lang === 'en' ? 'es' : 'en';
-    applyLang(next);
-    store('lang', next);
-    if (new URLSearchParams(location.search).has('lang')) {
-      history.replaceState(null, '', location.pathname + location.hash);
-    }
-  });
-
-  function syncThemeBtn() {
-    themeBtn.setAttribute('aria-pressed', String(root.getAttribute('data-theme') === 'dark'));
-  }
-  syncThemeBtn();
-  themeBtn.addEventListener('click', function () {
-    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    store('theme', next);
-    syncThemeBtn();
-  });
-
-  function setMenu(open) {
-    nav.classList.toggle('is-open', open);
-    menuBtn.setAttribute('aria-expanded', String(open));
-  }
-  menuBtn.addEventListener('click', function () {
-    setMenu(menuBtn.getAttribute('aria-expanded') !== 'true');
-  });
-  nav.addEventListener('click', function (e) {
-    if (e.target.closest('a')) setMenu(false);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
-      setMenu(false);
-      menuBtn.focus();
-    }
-  });
-
-  var reveals = document.querySelectorAll('.reveal');
-  if (!('IntersectionObserver' in window)) {
-    reveals.forEach(function (el) { el.classList.add('is-visible'); });
-    return;
-  }
-
-  var revealObserver = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-  reveals.forEach(function (el) { revealObserver.observe(el); });
-
-  var navLinks = {};
-  nav.querySelectorAll('a[href^="#"]').forEach(function (a) { navLinks[a.hash.slice(1)] = a; });
-  var activeObserver = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      Object.keys(navLinks).forEach(function (id) { navLinks[id].removeAttribute('aria-current'); });
-      var link = navLinks[entry.target.id];
-      if (link) link.setAttribute('aria-current', 'true');
-    });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main section[id]').forEach(function (s) { activeObserver.observe(s); });
-})();
-</script>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>

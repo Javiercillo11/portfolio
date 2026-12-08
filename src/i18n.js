@@ -1,0 +1,184 @@
+/* Idiomas: el español vive en el HTML; aquí solo está el inglés. */
+const EN = {
+  'meta.title': 'Javier Sánchez · Full-stack Developer',
+  'meta.description': 'Portfolio of Javier Sánchez, a full-stack developer specialised in Angular, NestJS, Docker and generative AI with LLMs.',
+  'a11y.skip': 'Skip to content',
+  'a11y.newTab': '(opens in a new tab)',
+  'nav.label': 'Main',
+  'nav.about': 'About',
+  'nav.skills': 'Skills',
+  'nav.experience': 'Experience',
+  'nav.projects': 'Projects',
+  'nav.education': 'Education',
+  'nav.contact': 'Contact',
+  'tools.lang': 'Cambiar a español',
+  'tools.langShort': 'ES',
+  'tools.theme': 'Toggle colour theme',
+  'tools.menu': 'Open menu',
+  'hero.status': 'Software Developer at CLAUGER · Madrid',
+  'hero.hello': 'Hi, I’m',
+  'hero.role': 'Full-stack Developer · Generative AI',
+  'hero.text': 'I build scalable, secure web apps with Angular, React, NestJS and Docker, and I bring LLMs like Claude into real products: assistants, agents and process automation.',
+  'hero.ctaProjects': 'See projects',
+  'hero.ctaContact': 'Contact',
+  'hero.ctaCv': 'Download CV',
+  'hero.ctaCvInfo': '(PDF, 34 KB, in Spanish)',
+  'about.title': 'About me',
+  'about.p1': 'I’m a software developer who has worked across the whole lifecycle: analysis, design, development, testing, deployment and production maintenance.',
+  'about.p2': 'I care about clean code, automation and security. I set up CI/CD pipelines, review quality before every release and design solutions that grow with the business.',
+  'about.p3': 'Away from the keyboard I’ve been a Spanish Football Federation referee since 2021: making fast decisions under pressure and working as a team are trained on the pitch too.',
+  'about.f.location': 'Location',
+  'about.f.role': 'Current role',
+  'about.f.exp': 'Experience',
+  'about.f.expVal': '3+ years in development',
+  'about.f.focus': 'Focus',
+  'about.f.focusVal': 'Full-stack & generative AI',
+  'about.f.langs': 'Languages',
+  'about.f.langsVal': 'Native Spanish · Professional English',
+  'skills.title': 'Skills',
+  'skills.lead': 'The technologies I work with every day, grouped by area.',
+  'skills.rest': 'REST APIs',
+  'skills.micro': 'Microservices',
+  'skills.ai': 'Generative AI',
+  'skills.agents': 'AI agents',
+  'skills.skills': 'Skills & workflows',
+  'skills.tokens': 'Token optimisation',
+  'skills.data': 'Data',
+  'skills.model': 'Data modelling',
+  'skills.testing': 'Testing & quality',
+  'skills.audits': 'Security audits',
+  'skills.soft': 'Soft skills',
+  'skills.s1': 'Working under pressure',
+  'skills.s2': 'Decision-making',
+  'skills.s3': 'Teamwork',
+  'skills.s4': 'Product mindset',
+  'exp.title': 'Experience',
+  'exp.lead': 'Company projects in energy, education and industry, always end to end.',
+  'exp.d1': 'May 2026 – present',
+  'exp.m1': 'Full-stack & AI',
+  'exp.c1': 'I integrate generative AI and LLMs (Anthropic’s Claude) into products and internal processes.',
+  'exp.c2': 'I design custom skills, agents and workflows, and optimise token usage.',
+  'exp.c3': 'Full-stack development with React, NestJS and PostgreSQL on dockerised microservices.',
+  'exp.c4': 'I run security audits and technical reviews before every deployment.',
+  'exp.c5': 'I manage releases, CI/CD pipelines and production monitoring.',
+  'exp.d2': 'Jan 2024 – Jan 2026',
+  'exp.m2': 'GDPR compliance platform',
+  'exp.p1': 'Refactored components following Clean Code and strengthened the test suite.',
+  'exp.p2': 'Built new features and maintained an app handling sensitive data.',
+  'exp.p3': 'End-to-end testing with Cypress on every release.',
+  'exp.p4': 'CI/CD pipelines with TeamCity and quality analysis with SonarQube.',
+  'exp.p5': 'Scrum: short sprints, retrospectives and incremental delivery.',
+  'exp.d3': 'Sep 2021 – Aug 2022',
+  'exp.m3': 'Project for Repsol',
+  'exp.i1': 'CRUD features and enhancements for managing energy processes.',
+  'exp.i2': 'Angular frontend and Spring Boot backend on a SQL database.',
+  'exp.i3': 'Tests with Jasmine and CI/CD with Jenkins and SonarQube.',
+  'exp.i4': 'Scrum with Jira and version control with Git.',
+  'proj.title': 'Projects',
+  'proj.lead': 'A selection of professional and personal projects.',
+  'proj.work': 'Company projects',
+  'proj.personal': 'On GitHub',
+  'proj.agents': 'Agents',
+  'proj.w1.t': 'Assistants and agents with Claude',
+  'proj.w1.d': 'Smart flows and AI-assisted tools that automate internal tasks, with custom skills and agents and efficient token usage.',
+  'proj.w2.t': 'GDPR compliance platform',
+  'proj.w2.d': 'An app for managing personal data under the GDPR: dockerised, with E2E tests and quality and security analysis on every delivery.',
+  'proj.w3.t': 'Energy process management',
+  'proj.w3.d': 'A system for optimising and managing Repsol’s energy processes, with a layered architecture and continuous deployment.',
+  'proj.g1.t': '3D arcade',
+  'proj.g1.d': 'A first-person arcade with six playable machines, prizes, high scores and up to 5 players. It deploys itself to GitHub Pages on every push.',
+  'proj.g2.t': 'User management with Spring Boot',
+  'proj.g2.d': 'User CRUD with login, route guards and business validation. Layered backend with validated DTOs and a frontend served by Nginx.',
+  'proj.g3.t': 'Full-stack mini app with NestJS',
+  'proj.g3.d': 'The same app with a modular NestJS backend and class-validator validation: good practices without over-engineering.',
+  'proj.demo': 'Play online',
+  'proj.code': 'Code',
+  'edu.title': 'Education',
+  'edu.lead': 'Continuous technical training in frontend, backend and application development.',
+  'edu.e1': 'Backend Bootcamp (Java track)',
+  'edu.e2': 'OpenCells training',
+  'edu.e3': 'Frontend Bootcamp (Angular track)',
+  'edu.e4': 'Higher VET Diploma in Web Application Development (DAW)',
+  'edu.e5': 'Higher VET Diploma in Multiplatform Application Development (DAM)',
+  'contact.title': 'Contact',
+  'contact.lead': 'Got a project or a role in mind? Drop me a line.',
+  'footer.made': 'Built with HTML, CSS, JavaScript and Three.js.',
+  'credits.model': '3D model: “Spine (collection of thunthu)” by thunthu on Sketchfab, CC Attribution licence. Modified.',
+  'hud.role': 'Software Developer',
+  'hud.scroll': 'Scroll to explore',
+  'hud.fullscreen': 'Fullscreen',
+  'hud.prev': 'Previous section',
+  'hud.next': 'Next section',
+  'hud.sections': 'Sections',
+  'hud.open': 'Open',
+  'hud.loading': 'Loading',
+  'detail.close': 'Close',
+  'detail.hint': 'Keep scrolling to close',
+  'detail.label': 'Section detail'
+};
+
+const root = document.documentElement;
+const ES = {};
+let textEls = [];
+let attrEls = [];
+
+function eachAttr(el, fn) {
+  el.dataset.i18nAttr.split(';').forEach((pair) => {
+    const [attr, key] = pair.split(':');
+    fn(attr, key);
+  });
+}
+
+export function t(key, lang = root.lang) {
+  return (lang === 'en' && EN[key]) || ES[key] || '';
+}
+
+export function currentLang() {
+  return root.lang === 'en' ? 'en' : 'es';
+}
+
+/* Traduce un fragmento que no estaba en el documento al arrancar (p. ej. un clon). */
+export function translate(node) {
+  node.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  node.querySelectorAll('[data-i18n-attr]').forEach((el) => {
+    eachAttr(el, (attr, key) => el.setAttribute(attr, t(key)));
+  });
+}
+
+export function applyLang(lang) {
+  root.lang = lang;
+  document.title = t('meta.title', lang);
+  document.querySelector('meta[name="description"]').content = t('meta.description', lang);
+  textEls.forEach((el) => { el.textContent = t(el.dataset.i18n, lang); });
+  attrEls.forEach((el) => eachAttr(el, (attr, key) => el.setAttribute(attr, t(key, lang))));
+  /* El botón de idioma está escrito en el idioma al que cambia. */
+  document.querySelectorAll('.lang-btn').forEach((b) => { b.lang = lang === 'en' ? 'es' : 'en'; });
+  document.dispatchEvent(new CustomEvent('langchange', { detail: { lang } }));
+}
+
+export function initI18n() {
+  /* Textos en español: los que ya están en el HTML, guardados en la primera pasada. */
+  ES['meta.title'] = document.title;
+  ES['meta.description'] = document.querySelector('meta[name="description"]').content;
+  textEls = [...document.querySelectorAll('[data-i18n]')];
+  attrEls = [...document.querySelectorAll('[data-i18n-attr]')];
+  textEls.forEach((el) => { ES[el.dataset.i18n] = el.textContent; });
+  attrEls.forEach((el) => eachAttr(el, (attr, key) => { ES[key] = el.getAttribute(attr); }));
+
+  try {
+    applyLang(currentLang());
+  } finally {
+    root.classList.add('i18n-ready');
+  }
+
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = currentLang() === 'en' ? 'es' : 'en';
+      applyLang(next);
+      try { localStorage.setItem('lang', next); } catch (e) { /* sin almacenamiento */ }
+      if (new URLSearchParams(location.search).has('lang')) {
+        history.replaceState(null, '', location.pathname + location.hash);
+      }
+    });
+  });
+}

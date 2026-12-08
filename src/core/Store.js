@@ -1,0 +1,44 @@
+/* Estado compartido y eventos. Los módulos de world/ leen de aquí; ninguno llama a otro. */
+export const State = Object.freeze({
+  LOADING: 'LOADING',
+  INTRO: 'INTRO',
+  BROWSE: 'BROWSE',
+  OPENING: 'OPENING',
+  DETAIL: 'DETAIL',
+  CLOSING: 'CLOSING',
+});
+
+export class Store {
+  constructor() {
+    this.state = State.LOADING;
+    this.progress = 0;       // scroll 0–1
+    this.velocity = 0;       // velocidad de scroll normalizada y suavizada, −1…1
+    this.browse = 0;         // 0 en el hero, 1 al llegar a la primera tarjeta
+    this.cardPos = 0;        // posición continua en la hélice, 0…N−1
+    this.active = 0;         // tarjeta más cercana
+    this.detail = 0;         // 0 hélice, 1 detalle abierto (lo anima GSAP)
+    this.detailIndex = -1;
+    this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
+    this.kick = 0;           // pulso de los anillos del suelo al cerrar
+    this.intro = { stars: 0, platform: 0, reveal: 0, draw: 0, hud: 0 };
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.listeners = new Map();
+  }
+
+  on(event, fn) {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+    this.listeners.get(event).add(fn);
+    return () => this.listeners.get(event).delete(fn);
+  }
+
+  emit(event, payload) {
+    this.listeners.get(event)?.forEach((fn) => fn(payload));
+  }
+
+  set(state) {
+    if (state === this.state) return;
+    const previous = this.state;
+    this.state = state;
+    this.emit('state', { state, previous });
+  }
+}
