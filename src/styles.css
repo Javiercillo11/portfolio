@@ -223,6 +223,38 @@ section + section { border-top: 1px solid var(--border); }
 .links { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; font-size: .925rem; }
 .links a { display: inline-flex; align-items: center; gap: 6px; }
 
+/* cLoak Studios: colores de la C del logo (Cloak Magenta → Studios Violet) */
+.cloak-head { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
+.cloak-head .section-title { margin-bottom: 2px; }
+.detail-body .cloak-head .section-title { text-transform: none; }
+.cloak-mark { width: 64px; height: auto; flex: none; filter: drop-shadow(0 0 18px rgba(212, 0, 240, .35)); }
+.cloak-tagline { font: 600 .85rem var(--mono); letter-spacing: .04em; background: linear-gradient(90deg, #d400f0, #7c00c4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:where(#cloak-studios, .detail-body) .cloak-head ~ .grid .project-kicker { color: #e05cf5; }
+:where(#cloak-studios, .detail-body) .cloak-head ~ .grid .project { box-shadow: inset 0 2px 0 rgba(212, 0, 240, .7); }
+.cloak-about { color: var(--muted); max-width: 68ch; margin: -8px 0 24px; }
+.cloak-links { margin-top: 20px; }
+/* Bucle del descenso de la web, enlazado. En la página clásica va bajo la entradilla. */
+.cloak-reel { display: block; max-width: 760px; margin: 0 0 28px; color: inherit; text-decoration: none; }
+.cloak-reel-frame { display: block; }
+.cloak-facts { margin: 0 0 28px; }
+.cloak-metrics { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.cloak-metrics li { display: grid; gap: 4px; }
+.cloak-metrics b { font: 600 1.5rem var(--mono); color: var(--heading); }
+.cloak-metrics span { color: var(--muted); font-size: .9rem; }
+.cloak-reel video {
+  display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 0; background: #120626;
+  border: 1px solid rgba(224, 92, 245, .45); border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(124, 0, 196, .25), 0 18px 60px -18px rgba(212, 0, 240, .55);
+  transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s;
+}
+.cloak-reel-label { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; font: 400 .8rem var(--mono); color: var(--muted); }
+.cloak-reel-credit { display: block; margin-top: 6px; font: 400 .66rem var(--mono); color: var(--muted); opacity: .75; }
+.cloak-reel-label b { font-weight: 600; color: #e05cf5; transition: color .25s; }
+.cloak-reel:hover video { transform: scale(1.015); box-shadow: 0 0 0 1px rgba(224, 92, 245, .6), 0 22px 70px -16px rgba(212, 0, 240, .75); }
+.cloak-reel:hover .cloak-reel-label b { color: #f3a6ff; }
+.cloak-reel:focus-visible { outline: 2px solid #e05cf5; outline-offset: 6px; border-radius: 12px; }
+.cloak-links a { color: #e05cf5; }
+
 /* Formación */
 .edu { list-style: none; display: grid; gap: 14px; }
 .edu li { display: grid; grid-template-columns: 150px 1fr; gap: 6px 20px; align-items: baseline; }
@@ -518,11 +550,11 @@ html.is-3d .detail.is-intro { background: none; }
 
 /* «Contacto»: el contenido va dentro de la tarjeta, grande y centrada.
    --cw repite el tamaño que CardRing.mediaTarget da a la tarjeta (ancho 72 %, alto máximo 78 %). */
-html.is-3d .detail:is(.is-contact, .is-skills, .is-exp) { background: none; --cw: min(72vw, 124.8vh); }
-.detail:is(.is-contact, .is-skills, .is-exp) .detail-scroll { position: absolute; inset: 0; width: auto; padding: 0; overflow: hidden; align-items: center; justify-content: center; }
-.detail:is(.is-contact, .is-skills, .is-exp) .detail-meta { display: none; }
-.detail:is(.is-contact, .is-skills, .is-exp) .detail-body { margin: auto; }
-.detail:is(.is-contact, .is-skills, .is-exp) .detail-hint { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding-left: 28px; }
+html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) { background: none; --cw: min(72vw, 124.8vh); }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) .detail-scroll { position: absolute; inset: 0; width: auto; padding: 0; overflow: hidden; align-items: center; justify-content: center; }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) .detail-meta { display: none; }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) .detail-body { margin: auto; }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) .detail-hint { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding-left: 28px; }
 .contact { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #eafff5; }
 .contact > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
 .contact-head { position: absolute; left: 6.5%; top: 9%; max-width: 44%; }
@@ -556,8 +588,8 @@ html.is-3d .detail:is(.is-contact, .is-skills, .is-exp) { background: none; --cw
 .contact-dots i.on { width: 26px; background: #7dffc4; }
 html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; margin-top: 12px; max-width: 520px; font-family: var(--font, inherit); }
 @media (max-width: 900px) {
-  html.is-3d .detail:is(.is-contact, .is-skills, .is-exp) { --cw: min(92vw, 124.8vh); background: none; }
-  .detail:is(.is-contact, .is-skills, .is-exp) .detail-scroll { padding: 0; }
+  html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) { --cw: min(92vw, 124.8vh); background: none; }
+  .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak) .detail-scroll { padding: 0; }
   /* En estrecho el título no cabe dentro: va encima de la tarjeta. */
   .contact-head { left: 0; top: auto; bottom: 100%; max-width: none; padding-bottom: 18px; }
   .contact-arrow.prev { left: 2%; }
@@ -567,6 +599,151 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   .contact-dots { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .contact > *, .contact-label.is-swap > * { animation: none; } }
+
+/* «cLoak Studios»: dentro de la tarjeta (mismo tamaño que .contact). Arriba a la izquierda, la C con
+   el título; en el centro, el bucle del descenso de la web. */
+.cloak { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #f3e8ff; }
+.cloak > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
+.cloak .contact-head { max-width: 50%; }
+.cloak .contact-meta { color: var(--cyan-400); }
+.cloak .cloak-head { gap: 14px; margin-bottom: 10px; }
+.cloak .cloak-mark { width: clamp(44px, 4.6vw, 64px); }
+.cloak .contact-title { margin: 0 0 4px; text-transform: none; }
+.cloak .cloak-tagline { font-size: .74rem; }
+.cloak .contact-lead { color: #cdbfe6; }
+/* Lema velado: tenue y borroso; la capa nítida asoma en un círculo alrededor del puntero. */
+@property --veil { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.cloak .veil { position: relative; display: inline-block; --veil: 0px; transition: --veil .5s cubic-bezier(.16, 1, .3, 1); }
+.cloak .veil.is-near { --veil: 64px; }
+.cloak .veil.is-peek { --veil: 30px; }
+.cloak .veil.is-revealed { --veil: 900px; transition-duration: 1.6s; }
+.cloak .veil.cloak-tagline { background: none; color: inherit; }
+.veil-base, .veil-reveal { background: linear-gradient(90deg, #d400f0, #7c00c4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.veil-reveal { background-image: linear-gradient(90deg, #f06bff, #b46bff); }
+.veil-base { opacity: .5; filter: blur(2px); }
+.veil-reveal {
+  position: absolute; inset: 0; white-space: nowrap;
+  -webkit-mask: radial-gradient(circle var(--veil) at var(--mx, -100px) var(--my, -100px), #000 45%, transparent 100%);
+  mask: radial-gradient(circle var(--veil) at var(--mx, -100px) var(--my, -100px), #000 45%, transparent 100%);
+}
+.cloak .veil.is-revealed .veil-reveal { -webkit-mask: radial-gradient(circle var(--veil) at 0 50%, #000 45%, transparent 100%); mask: radial-gradient(circle var(--veil) at 0 50%, #000 45%, transparent 100%); }
+/* Escenario de fases (descenso, C en 3D, cifras): centrado bajo la cabecera, con flechas a los lados. */
+.cloak .cloak-stage { position: absolute; left: 50%; top: 58%; width: 52%; aspect-ratio: 16 / 9; transform: translate(-50%, -50%); animation-delay: .12s; }
+.cloak-phase {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  transform: translateX(28px) scale(.97); filter: blur(8px);
+  transition: opacity .55s ease, transform .7s cubic-bezier(.16, 1, .3, 1), filter .55s ease;
+}
+.cloak-phase.is-on { opacity: 1; pointer-events: auto; transform: none; filter: none; }
+.cloak .cloak-stage .contact-arrow { color: #cdbfe6; }
+.cloak .cloak-stage .contact-arrow.prev { left: auto; right: calc(100% + 12px); }
+.cloak .cloak-stage .contact-arrow.next { right: auto; left: calc(100% + 12px); }
+/* Flechas: cada pocos segundos dan un pequeño empujón hacia fuera; al pasar el ratón se alargan y brillan. */
+.cloak .cloak-stage .contact-arrow svg { overflow: visible; transition: filter .3s, transform .35s cubic-bezier(.16, 1, .3, 1); }
+.cloak .cloak-stage .contact-arrow.next { animation: cloak-nudge-next 3.6s cubic-bezier(.16, 1, .3, 1) 1.5s infinite; }
+.cloak .cloak-stage .contact-arrow.prev { animation: cloak-nudge-prev 3.6s cubic-bezier(.16, 1, .3, 1) 3.3s infinite; }
+.cloak .cloak-stage .contact-arrow:hover { color: #f06bff; animation-play-state: paused; }
+.cloak .cloak-stage .contact-arrow:hover svg { filter: drop-shadow(0 0 6px rgba(240, 107, 255, .9)); }
+.cloak .cloak-stage .contact-arrow.next:hover svg { transform: scaleX(-1.25); }
+.cloak .cloak-stage .contact-arrow.prev:hover svg { transform: scaleX(1.25); }
+.cloak .cloak-stage .contact-arrow:active svg { filter: drop-shadow(0 0 12px #d400f0); }
+@keyframes cloak-nudge-next { 0%, 72%, 100% { transform: none; } 80% { transform: translateX(9px); } 88% { transform: translateX(-2px); } }
+@keyframes cloak-nudge-prev { 0%, 72%, 100% { transform: none; } 80% { transform: translateX(-9px); } 88% { transform: translateX(2px); } }
+/* Navegación: solo la fase actual, centrada abajo, y cuatro rayas de progreso (pulsables). */
+.cloak-nav { position: absolute; left: 0; right: 0; bottom: 3%; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.cloak-nav-count { display: flex; align-items: baseline; gap: 2px; font-family: var(--hud-mono); overflow: hidden; }
+.cloak-nav-num { display: inline-block; font: 300 1.5rem/1 var(--hud-mono); color: #fff; text-shadow: 0 0 18px rgba(212, 0, 240, .6); }
+.cloak-nav-num.is-swap { animation: cloak-num .55s cubic-bezier(.16, 1, .3, 1); }
+@keyframes cloak-num { from { transform: translateY(100%); opacity: 0; } }
+.cloak-nav-total { font-size: .68rem; color: rgba(205, 191, 230, .55); }
+.cloak-nav-name { font: 400 .66rem var(--hud-mono); letter-spacing: .2em; text-transform: uppercase; color: #e05cf5; min-height: 1em; }
+.cloak-nav-bars { display: flex; gap: 6px; pointer-events: auto; }
+.cloak-dot { width: 22px; height: 14px; padding: 6px 0; border: 0; background: none; cursor: pointer; }
+.cloak-dot::before { content: ""; display: block; height: 2px; background: rgba(205, 191, 230, .25); transition: background .3s, box-shadow .3s; }
+.cloak-dot:hover::before { background: rgba(205, 191, 230, .7); }
+.cloak-dot.on::before { background: #d400f0; box-shadow: 0 0 8px rgba(212, 0, 240, .8); }
+.cloak-dot:focus-visible { outline: 1px solid #e05cf5; outline-offset: 2px; }
+/* Botón de la web: un filo de luz que da vueltas al borde y una flecha que se mece; al pasar, se llena de magenta
+   y la flecha sale disparada y vuelve. */
+.cloak-link {
+  position: absolute; right: 6.5%; top: 9%; z-index: 1; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+  font: 500 .72rem var(--hud-mono); letter-spacing: .06em; color: #f3e8ff; text-decoration: none;
+  box-shadow: 0 0 22px -6px rgba(212, 0, 240, .7); transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s;
+}
+.cloak-link::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 300%; aspect-ratio: 1; z-index: -2;
+  background: conic-gradient(transparent 0 62%, #d400f0 74%, #f3a6ff 82%, #7c00c4 90%, transparent 96%);
+  transform: translate(-50%, -50%); animation: cloak-orbit 3.2s linear infinite;
+}
+.cloak-link::after { content: ""; position: absolute; inset: 1.5px; z-index: -1; border-radius: inherit; background: #170630; transition: background .35s; }
+.cloak-link-arrow { display: inline-block; animation: cloak-bob 2.4s ease-in-out infinite; }
+.cloak-link:hover { transform: translateY(-2px); box-shadow: 0 8px 30px -6px rgba(212, 0, 240, .95); }
+.cloak-link:hover::after { background: linear-gradient(135deg, #b000d0, #6a00b0); }
+.cloak-link:hover .cloak-link-arrow { animation: cloak-fly .6s cubic-bezier(.16, 1, .3, 1); }
+.cloak-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@keyframes cloak-orbit { to { transform: translate(-50%, -50%) rotate(1turn); } }
+@keyframes cloak-bob { 0%, 100% { transform: none; } 50% { transform: translate(2px, -2px); } }
+@keyframes cloak-fly { 0% { transform: none; } 45% { transform: translate(14px, -14px); opacity: 0; } 46% { transform: translate(-12px, 12px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* Fases 1 y 2: el vídeo del descenso y la foto de modelo frente a resultado (la barra se arrastra). */
+.split-frame {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden; cursor: ew-resize; touch-action: pan-y; --split: .5;
+  /* Sin marco: borde de nube (máscara generada en DetailPanel), sin esquinas ni lados rectos. */
+  -webkit-mask: var(--cloud) center / 100% 100% no-repeat;
+  mask: var(--cloud) center / 100% 100% no-repeat;
+}
+.split-canvas { display: block; width: 100%; height: 100%; }
+.split-frame.is-video { cursor: auto; }
+.phase-video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.split-handle { position: absolute; top: 0; bottom: 0; left: calc(var(--split) * 100%); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, .7); outline: 0; }
+.split-grip {
+  position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 0 0 4px rgba(212, 0, 240, .35);
+  transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s;
+}
+/* Tres rayas en el tirador, como un agarre. */
+.split-grip::before { content: ""; position: absolute; left: 11px; right: 11px; top: 11px; bottom: 11px; background: repeating-linear-gradient(90deg, #7c00c4 0 2px, transparent 2px 5px); }
+.split-frame:hover .split-grip, .split-frame.is-drag .split-grip { transform: scale(1.12); }
+.split-handle:focus-visible .split-grip { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #d400f0; }
+.split-tag { position: absolute; bottom: 17%; padding: 4px 10px; border-radius: 999px; font: 500 .62rem/1 var(--hud-mono); letter-spacing: .14em; text-transform: uppercase; color: #fff; background: rgba(10, 6, 24, .62); pointer-events: none; }
+.split-tag.l { left: 14%; border: 1px solid rgba(85, 223, 255, .6); }
+.split-tag.r { right: 14%; border: 1px solid rgba(224, 92, 245, .6); }
+/* Altímetro en las esquinas de arriba, como el marcador de la web. */
+.reel-hud { position: absolute; inset: 0; pointer-events: none; font: 400 .62rem/1 var(--hud-mono); letter-spacing: .08em; color: rgba(255, 255, 255, .88); text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+.reel-hud b { font-weight: 500; color: #fff; font-variant-numeric: tabular-nums; }
+.reel-c { position: absolute; }
+.reel-c.tl { left: 14px; top: 12px; }
+.reel-c.tr { right: 14px; top: 12px; }
+.reel-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, .2); }
+.reel-bar::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #d400f0, #c4b5fd); }
+/* Fase 3: el Cervino en 3D. */
+.model-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: 0; }
+.model-canvas.is-grab { cursor: grabbing; }
+.model-hint { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 400 .64rem var(--hud-mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(205, 191, 230, .7); pointer-events: none; }
+/* Fase 3: cifras y stack. */
+.p-facts { display: flex; align-items: center; }
+.p-facts .cloak-facts { width: 100%; }
+.p-facts .group-title { margin: 0 0 6px; font: 400 .62rem var(--hud-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--cyan-400); }
+.p-facts .cloak-metrics { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.p-facts .cloak-metrics li { display: grid; gap: 3px; padding: 8px 12px; border: 1px solid rgba(224, 92, 245, .28); border-radius: 6px; background: rgba(20, 6, 40, .45); }
+.p-facts .cloak-metrics b { font: 300 clamp(1.05rem, 1.8vw, 1.5rem)/1 var(--hud-mono); color: #fff; font-variant-numeric: tabular-nums; }
+.p-facts .cloak-metrics span { font: 400 .6rem/1.35 var(--hud-mono); color: #cdbfe6; }
+.p-facts .cloak-stack { gap: 6px; }
+.p-facts .cloak-stack li { font: 400 .6rem var(--hud-mono); padding: 4px 9px; color: #f3e8ff; background: rgba(124, 0, 196, .22); border: 1px solid rgba(224, 92, 245, .35); }
+.p-facts.is-shown li { animation: detail-rise .6s cubic-bezier(.16, 1, .3, 1) both; }
+.p-facts.is-shown .cloak-metrics li:nth-child(2) { animation-delay: .06s; }
+.p-facts.is-shown .cloak-metrics li:nth-child(3) { animation-delay: .12s; }
+.p-facts.is-shown .cloak-metrics li:nth-child(4) { animation-delay: .18s; }
+.p-facts.is-shown .cloak-stack li { animation-delay: .24s; }
+@media (max-width: 900px) {
+  .cloak .contact-head { max-width: none; }
+  .cloak .cloak-stage { top: 47%; width: 84%; }
+  .cloak .cloak-stage .contact-arrow.prev { right: auto; left: -4px; top: auto; bottom: -46px; }
+  .cloak .cloak-stage .contact-arrow.next { left: auto; right: -4px; top: auto; bottom: -46px; }
+  .cloak-nav { bottom: -16%; }
+  .cloak-link { top: auto; bottom: 100%; right: 0; margin-bottom: 18px; }
+  }
+@media (prefers-reduced-motion: reduce) { .cloak > *, .p-facts.is-shown li, .cloak-link::before, .cloak-link-arrow, .cloak .cloak-stage .contact-arrow, .cloak-nav-num.is-swap { animation: none; } .cloak-phase, .cloak .veil, .split-grip { transition: none; } }
 
 /* «Skills»: todo dentro de la tarjeta (mismo tamaño que .contact). Izquierda: título y panal de iconos;
    derecha: el icono activo en partículas y su rótulo. */

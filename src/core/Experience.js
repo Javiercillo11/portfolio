@@ -12,6 +12,7 @@ import { Particles } from '../world/Particles.js';
 import { Plankton } from '../world/Plankton.js';
 import { CardRing } from '../world/CardRing.js';
 import { ParticleIcons, contactIcons } from '../world/ParticleIcons.js';
+import { CardCovers } from '../world/CardCovers.js';
 import { PostFX } from '../post/PostFX.js';
 import { Hud } from '../ui/Hud.js';
 import { DetailPanel } from '../ui/DetailPanel.js';
@@ -67,6 +68,7 @@ export async function start() {
   const ring = new CardRing(store, sections.length);
   const contactIndex = ids.indexOf('contacto');
   const icons = contactIndex >= 0 ? new ParticleIcons(ring.cards[contactIndex], quality, contactIcons) : null;
+  const covers = new CardCovers(sections, ring.cards, { reducedMotion: store.reducedMotion, low: quality.low });
   stage.add(spine.group, orbits.group, particles.group, plankton.group);
   scene.add(background.group, stage, ring.ring, ring.group);
   const post = new PostFX(renderer, scene, camera, store, quality, ring.focusPoint);
@@ -89,8 +91,12 @@ export async function start() {
   const cardItems = () => sections.map((sec, i) => ({
     label: `${pad(i + 1)} / ${sec.dataset.cardMeta}`,
     title: sec.querySelector('.section-title').textContent,
-    sub: sec.querySelector('.section-lead')?.textContent ?? roleLabel.textContent,
+    // data-card-sub: texto propio para la portada de la tarjeta (si no, la entradilla de la sección).
+    sub: sec.dataset.cardSub ?? sec.querySelector('.section-lead')?.textContent ?? roleLabel.textContent,
     open: openLabel.textContent,
+    keepCase: sec.dataset.cardCase === 'keep',
+    // data-card-logo: la portada lleva el logo en 3D en lugar del título.
+    noTitle: 'cardLogo' in sec.dataset,
   }));
   const metaText = (i) => `${pad(i + 1)} / ${sections[i].dataset.cardMeta}`;
 
@@ -145,9 +151,9 @@ export async function start() {
     store.set(State.OPENING);
     closeRequested = false;
     store.detailIndex = i;
-    // «Sobre mí», «Skills», «Experiencia» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
+    // «Sobre mí», «Skills», «Experiencia», «cLoak Studios» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
     store.detailPlain = false;
-    store.detailCenter = ['contacto', 'sobre-mi', 'skills', 'experiencia'].includes(ids[i]);
+    store.detailCenter = ['contacto', 'sobre-mi', 'skills', 'experiencia', 'cloak-studios'].includes(ids[i]);
     store.detailCalm = store.detailCenter;
     // Experiencia lleva la ficha bajo la tarjeta: en estrecho la tarjeta sube para dejarle sitio (ver .is-exp en styles.css).
     store.detailLift = ids[i] === 'experiencia' ? 0.3 : 0;
@@ -362,6 +368,7 @@ export async function start() {
       }
     }
     ring.update(time, dt, camera, pointerSmooth);
+    covers.update(time, dt);
     icons?.update(time, store, pointer, camera);
     spine.update(time, dt, ring.ring.rotation.y);
     orbits.update(time, dt);

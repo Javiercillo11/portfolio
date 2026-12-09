@@ -39,6 +39,7 @@ export class Card {
       uSize: { value: new THREE.Vector2(W, H) }, uRadius: { value: 0.13 },
       uScene: shared.uScene, uRes: shared.uRes, uMouse: { value: new THREE.Vector2(9, 9) },
       uDetail: { value: 0 }, uCalm: { value: 0 }, uHasPhoto: { value: 0 }, uPhoto: { value: shared.blank },
+      uHasCover: { value: 0 }, uCover: { value: shared.blank },
       uGlow: { value: new THREE.Color(palette.blue500).lerp(new THREE.Color(palette.cyan400), 0.35) },
       uTint: { value: new THREE.Color(palette.blue500) }, uTintB: { value: new THREE.Color(palette.violet) }, uKind: { value: index },
       uFocus: { value: 0 }, uOpacity: { value: 0 }, uHover: { value: 0 }, uTime: shared.uTime,
@@ -79,9 +80,11 @@ export class Card {
     this.tilt.add(this.body, this.face, ...this.texts);
   }
 
-  setContent({ label, title, sub, open }) {
+  setContent({ label, title, sub, open, keepCase, noTitle }) {
     this.label.text = label;
-    this.title.text = title.toUpperCase();
+    // Las marcas conservan su grafía (cLoak Studios); el resto de títulos va en mayúsculas.
+    // Con logo en 3D (noTitle) la portada no lleva título.
+    this.title.text = noTitle ? '' : keepCase ? title : title.toUpperCase();
     for (const g of this.ghosts) g.text = this.title.text;
     this.sub.text = sub;
     this.open.text = `[ ${open.toUpperCase()} ]`;

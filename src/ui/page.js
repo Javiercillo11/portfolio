@@ -9,6 +9,15 @@ function store(key, value) {
 }
 
 export function initPage() {
+  // Bucles de vídeo (cLoak Studios): solo se reproducen en la página clásica, mientras se ven.
+  const reels = document.querySelectorAll('main .cloak-reel video');
+  if (reels.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting && !root.classList.contains('is-3d')) e.target.play().catch(() => {});
+      else e.target.pause();
+    }));
+    reels.forEach((v) => io.observe(v));
+  }
   fillDurations(currentLang());
   document.addEventListener('langchange', (e) => fillDurations(e.detail.lang));
 

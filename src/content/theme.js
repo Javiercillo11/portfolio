@@ -14,10 +14,10 @@ export const palette = {
   magenta: '#b04cff',
 };
 
-/* Tono al que vira la escena en el detalle de cada sección. */
-export const sectionTones = ['#1e5df6', '#12b8c4', '#7a3cff', '#e0892b', '#c63fd6', '#2fd08a'];
+/* Tono al que vira la escena en el detalle de cada sección (cLoak Studios: magenta → violeta de la C de su logo). */
+export const sectionTones = ['#1e5df6', '#12b8c4', '#7a3cff', '#e0892b', '#d400f0', '#c63fd6', '#2fd08a'];
 /* Segundo color de la preview animada de cada tarjeta. */
-export const sectionAccents = ['#7a3cff', '#1e5df6', '#e0458f', '#c63fd6', '#409efc', '#12b8c4'];
+export const sectionAccents = ['#7a3cff', '#1e5df6', '#e0458f', '#c63fd6', '#7c00c4', '#409efc', '#12b8c4'];
 
 export const params = {
   fov: 35,                 // portada: teleobjetivo, encuadre limpio

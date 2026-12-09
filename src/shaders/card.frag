@@ -5,6 +5,8 @@ uniform vec3 uGlow, uTint, uTintB;
 uniform float uFocus, uOpacity, uHover, uTime, uRadius, uKind;
 uniform float uDetail, uHasPhoto, uCalm;   // uCalm: pantalla atenuada, para poner contenido encima   // 1 cuando la tarjeta es la pantalla del detalle · hay foto
 uniform sampler2D uPhoto;
+uniform sampler2D uCover;   // portada animada: miniatura en bucle de lo que hay dentro
+uniform float uHasCover;
 uniform vec2 uMouse;         // posición del ratón sobre la tarjeta, en unidades de la tarjeta
 uniform sampler2D uScene;   // la escena sin tarjetas, a baja resolución
 uniform vec2 uRes;          // tamaño del lienzo en píxeles
@@ -91,7 +93,7 @@ void main() {
   float t = uTime;
   float flow = fbm(q * 1.5 + vec2(t * 0.07, -t * 0.045) + fbm(q * 2.3 - t * 0.06) * 0.9);
   vec3 preview = mix(uTint, uTintB, smoothstep(0.3, 0.75, flow)) * (0.07 + 0.36 * flow * flow);
-  float m = motif(q, t);
+  float m = uHasCover > 0.5 ? 0.0 : motif(q, t);
   preview += mix(uTint, uTintB, 0.35) * m * (0.14 + 0.2 * uFocus);
   // El lado del texto queda más oscuro para que se lea.
   preview *= mix(0.3, 1.0, smoothstep(-0.55, 0.75, p.x - p.y * 0.25));
@@ -130,6 +132,20 @@ void main() {
   vec3 fill = glass + preview * (0.05 + 0.38 * uFocus + 0.4 * uHover);
   fill += uTint * exp(-dd * 3.5) * 0.14 * uHover;
   fill *= 0.9 + 0.2 * grain;
+
+  // Portada: la miniatura animada de la sección, vista a través del agua. En las tarjetas no activas
+  // hereda la interferencia (bandas desplazadas y canales de color separados).
+  if (uHasCover > 0.5) {
+    vec2 cuv = q / uSize + 0.5 + bend * 0.45;
+    vec2 ca = vec2(0.002 + 0.008 * away, 0.0);
+    vec3 cover = vec3(texture2D(uCover, cuv + ca).r, texture2D(uCover, cuv).g, texture2D(uCover, cuv - ca).b);
+    float side = mix(0.3, 1.0, smoothstep(-0.55, 0.75, p.x - p.y * 0.25));
+    float k = side * (1.0 - uDetail);
+    // Lo de detrás se apaga un poco bajo la portada para que el dibujo se lea.
+    float lum = max(cover.r, max(cover.g, cover.b));
+    fill *= 1.0 - 0.55 * smoothstep(0.02, 0.3, lum) * k * (0.4 + 0.6 * uFocus);
+    fill += cover * k * caustic * (0.1 + 0.8 * uFocus + 0.3 * uHover) * (0.85 + 0.3 * grain);
+  }
 
   // Pantalla del detalle: la foto (o la preview a plena fuerza), movida por el agua.
   if (uDetail > 0.001) {
