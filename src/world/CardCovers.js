@@ -178,154 +178,252 @@ function skills(section) {
   };
 }
 
+/* Zona libre de la portada: la franja de arriba (el título y la frase ocupan la mitad de abajo).
+   El shader apaga la portada hacia la izquierda, así que el contenido se apoya a la derecha. */
+const BAND = { top: 58, bottom: 134 };
+
+function label(ctx, text, x, y, size, color, a, align = 'left', weight = 600) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.fillStyle = rgba(color, a);
+  ctx.fillText(text, x, y);
+  ctx.textAlign = 'left';
+}
+
+/* Experiencia: el plano de metro del detalle en pequeño, con sus estaciones de verdad (año y empresa).
+   El tren recorre la línea principal y enciende cada tramo con el color del puesto; la línea del
+   arbitraje va aparte, en amarillo. */
 function experience(section) {
-  const jobs = [...section.querySelectorAll('.timeline > li')];
-  const main = Math.max(jobs.filter((j) => !j.dataset.line).length, 2);
-  // Línea principal en escalera, de la más antigua (izquierda) a la actual (derecha, arriba).
-  const pts = [[226, 126], [270, 126], [302, 94], [356, 94], [388, 62], [476, 62]];
-  const side = [[318, 146], [362, 146], [388, 120], [476, 120]];
+  const all = [...section.querySelectorAll('.timeline > li')];
+  const info = (li) => ({
+    year: (li.dataset.from ?? '').slice(0, 4),
+    name: (li.querySelector('h3')?.textContent.split('·').pop() ?? '').trim().toUpperCase(),
+    now: !li.dataset.to,
+  });
+  const jobs = all.filter((j) => !j.dataset.line).reverse().map(info);   // de la más antigua a la actual
+  const sideJob = all.find((j) => j.dataset.line);
+  const side = sideJob ? info(sideJob) : null;
+  const n = Math.max(jobs.length, 2);
+  // Estaciones en escalera: de abajo a la izquierda a arriba a la derecha.
+  const st = jobs.map((_, i) => [196 + (262 * i) / (n - 1), 116 - (16 * i) / (n - 1)]);
+  const pts = [[st[0][0] - 34, st[0][1]]];
+  for (let i = 1; i < st.length; i++) {
+    const [ax, ay] = st[i - 1];
+    const [bx, by] = st[i];
+    const mx = (ax + bx) / 2;
+    const d = Math.abs(by - ay) / 2;
+    pts.push([ax, ay], [mx - d, ay], [mx + d, by]);
+  }
+  pts.push(st[st.length - 1], [st[st.length - 1][0] + 22, st[st.length - 1][1]]);
   const L = lengthOf(pts);
-  const stops = Array.from({ length: main }, (_, i) => (L * i) / (main - 1));
+  const at = st.map(([sx]) => {   // distancia de cada estación a lo largo de la línea
+    for (let s = 0; s <= L; s += 1) if (along(pts, s)[0] >= sx - 0.5) return s;
+    return L;
+  });
+  const sideY = 134;
   return (ctx, t) => {
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = ctx.lineJoin = 'round';
-    // Vías apagadas.
-    for (const [line, col] of [[pts, '#6f86b8'], [side, SIDE]]) {
-      ctx.strokeStyle = rgba(col, 0.22);
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      line.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
-      ctx.stroke();
-    }
-    // El tren recorre la línea principal y enciende los tramos con el color de cada puesto.
-    const cycle = (t * 0.16) % 1.25;
-    const pos = Math.min(cycle, 1) * L;
-    for (let i = 0; i < main - 1; i++) {
-      const a = stops[i];
-      const b = Math.min(stops[i + 1], pos);
+    const cycle = (t * 0.14) % 1.35;
+    const pos = ease(Math.min(cycle, 1)) * L;
+    // Vía apagada y tramos encendidos por el tren.
+    ctx.strokeStyle = rgba('#6f86b8', 0.35);
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+    ctx.stroke();
+    const marks = [0, ...at, L];
+    for (let i = 0; i < marks.length - 1; i++) {
+      const a = marks[i];
+      const b = Math.min(marks[i + 1], pos);
       if (b <= a) break;
-      ctx.strokeStyle = rgba(METRO[i % METRO.length], 0.95);
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = rgba(METRO[Math.min(Math.max(i - 1, 0), METRO.length - 1)], 1);
+      ctx.lineWidth = 6;
       ctx.beginPath();
-      for (let s = a; s <= b; s += 4) { const [x, y] = along(pts, s); ctx[s === a ? 'moveTo' : 'lineTo'](x, y); }
+      for (let s = a; s < b; s += 3) { const [x, y] = along(pts, s); ctx[s === a ? 'moveTo' : 'lineTo'](x, y); }
       const [ex, ey] = along(pts, b);
       ctx.lineTo(ex, ey);
       ctx.stroke();
     }
-    // Línea aparte: siempre encendida, con un latido.
-    ctx.strokeStyle = rgba(SIDE, 0.55 + 0.25 * Math.sin(t * 2.4));
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    side.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
-    ctx.stroke();
-    // Paradas.
-    stops.forEach((s, i) => {
-      const [x, y] = along(pts, s);
-      const lit = pos >= s - 1;
+    // Estaciones con su rótulo: se encienden al paso del tren.
+    st.forEach(([x, y], i) => {
+      const lit = clamp01((pos - at[i] + 4) / 10);
+      const pulse = Math.exp(-Math.abs(pos - at[i]) / 14);
+      const col = METRO[Math.min(i, METRO.length - 1)];
+      if (pulse > 0.05) glowDot(ctx, x, y, 34, col, 0.7 * pulse);
+      ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#05081c';
-      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = rgba(lit ? METRO[Math.max(i - 1, 0) % METRO.length] : '#6f86b8', lit ? 1 : 0.5);
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(lit > 0.5 ? '#ffffff' : col, 0.55 + 0.45 * lit);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const job = jobs[i];
+      const align = i === st.length - 1 ? 'right' : 'center';
+      const lx = i === st.length - 1 ? x + 22 : x;
+      label(ctx, job.name, lx, y - 26, 15, lit > 0.5 ? '#ffffff' : '#bfe3ff', 0.5 + 0.5 * lit, align, 700);
+      label(ctx, job.now ? `${job.year} – HOY` : job.year, lx, y - 13, 11, col, 0.55 + 0.45 * lit, align, 600);
+    });
+    // Línea aparte, en amarillo, con su estación y un latido constante.
+    if (side) {
+      const beat = 0.6 + 0.3 * Math.sin(t * 2.4);
+      ctx.strokeStyle = rgba(SIDE, beat);
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(318, sideY); ctx.lineTo(480, sideY); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#05081c';
+      ctx.beginPath(); ctx.arc(480, sideY, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(SIDE, 1);
       ctx.lineWidth = 2.5;
       ctx.stroke();
-    });
-    const [sx, sy] = side[0];
-    ctx.strokeStyle = rgba(SIDE, 0.9);
-    ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.stroke();
+      label(ctx, `${side.name} · ${side.year}`, 466, sideY - 7, 11, SIDE, 0.75, 'right', 600);
+    }
     // Tren.
-    const [tx, ty] = along(pts, pos);
-    glowDot(ctx, tx, ty, 26, '#ffffff', 0.9);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(tx, ty, 4.5, 0, Math.PI * 2); ctx.fill();
+    if (cycle < 1.05) {
+      const [tx, ty] = along(pts, pos);
+      glowDot(ctx, tx, ty, 30, '#ffffff', 0.95);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(tx, ty, 5, 0, Math.PI * 2); ctx.fill();
+    }
   };
 }
 
+/* Proyectos: las capturas reales en ventanitas de navegador que pasan en fila, como un carrusel,
+   cada una con su nombre en la barra y teñida del color del proyecto. */
 function projects(section) {
-  const kickers = [...section.querySelectorAll('.project-kicker')].map((k) => k.textContent.trim());
-  const n = Math.max(kickers.length, 3);
-  const w = 168; const h = 108;
-  return (ctx, t, tint, accent) => {
+  const items = [...section.querySelectorAll('.project')].map((card) => {
+    const item = { title: card.querySelector('h3')?.textContent.trim() ?? '', tint: card.dataset.tint || '#55dfff', img: null };
+    if (card.dataset.shot) {
+      const im = new Image();
+      im.onload = () => { item.img = im; };
+      im.src = card.dataset.shot;
+    }
+    return item;
+  });
+  const n = Math.max(items.length, 1);
+  const w = 124; const h = 78; const gap = 14;
+  const span = (w + gap) * n;
+  const y = BAND.top - 2;
+  return (ctx, t) => {
     ctx.globalCompositeOperation = 'source-over';
-    // Pila de ventanas: cada 2,4 s la de delante se desliza fuera y entra la siguiente por detrás.
-    const period = 2.4;
-    const k = Math.floor(t / period);
-    const f = ease(clamp01(((t / period) % 1 - 0.55) / 0.45));
-    for (let d = 3; d >= 0; d--) {
-      const depth = d - f;   // 0 delante
-      const idx = (k + d) % n;
-      let x = 288 + depth * 20;
-      let y = 58 - depth * 14;
-      let a = clamp01(1 - depth * 0.28);
-      if (d === 0) { x -= f * 140; y += f * 30; a *= 1 - f; }
-      if (d === 3) a *= f;
-      if (a <= 0.01) continue;
-      ctx.globalAlpha = a;
+    const shift = (t * 22) % span;
+    for (let c = 0; c < n + 3; c++) {
+      const x = 512 - shift + (c - 2) * (w + gap) - 40;
+      if (x > 512 || x + w < 120) continue;
+      const it = items[((c % n) + n) % n];
+      // Las ventanas se funden al acercarse a la izquierda, donde va el título.
+      const fade = clamp01((x - 120) / 120) * clamp01((512 - x - 10) / 40);
+      const centre = Math.exp(-((((x + w / 2) - 390) / 110) ** 2));
+      ctx.globalAlpha = fade;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.clip();
       ctx.fillStyle = '#060b22';
-      ctx.strokeStyle = rgba(d === 0 ? '#bfe3ff' : tint, 0.9);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill(); ctx.stroke();
-      // Barra de la ventana con sus tres puntos.
-      ctx.fillStyle = rgba(tint, 0.35);
-      ctx.beginPath(); ctx.roundRect(x, y, w, 18, [7, 7, 0, 0]); ctx.fill();
-      ['#ff5f7a', '#ffd23f', '#2fd08a'].forEach((c, j) => {
-        ctx.fillStyle = rgba(c, 0.9);
-        ctx.beginPath(); ctx.arc(x + 11 + j * 10, y + 9, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x, y, w, h);
+      if (it.img) {
+        // Captura recortada al hueco, en blanco y negro y teñida del color del proyecto.
+        const ih = (it.img.height / it.img.width) * w;
+        ctx.filter = 'grayscale(1) contrast(1.1) brightness(0.9)';
+        ctx.drawImage(it.img, x, y + 16, w, ih);
+        ctx.filter = 'none';
+        ctx.globalCompositeOperation = 'color';
+        ctx.fillStyle = rgba(it.tint, 0.75);
+        ctx.fillRect(x, y, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      // Línea de barrido que baja por la captura.
+      const sy = y + 16 + ((t * 0.5 + c * 0.37) % 1) * (h - 16);
+      ctx.fillStyle = rgba('#ffffff', 0.18);
+      ctx.fillRect(x, sy, w, 2);
+      // Barra de la ventana con los tres puntos y el nombre.
+      ctx.fillStyle = 'rgba(6,11,34,0.92)';
+      ctx.fillRect(x, y, w, 16);
+      ['#ff5f7a', '#ffd23f', '#2fd08a'].forEach((col, j) => {
+        ctx.fillStyle = rgba(col, 0.95);
+        ctx.beginPath(); ctx.arc(x + 9 + j * 8, y + 8, 2.4, 0, Math.PI * 2); ctx.fill();
       });
-      ctx.fillStyle = rgba('#bfe3ff', 0.9);
-      ctx.font = `400 9px ${FONT}`;
-      ctx.fillText((kickers[idx] ?? '').slice(0, 20), x + 10, y + 36);
-      // Contenido esbozado: un bloque de imagen y líneas de texto.
-      const gr = ctx.createLinearGradient(x, 0, x + w, 0);
-      gr.addColorStop(0, rgba(tint, 0.55));
-      gr.addColorStop(1, rgba(accent, 0.55));
-      ctx.fillStyle = gr;
-      ctx.fillRect(x + 10, y + 46, 58, 50);
-      ctx.fillStyle = rgba('#8fb0e6', 0.55);
-      for (let l = 0; l < 4; l++) ctx.fillRect(x + 78, y + 48 + l * 12, 40 + hash(idx * 9 + l) * 40, 4);
+      ctx.restore();
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = rgba(it.tint, 0.6 + 0.4 * centre);
+      ctx.lineWidth = 1.5 + centre;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.stroke();
+      label(ctx, it.title.length > 15 ? `${it.title.slice(0, 14)}…` : it.title, x + 33, y + 11.5, 8.5, '#e6f2ff', 0.95, 'left', 600);
     }
     ctx.globalAlpha = 1;
   };
 }
 
+/* Formación: el grafo de jobs de la ejecución de GitHub Actions del detalle. Tres fases en columnas
+   (grado medio, superior y especialización); los jobs se ejecutan por orden de fecha: en cola, en curso
+   (con su rueda) y completados con el check verde; al terminar todos, el grafo queda en verde un momento. */
 function education(section) {
   const items = [...section.querySelectorAll('.edu li')].reverse();   // de la más antigua a la reciente
-  const years = items.map((li) => li.querySelector('.job-date')?.textContent.trim().split(/\s/)[0] ?? '');
-  const n = Math.max(items.length, 2);
-  const x = 372; const top = 50; const bottom = 226;
-  const yAt = (i) => bottom - ((bottom - top) * i) / (n - 1);
-  return (ctx, t, tint, accent) => {
+  const jobs = items.map((li, order) => ({
+    name: li.dataset.short || li.querySelector('h3')?.textContent.trim() || '',
+    stage: Number(li.dataset.stage) || 1,
+    order,
+  }));
+  const stages = [...new Set(jobs.map((j) => j.stage))].sort();
+  const pw = 96; const ph = 22;
+  const colX = (k) => 178 + k * 108;
+  const mid = (BAND.top + BAND.bottom) / 2 + 4;
+  stages.forEach((sg, k) => {
+    const col = jobs.filter((j) => j.stage === sg);
+    col.forEach((j, r) => { j.x = colX(k); j.y = mid + (r - (col.length - 1) / 2) * 26 - ph / 2; });
+  });
+  const per = 0.75;
+  const total = jobs.length * per + 2.4;
+  const GREEN = '#2fd08a'; const AMBER = '#f0a44a';
+  return (ctx, t, tint) => {
     ctx.globalCompositeOperation = 'lighter';
-    const cycle = (t * 0.2) % 1.3;
-    const prog = ease(clamp01(cycle)) * (n - 1);
-    ctx.strokeStyle = rgba(tint, 0.25);
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(x, bottom); ctx.lineTo(x, top); ctx.stroke();
-    const head = bottom - ((bottom - top) * prog) / (n - 1);
-    const g = ctx.createLinearGradient(0, bottom, 0, head);
-    g.addColorStop(0, rgba(tint, 0.6));
-    g.addColorStop(1, rgba('#bfe3ff', 1));
-    ctx.strokeStyle = g;
-    ctx.beginPath(); ctx.moveTo(x, bottom); ctx.lineTo(x, head); ctx.stroke();
-    glowDot(ctx, x, head, 22, accent, 0.8);
-    ctx.font = `400 10px ${FONT}`;
-    for (let i = 0; i < n; i++) {
-      const y = yAt(i);
-      const on = clamp01(prog - i + 1);
-      const pulse = Math.exp(-Math.abs(prog - i) * 4);
-      ctx.fillStyle = '#05081c';
-      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = rgba(on > 0.99 ? '#bfe3ff' : tint, 0.4 + 0.6 * on);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      if (pulse > 0.05) {
-        ctx.strokeStyle = rgba(accent, pulse * 0.8);
-        ctx.beginPath(); ctx.arc(x, y, 6 + (1 - pulse) * 16, 0, Math.PI * 2); ctx.stroke();
+    const clock = t % total;
+    const state = (j) => {
+      const s = (clock - j.order * per) / per;
+      return s < 0 ? 0 : s < 1 ? 1 : 2;   // 0 en cola · 1 en curso · 2 completado
+    };
+    // Cables entre fases.
+    for (let k = 0; k < stages.length - 1; k++) {
+      const from = jobs.filter((j) => j.stage === stages[k]);
+      const to = jobs.filter((j) => j.stage === stages[k + 1]);
+      for (const a of from) for (const b of to) {
+        const done = state(a) === 2;
+        ctx.strokeStyle = rgba(done ? GREEN : '#6f86b8', done ? 0.55 : 0.25);
+        ctx.lineWidth = 1.5;
+        const x0 = a.x + pw; const y0 = a.y + ph / 2; const x1 = b.x; const y1 = b.y + ph / 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.bezierCurveTo(x0 + 8, y0, x1 - 8, y1, x1, y1);
+        ctx.stroke();
       }
-      ctx.fillStyle = rgba(tint, 0.45 + 0.5 * on);
-      ctx.fillText(years[i] ?? '', x - 58, y + 3.5);
-      ctx.fillStyle = rgba('#bfe3ff', 0.15 + 0.6 * on);
-      ctx.fillRect(x + 18, y - 4, (50 + hash(i * 5) * 50) * (0.35 + 0.65 * on), 4);
-      ctx.fillStyle = rgba('#8fb0e6', 0.1 + 0.35 * on);
-      ctx.fillRect(x + 18, y + 3, 34 + hash(i * 11) * 26, 3);
+    }
+    for (const j of jobs) {
+      const st = state(j);
+      const col = st === 2 ? GREEN : st === 1 ? AMBER : '#6f86b8';
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#070c24';
+      ctx.beginPath(); ctx.roundRect(j.x, j.y, pw, ph, 6); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      if (st === 1) glowDot(ctx, j.x + pw / 2, j.y + ph / 2, 52, AMBER, 0.35);
+      ctx.strokeStyle = rgba(st ? col : tint, st ? 0.9 : 0.45);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(j.x, j.y, pw, ph, 6); ctx.stroke();
+      // Icono de estado.
+      const ix = j.x + 13; const iy = j.y + ph / 2;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rgba(col, 1);
+      if (st === 2) {
+        ctx.fillStyle = rgba(GREEN, 0.9);
+        ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#04140c';
+        ctx.beginPath(); ctx.moveTo(ix - 3.2, iy + 0.2); ctx.lineTo(ix - 0.8, iy + 2.6); ctx.lineTo(ix + 3.4, iy - 2.4); ctx.stroke();
+      } else if (st === 1) {
+        ctx.beginPath(); ctx.arc(ix, iy, 5.5, t * 7, t * 7 + 4.4); ctx.stroke();
+      } else {
+        ctx.setLineDash([2, 2.5]);
+        ctx.beginPath(); ctx.arc(ix, iy, 5.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      label(ctx, j.name, j.x + 25, j.y + 15, 11, '#e6f2ff', st ? 0.95 : 0.55, 'left', 700);
     }
   };
 }
