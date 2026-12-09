@@ -2,6 +2,7 @@ import { skillIcons, iconMarkup, drawIcon } from '../content/skillIcons.js';
 import { currentLang, t } from '../i18n.js';
 import { Metro } from './Metro.js';
 import { Pipeline } from './Pipeline.js';
+import { Prism } from './Prism.js';
 
 /* Color de cada área de Skills, en el orden del documento. */
 const AREA_COLORS = ['#55dfff', '#6fb4ff', '#b88cff', '#2fd08a', '#f0a44a', '#ff7fb0'];
@@ -77,6 +78,8 @@ export class DetailPanel {
       else if (this.links && e.key === 'ArrowRight') this.stepContact(1);
       else if (this.metro && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) this.metro.step(-1);
       else if (this.metro && (e.key === 'ArrowRight' || e.key === 'ArrowUp')) this.metro.step(1);
+      else if (this.prism && e.key === 'ArrowLeft') this.prism.step(-1);
+      else if (this.prism && e.key === 'ArrowRight') this.prism.step(1);
       else if (this.pipeline && (e.key === 'ArrowLeft' || e.key === 'ArrowUp')) this.pipeline.step(-1);
       else if (this.pipeline && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) this.pipeline.step(1);
     });
@@ -118,6 +121,9 @@ export class DetailPanel {
     this.metro = null;
     this.pipeline?.stop();
     this.pipeline = null;
+    if (this.prism) this.projIndex = this.prism.index;   // al cambiar de idioma se queda en el mismo proyecto
+    this.prism?.stop();
+    this.prism = null;
     this.reel?.pause();
     this.reel = null;
     cancelAnimationFrame(this.cloakRaf);
@@ -129,6 +135,15 @@ export class DetailPanel {
     this.el.classList.toggle('is-exp', this.section.id === 'experiencia');
     this.el.classList.toggle('is-cloak', this.section.id === 'cloak-studios');
     this.el.classList.toggle('is-edu', this.section.id === 'formacion');
+    this.el.classList.toggle('is-proj', this.section.id === 'proyectos');
+    if (this.section.id === 'proyectos') {
+      this.el.classList.remove('is-intro', 'is-skills', 'is-contact');
+      this.cells = null;
+      this.prism = new Prism(this.section, this.meta.textContent, currentLang(), this.projIndex ?? 0);
+      this.body.replaceChildren(this.prism.el);
+      this.prism.mount(intro);
+      return;
+    }
     if (this.section.id === 'formacion') {
       this.el.classList.remove('is-intro', 'is-skills', 'is-contact');
       this.cells = null;
@@ -862,6 +877,7 @@ export class DetailPanel {
     this.meta.textContent = meta;
     this.contactIndex = 0;
     this.skillIndex = 0;
+    this.projIndex = 0;
     this.skillIdle = 0;
     this.fill(true);
     this.pull = 0;
@@ -899,6 +915,7 @@ export class DetailPanel {
     this.introToken++;
     this.metro?.stop();
     this.pipeline?.stop();
+    this.prism?.stop();
     this.reel?.pause();
     cancelAnimationFrame(this.cloakRaf);
     this.cloakToken = (this.cloakToken ?? 0) + 1;

@@ -220,6 +220,7 @@ section + section { border-top: 1px solid var(--border); }
 .project p { color: var(--muted); }
 .project .tags { margin-top: auto; padding-top: 4px; }
 .project-kicker { font: 600 .78rem var(--mono); color: var(--accent-2); text-transform: uppercase; letter-spacing: .05em; }
+.project-shot { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
 .links { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; font-size: .925rem; }
 .links a { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -550,11 +551,11 @@ html.is-3d .detail.is-intro { background: none; }
 
 /* «Contacto»: el contenido va dentro de la tarjeta, grande y centrada.
    --cw repite el tamaño que CardRing.mediaTarget da a la tarjeta (ancho 72 %, alto máximo 78 %). */
-html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) { background: none; --cw: min(72vw, 124.8vh); }
-.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) .detail-scroll { position: absolute; inset: 0; width: auto; padding: 0; overflow: hidden; align-items: center; justify-content: center; }
-.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) .detail-meta { display: none; }
-.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) .detail-body { margin: auto; }
-.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) .detail-hint { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding-left: 28px; }
+html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) { background: none; --cw: min(72vw, 124.8vh); }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) .detail-scroll { position: absolute; inset: 0; width: auto; padding: 0; overflow: hidden; align-items: center; justify-content: center; }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) .detail-meta { display: none; }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) .detail-body { margin: auto; }
+.detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) .detail-hint { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding-left: 28px; }
 .contact { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #eafff5; }
 .contact > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
 .contact-head { position: absolute; left: 6.5%; top: 9%; max-width: 44%; }
@@ -588,8 +589,8 @@ html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) { ba
 .contact-dots i.on { width: 26px; background: #7dffc4; }
 html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; margin-top: 12px; max-width: 520px; font-family: var(--font, inherit); }
 @media (max-width: 900px) {
-  html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) { --cw: min(92vw, 124.8vh); background: none; }
-  .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu) .detail-scroll { padding: 0; }
+  html.is-3d .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) { --cw: min(92vw, 124.8vh); background: none; }
+  .detail:is(.is-contact, .is-skills, .is-exp, .is-cloak, .is-edu, .is-proj) .detail-scroll { padding: 0; }
   /* En estrecho el título no cabe dentro: va encima de la tarjeta. */
   .contact-head { left: 0; top: auto; bottom: 100%; max-width: none; padding-bottom: 18px; }
   .contact-arrow.prev { left: 2%; }
@@ -894,6 +895,137 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   .metro > *, .metro-job.is-swap *, .metro-stop.is-in { animation: none !important; }
   .metro-stop { opacity: 1; }
   .metro-gap, .metro-stop .ping, .metro-board-arrow, .metro-stop .today, .metro-live::before { animation: none; }
+}
+
+/* «Proyectos»: un prisma holográfico sobre una base de proyector, en el centro de la tarjeta (mismo
+   tamaño que .contact). Arriba a la izquierda, el título; debajo del prisma, la cartela con el nombre y
+   una frase entre las flechas de giro. --tint es el color del proyecto de delante (lo fija Prism.update). */
+.prj { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #eaf2ff; isolation: isolate; --fw: calc(var(--cw) * .32); --tint: #55dfff; }
+.prj::before { content: ""; position: absolute; inset: 1%; z-index: -1; pointer-events: none; background: radial-gradient(110% 100% at 50% 50%, rgba(1, 4, 18, .7) 60%, rgba(1, 4, 18, 0) 100%); }
+.prj > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
+.prj .contact-meta { color: var(--cyan-400); }
+
+/* Escenario: perspectiva propia. El prisma gira con --turn (Prism.frame) y se balancea despacio. */
+.prj-stage { position: absolute; inset: 0; perspective: calc(var(--cw) * 1.2); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.prj-spin { position: absolute; left: 50%; top: 41%; width: var(--fw); height: calc(var(--fw) * .625); translate: -50% -50%; transform-style: preserve-3d; animation: prj-sway 10s ease-in-out infinite; }
+@keyframes prj-sway { 0%, 100% { transform: rotateY(-4deg) translateY(0); } 50% { transform: rotateY(4deg) translateY(-8px); } }
+.prj-prism { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-12deg) rotateY(var(--turn, -20deg)); }
+.prj-face {
+  --tint: #55dfff;
+  position: absolute; inset: 0; padding: 0; margin: 0; overflow: hidden; cursor: pointer; font: inherit;
+  background: color-mix(in srgb, var(--tint) 6%, rgba(0, 5, 29, .5));
+  border: 1px solid color-mix(in srgb, var(--tint) 65%, transparent);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--tint) 22%, transparent), inset 0 0 40px color-mix(in srgb, var(--tint) 20%, transparent);
+  transform: rotateY(calc(var(--i) * 90deg)) translateZ(calc(var(--fw) / 2));
+}
+.prj-face img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.55) brightness(.78) contrast(1.15) blur(.4px); opacity: .9; transition: filter .4s; }
+.prj-face.is-light img { filter: invert(1) hue-rotate(180deg) grayscale(.5) brightness(.9) contrast(1.2) blur(.4px); }
+/* Holograma: tinte del proyecto, líneas de barrido y una banda de brillo que baja. */
+.prj-face::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--tint); mix-blend-mode: multiply; opacity: .6; pointer-events: none; transition: opacity .4s; }
+.prj-face::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(transparent 0 40%, color-mix(in srgb, var(--tint) 30%, transparent) 50%, transparent 60% 100%) 0 0 / 100% 300% no-repeat,
+    repeating-linear-gradient(rgba(0, 2, 12, .38) 0 1px, transparent 1px 3px);
+  animation: prj-scan 4.5s linear infinite;
+}
+@keyframes prj-scan { from { background-position: 0 100%, 0 0; } to { background-position: 0 0, 0 0; } }
+.prj-face.is-front img { animation: prj-flicker 7s steps(1) infinite; }
+@keyframes prj-flicker { 0%, 100% { opacity: .9; } 6% { opacity: .6; } 7% { opacity: .9; } 48% { opacity: .75; } 49% { opacity: .45; } 50% { opacity: .9; } }
+/* Al pasar por la cara de delante se aclara la imagen y aparece el rótulo del enlace. */
+.prj-face-cta {
+  position: absolute; left: 50%; top: 50%; z-index: 2; translate: -50% -50%; padding: .55rem 1.1rem; border-radius: 999px;
+  font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: #fff; white-space: nowrap;
+  background: rgba(0, 4, 20, .78); border: 1px solid var(--tint); box-shadow: 0 0 22px color-mix(in srgb, var(--tint) 45%, transparent);
+  opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .3s, transform .45s cubic-bezier(.16, 1, .3, 1);
+}
+.prj-face.is-front:is(:hover, :focus-visible) .prj-face-cta { opacity: 1; transform: none; }
+.prj-face.is-front:is(:hover, :focus-visible) { border-color: var(--tint); }
+.prj-face.is-front:is(:hover, :focus-visible)::before { opacity: .22; }
+.prj-face.is-front:is(:hover, :focus-visible) img { filter: grayscale(0) brightness(.85) contrast(1.05); }
+.prj-face.is-light.is-front:is(:hover, :focus-visible) img { filter: invert(1) hue-rotate(180deg) brightness(.9); }
+.prj-face:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 0; }
+@media (hover: none) {
+  .prj-face.is-front .prj-face-cta { opacity: 1; transform: none; top: auto; bottom: 8%; translate: -50% 0; }
+}
+.prj-cap {
+  position: absolute; left: 0; width: var(--fw); height: var(--fw); top: calc(50% - var(--fw) / 2); pointer-events: none;
+  border: 1px solid rgba(85, 223, 255, .3);
+  background:
+    linear-gradient(rgba(85, 223, 255, .1) 1px, transparent 1px) 0 0 / 12.5% 12.5%,
+    linear-gradient(90deg, rgba(85, 223, 255, .1) 1px, transparent 1px) 0 0 / 12.5% 12.5%;
+}
+.prj-cap.is-top { transform: rotateX(90deg) translateZ(calc(var(--fw) * .3125)); }
+.prj-cap.is-bottom { transform: rotateX(-90deg) translateZ(calc(var(--fw) * .3125)); }
+
+/* Base de proyector: dos anillos que giran en sentidos opuestos, la lente y un haz con motas que suben. */
+.prj-base { position: absolute; left: 50%; bottom: 32%; width: calc(var(--fw) * 1.25); aspect-ratio: 1; translate: -50% 50%; pointer-events: none; }
+.prj-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--tint) 55%, transparent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--tint) 30%, transparent), inset 0 0 36px color-mix(in srgb, var(--tint) 22%, transparent);
+  background: repeating-conic-gradient(color-mix(in srgb, var(--tint) 60%, transparent) 0 .8deg, transparent .8deg 9deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 88%, #000 89%);
+          mask-image: radial-gradient(closest-side, transparent 88%, #000 89%);
+  animation: prj-ring 40s linear infinite; transition: border-color .6s, box-shadow .6s;
+}
+.prj-ring.is-inner { inset: 20%; border-style: dashed; background: none; -webkit-mask-image: none; mask-image: none; animation-duration: 26s; animation-direction: reverse; }
+@keyframes prj-ring { from { transform: rotateX(78deg) rotateZ(0deg); } to { transform: rotateX(78deg) rotateZ(360deg); } }
+.prj-lens { position: absolute; left: 50%; top: 50%; width: 16%; height: 3.2%; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px var(--tint), 0 0 40px 10px color-mix(in srgb, var(--tint) 40%, transparent); animation: prj-pulse 2.6s ease-in-out infinite; }
+@keyframes prj-pulse { 50% { opacity: .65; scale: .9; } }
+.prj-beam {
+  position: absolute; left: 50%; bottom: 32%; width: calc(var(--fw) * 1.05); height: 13%; translate: -50% 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--tint) 45%, transparent), transparent 85%);
+  clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0); opacity: .38;
+}
+.prj-beam i { position: absolute; bottom: 0; left: calc(38% + var(--k) * 4%); width: 2px; height: 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px var(--tint); opacity: 0; animation: prj-mote 3.4s linear infinite; animation-delay: calc(var(--k) * -.5s); }
+.prj-beam i:nth-child(odd) { animation-duration: 4.6s; }
+@keyframes prj-mote { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(calc((var(--k) - 3) * 9px), calc(var(--fw) * -.45)); } }
+.prj-stage.is-flash .prj-beam { animation: prj-flash .8s ease-out; }
+.prj-stage.is-flash .prj-lens { animation: prj-lens-flash .8s ease-out, prj-pulse 2.6s ease-in-out .8s infinite; }
+@keyframes prj-flash { 0% { opacity: .38; } 20% { opacity: .95; } 100% { opacity: .38; } }
+@keyframes prj-lens-flash { 20% { scale: 1.8; } }
+
+/* Cartela bajo el prisma. */
+.prj-plate { position: absolute; left: 20%; right: 20%; bottom: 5%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; }
+.prj-info { text-align: center; }
+.prj-title { font: 300 clamp(1.05rem, 1.7vw, 1.45rem)/1.15 var(--hud-mono); text-transform: uppercase; color: #fff; margin-bottom: 6px; }
+.prj-tagline { font-size: clamp(.72rem, .9vw, .82rem); line-height: 1.5; color: #a9bbd9; }
+.prj-info.is-swap > * { animation: prj-swap .6s cubic-bezier(.16, 1, .3, 1) both; }
+.prj-info.is-swap > :nth-child(2) { animation-delay: .05s; }
+@keyframes prj-swap { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+.prj-arrow {
+  position: relative; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer;
+  display: grid; place-items: center; color: #cfe0ff; transition: color .25s;
+}
+/* Rombo: un cuadrado girado 45°, con el borde del color del proyecto. */
+.prj-arrow::before {
+  content: ""; position: absolute; inset: 9px; rotate: 45deg;
+  background: rgba(2, 8, 30, .55); border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent);
+  transition: border-color .4s, box-shadow .4s, scale .45s cubic-bezier(.34, 1.56, .64, 1);
+}
+.prj-arrow svg { position: relative; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: translate .45s cubic-bezier(.34, 1.56, .64, 1); }
+.prj-arrow:hover { color: #fff; }
+.prj-arrow:hover::before { border-color: var(--tint); box-shadow: 0 0 18px color-mix(in srgb, var(--tint) 40%, transparent); scale: 1.08; }
+.prj-arrow.prev:hover svg { translate: -3px 0; }
+.prj-arrow.next:hover svg { translate: 3px 0; }
+.prj-arrow:active::before { scale: .94; }
+.prj-arrow:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 900px) {
+  /* En estrecho el prisma y la base ocupan la tarjeta y la cartela va debajo. */
+  .prj { --fw: calc(var(--cw) * .42); }
+  .prj-spin { top: 39%; }
+  .prj-base, .prj-beam { bottom: 14%; }
+  .prj-beam { height: 22%; }
+  .prj-plate { left: 0; right: 0; top: 100%; bottom: auto; margin-top: 14px; gap: 4px 10px; }
+  .prj-arrow { width: 42px; height: 42px; }
+  .prj-arrow::before { inset: 8px; }
+  .detail.is-proj .detail-body { transform: translateY(-15vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prj > *, .prj-info.is-swap > * { animation: none !important; }
+  .prj-spin, .prj-face::after, .prj-face.is-front img, .prj-ring, .prj-lens, .prj-beam, .prj-beam i { animation: none !important; }
+  .prj-ring { transform: rotateX(78deg); }
 }
 
 /* «Formación»: una ejecución de GitHub Actions dentro de la tarjeta (mismo tamaño que .contact).

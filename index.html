@@ -279,59 +279,50 @@
     <div class="container reveal">
       <span class="eyebrow">04 · projects</span>
       <h2 class="section-title" id="projects-title" data-i18n="proj.title">Proyectos</h2>
-      <p class="section-lead" data-i18n="proj.lead">Una selección de proyectos profesionales y personales.</p>
+      <p class="section-lead" data-i18n="proj.lead">Lo que construyo por mi cuenta, fuera del trabajo.</p>
 
-      <h3 class="group-title" data-i18n="proj.work">Proyectos de empresa</h3>
-      <div class="grid">
-        <article class="card project">
-          <span class="project-kicker">CLAUGER</span>
-          <h3 data-i18n="proj.w1.t">Asistentes y agentes con Claude</h3>
-          <p data-i18n="proj.w1.d">Flujos inteligentes y herramientas asistidas por IA para automatizar tareas internas, con skills y agentes propios y un uso eficiente de tokens.</p>
-          <ul class="tags"><li>Claude</li><li data-i18n="proj.agents">Agentes</li><li>NestJS</li><li>React</li></ul>
-        </article>
-        <article class="card project">
-          <span class="project-kicker">PROEDUCA</span>
-          <h3 data-i18n="proj.w2.t">Plataforma de cumplimiento RGPD</h3>
-          <p data-i18n="proj.w2.d">Aplicación para gestionar datos personales según el RGPD, dockerizada, con tests E2E y análisis de calidad y seguridad en cada entrega.</p>
-          <ul class="tags"><li>Angular</li><li>Laravel</li><li>Docker</li><li>Cypress</li></ul>
-        </article>
-        <article class="card project">
-          <span class="project-kicker">INDRA · REPSOL</span>
-          <h3 data-i18n="proj.w3.t">Gestión de procesos energéticos</h3>
-          <p data-i18n="proj.w3.d">Sistema para optimizar y gestionar procesos energéticos de Repsol, con arquitectura en capas y despliegue continuo.</p>
-          <ul class="tags"><li>Angular</li><li>Spring Boot</li><li>SQL</li><li>Jenkins</li></ul>
-        </article>
-      </div>
-
-      <h3 class="group-title" data-i18n="proj.personal">En GitHub</h3>
-      <div class="grid">
-        <article class="card project">
+      <div class="grid projects">
+        <article class="card project" data-shot="/projects/arcade.webp" data-tint="#55dfff" data-tagline="Un salón recreativo en 3D con seis máquinas jugables." data-i18n-attr="data-tagline:proj.g1.s">
+          <img class="project-shot" src="/projects/arcade.webp" alt="" width="960" height="600" loading="lazy">
           <span class="project-kicker">JavaScript · 3D</span>
           <h3 data-i18n="proj.g1.t">Salón recreativo 3D</h3>
           <p data-i18n="proj.g1.d">Un salón recreativo en primera persona con seis máquinas jugables, premios, récords y hasta 5 jugadores. Se publica solo en GitHub Pages con cada push.</p>
           <div class="links">
-            <a href="https://javiercillo11.github.io/ArcadeSimulator3D/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span data-i18n="proj.demo">Jugar online</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
+            <a href="https://javiercillo11.github.io/ArcadeSimulator3D/" target="_blank" rel="noopener" data-live><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span data-i18n="proj.demo">Jugar online</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
             <a href="https://github.com/Javiercillo11/ArcadeSimulator3D" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-i18n="proj.code">Código</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
           </div>
           <ul class="tags"><li>JavaScript</li><li>WebGL</li><li>GitHub Actions</li></ul>
         </article>
-        <article class="card project">
-          <span class="project-kicker">Full-stack · Java</span>
-          <h3 data-i18n="proj.g2.t">Gestión de usuarios con Spring Boot</h3>
-          <p data-i18n="proj.g2.d">CRUD de usuarios con login, guards y validaciones de negocio. Backend en capas con DTOs validados y frontend servido con Nginx.</p>
-          <div class="links">
-            <a href="https://github.com/Javiercillo11/Gestion-Usuarios-Java-Angular" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-i18n="proj.code">Código</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
-          </div>
-          <ul class="tags"><li>Angular 18</li><li>Spring Boot 3</li><li>JPA</li><li>Docker</li></ul>
-        </article>
-        <article class="card project">
+        <article class="card project" data-shot="/projects/miniapp.webp" data-tint="#2fd08a" data-tagline="Gestión de usuarios con JWT, roles y permisos." data-i18n-attr="data-tagline:proj.g2.s">
+          <img class="project-shot" src="/projects/miniapp.webp" alt="" width="960" height="600" loading="lazy">
           <span class="project-kicker">Full-stack · Node</span>
-          <h3 data-i18n="proj.g3.t">Mini app full-stack con NestJS</h3>
-          <p data-i18n="proj.g3.d">La misma aplicación con backend modular en NestJS y validación con class-validator: buenas prácticas sin sobreingeniería.</p>
+          <h3 data-i18n="proj.g2.t">Mini app full-stack</h3>
+          <p data-i18n="proj.g2.d">Gestión de usuarios con login JWT en cookies httpOnly, roles y permisos y validaciones de negocio. Todo dockerizado y con CI.</p>
           <div class="links">
             <a href="https://github.com/Javiercillo11/MiniAppFullStack" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-i18n="proj.code">Código</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
           </div>
-          <ul class="tags"><li>Angular 18</li><li>NestJS 9</li><li>Docker</li><li>Nginx</li></ul>
+          <ul class="tags"><li>Angular 18</li><li>NestJS 11</li><li>JWT</li><li>Docker</li></ul>
+        </article>
+        <article class="card project" data-shot="/projects/cloakapp.webp" data-tint="#d77cf0" data-tagline="El gestor interno de clientes y proyectos del estudio." data-i18n-attr="data-tagline:proj.g3.s">
+          <img class="project-shot" src="/projects/cloakapp.webp" alt="" width="960" height="600" loading="lazy">
+          <span class="project-kicker">React · Supabase</span>
+          <h3 data-i18n="proj.g3.t">cLoak Studios App</h3>
+          <p data-i18n="proj.g3.d">El gestor interno del estudio: proyectos, servicios, notas y documentación, con login, adjuntos y datos en Supabase.</p>
+          <div class="links">
+            <a href="https://javiercillo11.github.io/cLoakStudiosApp/" target="_blank" rel="noopener" data-live><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span data-i18n="proj.open">Abrir la app</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
+            <a href="https://github.com/Javiercillo11/cLoakStudiosApp" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-i18n="proj.code">Código</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
+          </div>
+          <ul class="tags"><li>React</li><li>TypeScript</li><li>Tailwind</li><li>Supabase</li></ul>
+        </article>
+        <article class="card project" data-shot="/projects/workspace.webp" data-tint="#a77bff" data-tagline="Agenda, tareas y kanban con un agente de IA que actúa." data-i18n-attr="data-tagline:proj.g4.s">
+          <img class="project-shot" src="/projects/workspace.webp" alt="" width="960" height="600" loading="lazy">
+          <span class="project-kicker">Full-stack · IA</span>
+          <h3 data-i18n="proj.g4.t">Workspace IA</h3>
+          <p data-i18n="proj.g4.d">Calendario, tareas, notas y kanban con un agente de IA que lee y cambia esos datos de verdad, con herramientas que se ejecutan en el backend.</p>
+          <div class="links">
+            <a href="https://github.com/Javiercillo11/Workspace_AI" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-i18n="proj.code">Código</span><span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span></a>
+          </div>
+          <ul class="tags"><li>Angular 18</li><li>NestJS 11</li><li>PostgreSQL</li><li>Ollama</li></ul>
         </article>
       </div>
     </div>
