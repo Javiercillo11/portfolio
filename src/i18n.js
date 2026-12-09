@@ -130,6 +130,7 @@ const EN = {
   'edu.e3': 'Frontend Bootcamp (Angular track)',
   'edu.e4': 'Higher VET Diploma in Web Application Development (DAW)',
   'edu.e5': 'Higher VET Diploma in Multiplatform Application Development (DAM)',
+  'edu.e6': 'Intermediate VET Diploma in Microcomputer Systems and Networks (SMR)',
   'contact.title': 'Contact',
   'contact.lead': 'Got a project or a role in mind? Drop me a line.',
   'footer.made': 'Built with HTML, CSS, JavaScript and Three.js.',

@@ -1,6 +1,7 @@
 import { skillIcons, iconMarkup, drawIcon } from '../content/skillIcons.js';
 import { currentLang, t } from '../i18n.js';
 import { Metro } from './Metro.js';
+import { Pipeline } from './Pipeline.js';
 
 /* Color de cada área de Skills, en el orden del documento. */
 const AREA_COLORS = ['#55dfff', '#6fb4ff', '#b88cff', '#2fd08a', '#f0a44a', '#ff7fb0'];
@@ -76,6 +77,8 @@ export class DetailPanel {
       else if (this.links && e.key === 'ArrowRight') this.stepContact(1);
       else if (this.metro && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) this.metro.step(-1);
       else if (this.metro && (e.key === 'ArrowRight' || e.key === 'ArrowUp')) this.metro.step(1);
+      else if (this.pipeline && (e.key === 'ArrowLeft' || e.key === 'ArrowUp')) this.pipeline.step(-1);
+      else if (this.pipeline && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) this.pipeline.step(1);
     });
 
     this.el.addEventListener('wheel', (e) => this.push(e.deltaY), { passive: true });
@@ -113,6 +116,8 @@ export class DetailPanel {
     this.links = null;
     this.metro?.stop();
     this.metro = null;
+    this.pipeline?.stop();
+    this.pipeline = null;
     this.reel?.pause();
     this.reel = null;
     cancelAnimationFrame(this.cloakRaf);
@@ -123,6 +128,15 @@ export class DetailPanel {
     this.cloakPhases = null;
     this.el.classList.toggle('is-exp', this.section.id === 'experiencia');
     this.el.classList.toggle('is-cloak', this.section.id === 'cloak-studios');
+    this.el.classList.toggle('is-edu', this.section.id === 'formacion');
+    if (this.section.id === 'formacion') {
+      this.el.classList.remove('is-intro', 'is-skills', 'is-contact');
+      this.cells = null;
+      this.pipeline = new Pipeline(this.section, this.meta.textContent, currentLang());
+      this.body.replaceChildren(this.pipeline.el);
+      this.pipeline.mount(intro);
+      return;
+    }
     if (this.section.id === 'cloak-studios') {
       this.el.classList.remove('is-intro', 'is-skills', 'is-contact');
       this.cells = null;
@@ -884,6 +898,7 @@ export class DetailPanel {
     this.isOpen = false;
     this.introToken++;
     this.metro?.stop();
+    this.pipeline?.stop();
     this.reel?.pause();
     cancelAnimationFrame(this.cloakRaf);
     this.cloakToken = (this.cloakToken ?? 0) + 1;

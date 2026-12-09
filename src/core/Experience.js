@@ -151,12 +151,12 @@ export async function start() {
     store.set(State.OPENING);
     closeRequested = false;
     store.detailIndex = i;
-    // «Sobre mí», «Skills», «Experiencia», «cLoak Studios» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
+    // «Sobre mí», «Skills», «Experiencia», «cLoak Studios», «Formación» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
     store.detailPlain = false;
-    store.detailCenter = ['contacto', 'sobre-mi', 'skills', 'experiencia', 'cloak-studios'].includes(ids[i]);
+    store.detailCenter = ['contacto', 'sobre-mi', 'skills', 'experiencia', 'cloak-studios', 'formacion'].includes(ids[i]);
     store.detailCalm = store.detailCenter;
-    // Experiencia lleva la ficha bajo la tarjeta: en estrecho la tarjeta sube para dejarle sitio (ver .is-exp en styles.css).
-    store.detailLift = ids[i] === 'experiencia' ? 0.3 : 0;
+    // Experiencia y Formación llevan la ficha bajo la tarjeta: en estrecho la tarjeta sube para dejarle sitio (ver .is-exp y .is-edu en styles.css).
+    store.detailLift = ids[i] === 'experiencia' || ids[i] === 'formacion' ? 0.3 : 0;
     ring.hovered = -1;
     document.body.classList.remove('is-card-hover');
     scroll.stop();
