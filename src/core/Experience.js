@@ -305,13 +305,8 @@ export async function start() {
   const camTarget = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   function updateCamera(dt) {
-    // La altura de la cámara no sigue al scroll de forma lineal: se queda a la altura de cada tarjeta
-    // mientras esta pasa de frente y reposa, y hace el descenso a la siguiente en el tramo intermedio.
-    // Así la tarjeta que tienes delante queda siempre centrada en vertical.
-    const q = store.cardPos + params.helix.yaw / params.helix.dTheta;
-    const whole = Math.floor(q);
-    const stepped = whole + THREE.MathUtils.smoothstep(q - whole, 0.35, 0.95);
-    const y = ring.cardY(THREE.MathUtils.clamp(stepped, 0, sections.length - 1));
+    // La altura de la cámara sigue al scroll de forma continua: sin tramos en los que se quede clavada.
+    const y = ring.cardY(THREE.MathUtils.clamp(store.cardPos, 0, sections.length - 1));
     // De cerca: la tarjeta activa ocupa en torno a la mitad del ancho.
     const d = params.helix.radius + Math.max(2.15, (params.card.width * 1.45) / (2 * tanBrowse * camera.aspect));
     const k = store.browse;

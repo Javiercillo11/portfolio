@@ -8,22 +8,17 @@ const easeOutExpo = (t) => (t === 1 ? 1 : 1 - 2 ** (-10 * t));
 const END_PULL = 80;      // scroll de más, en px, que hace falta en la última tarjeta para volver al inicio
 const END_SETTLE = 0.3;  // s parado en el final antes de contar: la inercia con la que se llega no cuenta
 
-/* Scroll real del documento suavizado con Lenis → progress, velocidad y snap a tarjeta. */
+/* Scroll real del documento suavizado con Lenis → progress y velocidad. Sin snap: el scroll se queda donde se suelta. */
 export class Scroll {
   constructor(store, count) {
     this.store = store;
     this.count = count;
-    this.idle = 0;
-    this.pointerDown = false;
     this.lenis = new Lenis({
       autoRaf: false,
       lerp: store.reducedMotion ? 1 : 0.09,
       wheelMultiplier: 0.9,
     });
-    this.lenis.on('scroll', (e) => {
-      this.raw = e.velocity;
-      this.idle = 0;
-    });
+    this.lenis.on('scroll', (e) => { this.raw = e.velocity; });
     this.raw = 0;
     /* Final de la columna: seguir haciendo scroll tira de la cámara hacia atrás y, pasado el umbral,
        onEnd devuelve la vista al inicio (lo anima Experience con store.rewind). */
@@ -40,9 +35,6 @@ export class Scroll {
       this.pushEnd((touchY - y) * 1.6);
       touchY = y;
     }, { passive: true });
-    addEventListener('pointerdown', () => { this.pointerDown = true; });
-    addEventListener('pointerup', () => { this.pointerDown = false; });
-    addEventListener('pointercancel', () => { this.pointerDown = false; });
     addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -118,16 +110,6 @@ export class Scroll {
     if (s.rewind > 0) {
       s.progress = T * (1 - s.rewind);
       s.browse = MathUtils.smoothstep(s.progress, 0, T);
-    }
-
-    /* Snap: al parar, el scroll se asienta en el hero o en la tarjeta más cercana. */
-    if (s.state !== State.BROWSE || this.pointerDown) { this.idle = 0; return; }
-    this.idle += dt;
-    if (this.idle < 0.18 || Math.abs(s.velocity) > 0.02) return;
-    const target = s.progress < T * 0.5 ? 0 : this.cardProgress(s.active) * limit;
-    if (Math.abs(this.lenis.animatedScroll - target) > 2) {
-      this.toCard(s.progress < T * 0.5 ? -1 : s.active);
-      this.idle = 0;
     }
   }
 }
