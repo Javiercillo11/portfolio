@@ -65,7 +65,7 @@ export class CardRing {
     // Contacto: la tarjeta queda grande y centrada (mismas medidas que .contact en styles.css).
     if (this.store.detailCenter) {
       frac = Math.min(wide ? 0.72 : 0.92, (0.78 * W) / H / camera.aspect);
-      nx = 0; ny = 0;
+      nx = 0; ny = wide ? 0 : this.store.detailLift;
     }
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = W / (frac * 2 * tanH * camera.aspect);

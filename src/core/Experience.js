@@ -145,10 +145,12 @@ export async function start() {
     store.set(State.OPENING);
     closeRequested = false;
     store.detailIndex = i;
-    // «Sobre mí», «Skills» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
+    // «Sobre mí», «Skills», «Experiencia» y «Contacto»: la tarjeta queda grande y centrada, detrás del contenido.
     store.detailPlain = false;
-    store.detailCenter = ids[i] === 'contacto' || ids[i] === 'sobre-mi' || ids[i] === 'skills';
+    store.detailCenter = ['contacto', 'sobre-mi', 'skills', 'experiencia'].includes(ids[i]);
     store.detailCalm = store.detailCenter;
+    // Experiencia lleva la ficha bajo la tarjeta: en estrecho la tarjeta sube para dejarle sitio (ver .is-exp en styles.css).
+    store.detailLift = ids[i] === 'experiencia' ? 0.3 : 0;
     ring.hovered = -1;
     document.body.classList.remove('is-card-hover');
     scroll.stop();

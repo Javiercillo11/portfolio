@@ -1,4 +1,6 @@
 import { skillIcons, iconMarkup, drawIcon } from '../content/skillIcons.js';
+import { currentLang } from '../i18n.js';
+import { Metro } from './Metro.js';
 
 /* Color de cada área de Skills, en el orden del documento. */
 const AREA_COLORS = ['#55dfff', '#6fb4ff', '#b88cff', '#2fd08a', '#f0a44a', '#ff7fb0'];
@@ -33,6 +35,8 @@ export class DetailPanel {
       if (e.key === 'Escape') onClose();
       else if (this.links && e.key === 'ArrowLeft') this.stepContact(-1);
       else if (this.links && e.key === 'ArrowRight') this.stepContact(1);
+      else if (this.metro && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) this.metro.step(-1);
+      else if (this.metro && (e.key === 'ArrowRight' || e.key === 'ArrowUp')) this.metro.step(1);
     });
 
     this.el.addEventListener('wheel', (e) => this.push(e.deltaY), { passive: true });
@@ -66,8 +70,19 @@ export class DetailPanel {
 
   setPull(p) { this.hint.style.setProperty('--p', Math.min(p, 1).toFixed(3)); }
 
-  fill() {
+  fill(intro = false) {
     this.links = null;
+    this.metro?.stop();
+    this.metro = null;
+    this.el.classList.toggle('is-exp', this.section.id === 'experiencia');
+    if (this.section.id === 'experiencia') {
+      this.el.classList.remove('is-intro', 'is-skills', 'is-contact');
+      this.cells = null;
+      this.metro = new Metro(this.section, this.meta.textContent, currentLang());
+      this.body.replaceChildren(this.metro.el);
+      this.metro.mount(intro);
+      return;
+    }
     this.el.classList.toggle('is-contact', this.section.id === 'contacto');
     this.cells = null;
     this.el.classList.toggle('is-skills', this.section.id === 'skills');
@@ -459,7 +474,7 @@ export class DetailPanel {
     this.contactIndex = 0;
     this.skillIndex = 0;
     this.skillIdle = 0;
-    this.fill();
+    this.fill(true);
     this.pull = 0;
     this.setPull(0);
     clearTimeout(this.hideTimer);
@@ -493,6 +508,7 @@ export class DetailPanel {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.introToken++;
+    this.metro?.stop();
     clearInterval(this.clockTimer);
     cancelAnimationFrame(this.hiveRaf);
     clearTimeout(this.decay);

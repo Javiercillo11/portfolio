@@ -158,7 +158,7 @@
         <ul class="facts">
           <li><span data-i18n="about.f.location">Ubicación</span><span>Madrid, España</span></li>
           <li><span data-i18n="about.f.role">Puesto actual</span><span>Software Developer · CLAUGER</span></li>
-          <li><span data-i18n="about.f.exp">Experiencia</span><span data-i18n="about.f.expVal">+4 años en desarrollo</span></li>
+          <li><span data-i18n="about.f.exp">Experiencia</span><span data-i18n="about.f.expVal" data-exp-total>+4 años en desarrollo</span></li>
           <li><span data-i18n="about.f.focus">Enfoque</span><span data-i18n="about.f.focusVal">Full-stack e IA generativa</span></li>
           <li><span data-i18n="about.f.langs">Idiomas</span><span data-i18n="about.f.langsVal">Español nativo · Inglés profesional</span></li>
         </ul>
@@ -216,10 +216,10 @@
       <h2 class="section-title" id="exp-title" data-i18n="exp.title">Experiencia</h2>
       <p class="section-lead" data-i18n="exp.lead">Proyectos de empresa en energía, educación e industria, siempre de punta a punta.</p>
       <ol class="timeline">
-        <li>
+        <li data-from="2026-05">
           <article class="card">
             <div class="job-head"><h3>Software Developer · CLAUGER</h3><span class="job-date" data-i18n="exp.d1">may. 2026 – actualidad</span></div>
-            <p class="job-meta">Madrid · <span data-i18n="exp.m1">Full-stack e IA</span></p>
+            <p class="job-meta">Madrid · <span data-i18n="exp.m1">Full-stack e IA</span><span class="job-dur"></span></p>
             <ul class="bullets">
               <li data-i18n="exp.c1">Integro IA generativa y LLMs (Claude, de Anthropic) en productos y procesos internos.</li>
               <li data-i18n="exp.c2">Diseño skills, agentes y workflows a medida, y optimizo el consumo de tokens.</li>
@@ -230,10 +230,10 @@
             <ul class="tags"><li>Claude</li><li>React</li><li>NestJS</li><li>PostgreSQL</li><li>Docker</li><li>CI/CD</li></ul>
           </article>
         </li>
-        <li>
+        <li data-from="2024-01" data-to="2026-01">
           <article class="card">
             <div class="job-head"><h3>Full-stack Developer · PROEDUCA</h3><span class="job-date" data-i18n="exp.d2">ene. 2024 – ene. 2026</span></div>
-            <p class="job-meta">Madrid · <span data-i18n="exp.m2">Plataforma de cumplimiento RGPD</span></p>
+            <p class="job-meta">Madrid · <span data-i18n="exp.m2">Plataforma de cumplimiento RGPD</span><span class="job-dur"></span></p>
             <ul class="bullets">
               <li data-i18n="exp.p1">Refactoricé componentes aplicando Clean Code y reforcé los tests.</li>
               <li data-i18n="exp.p2">Desarrollé evolutivos y mantenimiento de una app con datos sensibles.</li>
@@ -244,10 +244,10 @@
             <ul class="tags"><li>Angular</li><li>Laravel</li><li>Docker</li><li>Cypress</li><li>TeamCity</li><li>SonarQube</li></ul>
           </article>
         </li>
-        <li>
+        <li data-from="2021-09" data-to="2022-08">
           <article class="card">
             <div class="job-head"><h3>Full-stack Developer · Indra</h3><span class="job-date" data-i18n="exp.d3">sep. 2021 – ago. 2022</span></div>
-            <p class="job-meta">Ciudad Real · <span data-i18n="exp.m3">Proyecto para Repsol</span></p>
+            <p class="job-meta">Ciudad Real · <span data-i18n="exp.m3">Proyecto para Repsol</span><span class="job-dur"></span></p>
             <ul class="bullets">
               <li data-i18n="exp.i1">Funcionalidades CRUD y evolutivos para la gestión de procesos energéticos.</li>
               <li data-i18n="exp.i2">Frontend en Angular y backend en Spring Boot con base de datos SQL.</li>
@@ -255,6 +255,19 @@
               <li data-i18n="exp.i4">Scrum con Jira y control de versiones con Git.</li>
             </ul>
             <ul class="tags"><li>Angular</li><li>Spring Boot</li><li>SQL</li><li>Jasmine</li><li>Jenkins</li><li>Jira</li></ul>
+          </article>
+        </li>
+        <!-- data-line: va en una línea propia del metro y no suma a los años de desarrollo. -->
+        <li data-from="2021-08" data-line="rfef">
+          <article class="card">
+            <div class="job-head"><h3><span data-i18n="exp.t4">Árbitro de fútbol</span> · RFEF</h3><span class="job-date" data-i18n="exp.d4">ago. 2021 – actualidad</span></div>
+            <p class="job-meta">Toledo · <span data-i18n="exp.m4">A tiempo parcial</span><span class="job-dur"></span></p>
+            <ul class="bullets">
+              <li data-i18n="exp.f1">Árbitro de la Real Federación Española de Fútbol desde 2021.</li>
+              <li data-i18n="exp.f2">Lo compagino con mi trabajo como desarrollador de software.</li>
+              <li data-i18n="exp.f3">Me ayuda a seguir entrenando la toma de decisiones, la gestión de la presión y el trabajo en equipo.</li>
+            </ul>
+            <ul class="tags"><li data-i18n="skills.s2">Toma de decisiones</li><li data-i18n="skills.s1">Trabajo bajo presión</li><li data-i18n="skills.s3">Trabajo en equipo</li></ul>
           </article>
         </li>
       </ol>

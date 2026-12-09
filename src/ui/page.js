@@ -1,4 +1,7 @@
 /* Comportamiento de la página clásica: tema, menú móvil, aparición de secciones y nav activa. */
+import { fillDurations } from '../content/duration.js';
+import { currentLang } from '../i18n.js';
+
 const root = document.documentElement;
 
 function store(key, value) {
@@ -6,6 +9,9 @@ function store(key, value) {
 }
 
 export function initPage() {
+  fillDurations(currentLang());
+  document.addEventListener('langchange', (e) => fillDurations(e.detail.lang));
+
   const themeBtn = document.querySelector('.theme-btn');
   const menuBtn = document.querySelector('.menu-btn');
   const nav = document.getElementById('site-nav');
