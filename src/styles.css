@@ -349,14 +349,23 @@ html.is-3d .hud.is-intro { opacity: 0; }
 }
 .hud-btn[aria-pressed="true"] { color: #fff; border-color: var(--cyan-400); }
 .hud-btn .icon { width: 15px; height: 15px; }
-/* Al pasar el ratón el contenido ondula y se difumina, como visto bajo el agua. */
-.hud-btn:hover > * { filter: url(#hud-water) blur(.7px); animation: hud-sink 1.8s ease-in-out infinite; }
-@keyframes hud-sink {
-  0%, 100% { filter: url(#hud-water) blur(.4px); opacity: .95; }
-  50% { filter: url(#hud-water) blur(1.5px); opacity: .7; }
+/* Al pasar el ratón el botón se llena desde abajo, como agua que sube, y el contenido se ilumina nítido. */
+.hud-btn { position: relative; overflow: hidden; isolation: isolate; }
+.hud-btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(0deg, rgba(64, 158, 252, .55), rgba(95, 224, 230, .28) 70%, rgba(191, 227, 255, .5) 100%);
+  transform: translateY(101%); transition: transform .45s cubic-bezier(.16, 1, .3, 1);
 }
-.hud-btn:hover, .detail-close:hover {
+.hud-btn > * { transition: transform .45s cubic-bezier(.16, 1, .3, 1), filter .3s; }
+.hud-btn:hover::before, .hud-btn:focus-visible::before { transform: translateY(0); }
+.hud-btn:hover > *, .hud-btn:focus-visible > * { transform: scale(1.12); filter: drop-shadow(0 0 6px rgba(191, 227, 255, .8)); }
+.hud-btn:hover, .hud-btn:focus-visible { color: #fff; border-color: var(--core); }
+.hud-btn:active > * { transform: scale(.94); }
+.detail-close:hover {
   color: #fff; border-color: var(--cyan-400); box-shadow: 0 0 18px rgba(30, 93, 246, .45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-btn::before, .hud-btn > * { transition: none; }
 }
 .hud :focus-visible, .detail :focus-visible { outline: 2px solid var(--core); outline-offset: 3px; border-radius: 999px; }
 
