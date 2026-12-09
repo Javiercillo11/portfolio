@@ -1,5 +1,6 @@
 import { skillIcons, iconMarkup, drawIcon } from '../content/skillIcons.js';
 import { currentLang, t } from '../i18n.js';
+import { AboutTerminal } from './AboutTerminal.js';
 import { Metro } from './Metro.js';
 import { Pipeline } from './Pipeline.js';
 import { Prism } from './Prism.js';
@@ -72,6 +73,10 @@ export class DetailPanel {
     addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       if (e.key === 'Escape') onClose();
+      else if (e.key === 'Enter' && this.aboutTerm && this.el.classList.contains('is-intro') && !e.target.closest?.('button, a, input, textarea')) {
+        e.preventDefault();
+        this.aboutTerm.enter();
+      }
       else if (this.cloakPhases && e.key === 'ArrowLeft') this.cloakStep(-1);
       else if (this.cloakPhases && e.key === 'ArrowRight') this.cloakStep(1);
       else if (this.links && e.key === 'ArrowLeft') this.stepContact(-1);
@@ -222,7 +227,8 @@ export class DetailPanel {
     data.append(h('p', 'idcard-kicker', hero.querySelector('.status')?.textContent));
     data.append(h('h2', 'idcard-name', hero.querySelector('#hero-title .name')?.textContent));
     const rows = h('dl', 'idcard-rows');
-    this.section.querySelectorAll('.facts li').forEach((li) => {
+    // «Puesto actual» no se repite: ya va en la línea de arriba del nombre.
+    this.section.querySelectorAll('.facts li:not([data-idcard-skip])').forEach((li) => {
       const [label, value] = li.children;
       const row = h('div', 'idcard-row');
       row.style.setProperty('--i', rows.children.length);
@@ -232,18 +238,10 @@ export class DetailPanel {
     data.append(rows);
     card.append(data);
 
-    // Tecnologías de la sección Skills, en una cinta que se desplaza sin fin.
-    this.techs = [...new Set([...document.querySelectorAll('#skills .card:not(.soft) .tags li')].map((li) => li.textContent.trim()))];
-    const ticker = h('div', 'idcard-ticker');
-    const track = h('div', 'idcard-track');
-    for (let pass = 0; pass < 2; pass++) for (const name of this.techs) track.append(h('span', '', name));
-    ticker.setAttribute('aria-hidden', 'true');
-    ticker.append(track);
-
-    const lead = h('p', 'idcard-lead');
-    this.highlight(lead, hero.querySelector('.hero-text')?.textContent ?? '');
+    // Debajo, en lugar de párrafos: un Dockerfile con lo que no cabe en la ficha.
+    this.aboutTerm = new AboutTerminal(currentLang());
     const wrap = document.createDocumentFragment();
-    wrap.append(card, lead, ticker);
+    wrap.append(card, this.aboutTerm.el);
     return wrap;
   }
 
@@ -804,28 +802,6 @@ export class DetailPanel {
     this.onContact?.(i, dir);
   }
 
-  /* Escribe el texto en el párrafo resaltando las tecnologías que menciona. */
-  highlight(lead, text) {
-    lead.dataset.text = text;
-    // «Claude (Anthropic)» cuenta como «Claude».
-    const names = [...new Set((this.techs ?? []).map((n) => n.split(' (')[0]))].filter((n) => n.length > 2).sort((a, b) => b.length - a.length);
-    const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = names.length ? new RegExp(`(${names.map(esc).join('|')})`, 'g') : null;
-    lead.textContent = '';
-    let k = 0;
-    for (const part of re ? text.split(re) : [text]) {
-      if (re && names.includes(part)) {
-        const kw = document.createElement('span');
-        kw.className = 'kw';
-        kw.style.setProperty('--k', k++);
-        kw.textContent = part;
-        lead.append(kw);
-      } else {
-        lead.append(part);
-      }
-    }
-  }
-
   tick() {
     if (!this.clock) return;
     this.clock.textContent = new Intl.DateTimeFormat('es-ES', {
@@ -833,7 +809,7 @@ export class DetailPanel {
     }).format(new Date());
   }
 
-  /* Entrada de la ficha: los valores se descifran fila a fila y la descripción se teclea. */
+  /* Entrada de la ficha: los valores se descifran fila a fila y la terminal escribe sus líneas. */
   animateIntro() {
     const token = ++this.introToken;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -854,22 +830,7 @@ export class DetailPanel {
       };
       requestAnimationFrame(step);
     });
-    const lead = this.body.querySelector('.idcard-lead');
-    if (!lead) return;
-    const text = lead.dataset.text;
-    const begin = performance.now() + 900;
-    lead.textContent = '';
-    lead.classList.add('is-typing');
-    const type = (now) => {
-      if (token !== this.introToken) return;
-      const n = Math.max(0, Math.floor((now - begin) / 16));
-      lead.textContent = text.slice(0, n);
-      if (n < text.length) { requestAnimationFrame(type); return; }
-      // Al terminar de teclear, las tecnologías se iluminan una a una.
-      lead.classList.remove('is-typing');
-      this.highlight(lead, text);
-    };
-    requestAnimationFrame(type);
+    this.aboutTerm?.play();
   }
 
   open(section, meta) {
@@ -913,6 +874,7 @@ export class DetailPanel {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.introToken++;
+    this.aboutTerm?.stop();
     this.metro?.stop();
     this.pipeline?.stop();
     this.prism?.stop();
