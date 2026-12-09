@@ -537,7 +537,9 @@ html.is-3d .detail.is-intro { background: none; }
 .aterm-dots i:nth-child(2) { background: #ffd23f; }
 .aterm-dots i:nth-child(3) { background: #2fd08a; }
 .aterm-file { display: inline-flex; align-items: center; gap: 8px; padding: 10px 0 9px; font: 400 .7rem var(--hud-mono); letter-spacing: .06em; color: #e6efff; }
-.aterm-icon { display: inline-flex; width: 16px; height: 16px; color: #2496ed; }
+.aterm-file { min-width: 0; }
+.aterm-file > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aterm-icon { flex: none; display: inline-flex; width: 16px; height: 16px; color: #2496ed; }
 .aterm-icon svg { width: 100%; height: 100%; }
 /* Alto fijo para 13 líneas (el Dockerfile y su prompt): la ventana no salta al cambiar de comando. */
 .aterm-screen { padding: 16px 20px 18px; height: calc(13 * 1.85em + 34px); overflow: auto; scrollbar-width: none; font: 400 clamp(.68rem, 1.05vw, .78rem)/1.85 var(--hud-mono); color: #c4d8ff; }
@@ -555,6 +557,14 @@ html.is-3d .detail.is-intro { background: none; }
 .aterm-line.is-running .aterm-d { color: #f0a44a; }
 .aterm-line.is-running::after { content: " ⠿"; color: #f0a44a; animation: blink .5s steps(1) infinite; }
 .aterm-n { display: inline-block; width: 2.4em; color: rgba(143, 176, 230, .35); user-select: none; }
+/* En pantallas estrechas las líneas se ajustan con sangría francesa, sin números, y la ventana crece con el contenido. */
+@media (max-width: 900px) {
+  .aterm-screen { height: auto; min-height: 14em; padding: 14px 14px 16px; overflow: visible; }
+  .aterm-line { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 1.4em; text-indent: -1.4em; }
+  .aterm-n { display: none; }
+  .aterm-line.is-prompt { padding-left: 0; text-indent: 0; }
+  .aterm-key { margin: 6px 0 0 0; }
+}
 .aterm-k { color: #5fe0e6; }
 .aterm-c { color: #7f9cc9; font-style: italic; }
 .aterm-s { color: #9ff0c8; }
@@ -766,8 +776,9 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   .cloak .cloak-stage .contact-arrow.prev { right: auto; left: -4px; top: auto; bottom: -46px; }
   .cloak .cloak-stage .contact-arrow.next { left: auto; right: -4px; top: auto; bottom: -46px; }
   .cloak-nav { bottom: -16%; }
-  .cloak-link { top: auto; bottom: 100%; right: 0; margin-bottom: 18px; }
-  }
+  /* El enlace a la web baja bajo las fases (que acaban al 116 % del alto), centrado: arriba tapaba la frase. */
+  .cloak-link { top: calc(116% + 18px); left: 0; right: 0; margin: 0 auto; width: max-content; }
+}
 @media (prefers-reduced-motion: reduce) { .cloak > *, .p-facts.is-shown li, .cloak-link::before, .cloak-link-arrow, .cloak .cloak-stage .contact-arrow, .cloak-nav-num.is-swap { animation: none; } .cloak-phase, .cloak .veil, .split-grip { transition: none; } }
 
 /* «Skills»: todo dentro de la tarjeta (mismo tamaño que .contact). Izquierda: título y panal de iconos;

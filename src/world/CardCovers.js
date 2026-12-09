@@ -262,7 +262,7 @@ function experience(section) {
       const align = i === st.length - 1 ? 'right' : 'center';
       const lx = i === st.length - 1 ? x + 22 : x;
       label(ctx, job.name, lx, y - 26, 15, lit > 0.5 ? '#ffffff' : '#bfe3ff', 0.5 + 0.5 * lit, align, 700);
-      label(ctx, job.now ? `${job.year} – HOY` : job.year, lx, y - 13, 11, col, 0.55 + 0.45 * lit, align, 600);
+      label(ctx, job.now ? `${job.year} – ${document.documentElement.lang === 'en' ? 'NOW' : 'HOY'}` : job.year, lx, y - 13, 11, col, 0.55 + 0.45 * lit, align, 600);
     });
     // Línea aparte, en amarillo, con su estación y un latido constante.
     if (side) {
@@ -293,7 +293,9 @@ function experience(section) {
    cada una con su nombre en la barra y teñida del color del proyecto. */
 function projects(section) {
   const items = [...section.querySelectorAll('.project')].map((card) => {
-    const item = { title: card.querySelector('h3')?.textContent.trim() ?? '', tint: card.dataset.tint || '#55dfff', img: null };
+    // El título se lee al pintar: así sigue al cambio de idioma.
+    const h3 = card.querySelector('h3');
+    const item = { get title() { return h3?.textContent.trim() ?? ''; }, tint: card.dataset.tint || '#55dfff', img: null };
     if (card.dataset.shot) {
       const im = new Image();
       im.onload = () => { item.img = im; };
