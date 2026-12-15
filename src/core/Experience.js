@@ -16,11 +16,13 @@ import { CardCovers } from '../world/CardCovers.js';
 import { PostFX } from '../post/PostFX.js';
 import { Hud } from '../ui/Hud.js';
 import { DetailPanel } from '../ui/DetailPanel.js';
+import { Hero } from '../world/Hero.js';
 import { palette, params } from '../content/theme.js';
 
 const pad = (n) => String(n).padStart(2, '0');
-const tanH = Math.tan(THREE.MathUtils.degToRad(params.fov / 2));
 const tanBrowse = Math.tan(THREE.MathUtils.degToRad(params.browseFov / 2));
+// Columna que queda por encima del punto más alto del recorrido (por debajo de la última tarjeta queda al menos lo mismo).
+const SPINE_SPARE = (params.spineHeight - params.helix.y0 + params.helix.lead * params.helix.dY) * params.spineScale;
 
 export async function start() {
   const canvas = document.getElementById('scene');
@@ -40,7 +42,7 @@ export async function start() {
   });
   renderer.setClearColor(palette.void, 1);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(params.fov, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(params.browseFov, 1, 0.1, 200);
   const look = new THREE.Vector3(0, 4.4, 0);
 
   /* Contador de carga: recorre del 1 al 100 de uno en uno, en torno a 1 s (un número cada 10 ms).
@@ -52,6 +54,7 @@ export async function start() {
       if (n >= 99 && !loaded) return;
       n += 1;
       loaderPct.textContent = String(n).padStart(3, '0');
+      loaderEl.style.setProperty('--p', (n / 100).toFixed(2));
       if (n >= 100) { clearInterval(timer); done(); }
     }, 10);
   });
@@ -66,12 +69,41 @@ export async function start() {
   const plankton = new Plankton(store, quality);
   const background = new Background(store, quality);
   const ring = new CardRing(store, sections.length);
+  // Coral de las tarjetas: racimos agarrados a sus bordes, dentro del anillo para girar con ellas.
+  const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 40 : 70 });
+  ring.ring.add(coral.group);
   const contactIndex = ids.indexOf('contacto');
   const icons = contactIndex >= 0 ? new ParticleIcons(ring.cards[contactIndex], quality, contactIcons) : null;
   const covers = new CardCovers(sections, ring.cards, { reducedMotion: store.reducedMotion, low: quality.low });
+  // Columna de cerca: se agranda; las órbitas y el polvo se estiran en vertical para acompañarla.
+  const S = params.spineScale;
+  spine.group.scale.setScalar(S);
+  for (const m of [orbits, particles, plankton]) m.group.scale.y = S;
   stage.add(spine.group, orbits.group, particles.group, plankton.group);
   scene.add(background.group, stage, ring.ring, ring.group);
   const post = new PostFX(renderer, scene, camera, store, quality, ring.focusPoint);
+  // Portada: capa aparte que el postproceso superpone y retira con el scroll.
+  const hero = new Hero(store, post.fog.uniforms);
+  post.wipe.uniforms.get('uHero').value = hero.rt.texture;
+  post.wipe.uniforms.get('uRippleTexel').value = hero.ripples.uniforms.uTexel.value;
+  post.water.uniforms.get('uRippleTexel').value = hero.ripples.uniforms.uTexel.value;
+  const underHero = [stage, ring.ring, ring.group, background.stars];
+
+  /* Reflejos de la columna oscura: una cámara de 360° en el eje de la columna, a la altura de la vista,
+     fotografía lo que la rodea (racimos, tarjetas, fondo) unas cuantas veces por segundo. */
+  const envRT = new THREE.WebGLCubeRenderTarget(quality.low ? 64 : 128, {
+    type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
+  });
+  const envCam = new THREE.CubeCamera(0.3, 150, envRT);
+  spine.uniforms.uEnv.value = envRT.texture;
+  const envEvery = quality.low ? 18 : 6;
+  function updateEnv() {
+    spine.group.visible = false;
+    envCam.position.set(0, look.y, 0);
+    envCam.update(renderer, scene);
+    spine.group.visible = true;
+    spine.uniforms.uEnvOn.value = 1;
+  }
 
   /* Refracción de las tarjetas: la escena sin tarjetas se pinta antes a baja resolución
      y el vidrio la muestrea borrosa y ondulada. */
@@ -131,6 +163,7 @@ export async function start() {
   });
 
   document.addEventListener('langchange', () => {
+    hero.setContent();
     ring.setContent(cardItems());
     hud.label();
     panel.refresh();
@@ -197,30 +230,9 @@ export async function start() {
     gsap.fromTo(store, { sweep: -0.15 }, { sweep: 1.25, duration: 1.1, delay: 0.3, ease: 'power2.out' });
   }
 
-  /* Fin de la columna: si se sigue haciendo scroll en la última tarjeta, la vista se aleja hasta la
-     portada. La hélice no se rebobina: al terminar, ya lejos y sin tarjetas a la vista, salta al inicio. */
-  function returnHome() {
-    if (store.state !== State.BROWSE) return;
-    store.set(State.RETURN);
-    scroll.stop();
-    ring.hovered = -1;
-    document.body.classList.remove('is-card-hover');
-    const fast = store.reducedMotion;
-    gsap.to(store, {
-      rewind: 1, duration: fast ? 0.4 : 1.5, ease: 'power1.inOut',
-      onComplete: () => {
-        const before = ring.ring.rotation.y;
-        store.rewind = 0;
-        store.set(State.BROWSE);
-        goTo(-1);
-        camJump = false;   // la cámara ya está en la portada: sigue amortiguada, sin salto
-        // La columna gira con la hélice: se compensa el salto para que no se note.
-        spine.spinAngle += before + params.helix.yaw;
-        gsap.delayedCall(0.25, () => { if (store.state === State.BROWSE) scroll.start(); });
-      },
-    });
-  }
-  scroll.onEnd = returnHome;
+  /* Fin del recorrido: la portada vuelve a taparlo todo y el scroll salta al principio (Scroll.update).
+     Debajo, sin que se vea, la hélice y la cámara se recolocan de golpe en la primera tarjeta. */
+  scroll.onLoop = () => { ring.jump = true; camJump = true; };
 
   /* Puntero: parallax, hover y clic sobre las tarjetas */
   const pointer = new THREE.Vector2();
@@ -232,34 +244,6 @@ export async function start() {
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     pointerMoved = e.pointerType === 'mouse';
   });
-  /* En el hero, arrastrar con el ratón gira la columna (con inercia al soltar). */
-  const drag = { on: false, x: 0, t: 0 };
-  const endDrag = () => {
-    if (!drag.on) return;
-    drag.on = false;
-    spine.dragging = false;
-    document.body.classList.remove('is-dragging');
-  };
-  addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || store.state !== State.BROWSE || store.browse > 0.5) return;
-    if (e.target.closest('button, a, #detail, #loader')) return;
-    drag.on = true;
-    drag.x = e.clientX;
-    drag.t = performance.now();
-    spine.dragging = true;
-    spine.dragVel = 0;
-    document.body.classList.add('is-dragging');
-  });
-  addEventListener('pointermove', (e) => {
-    if (!drag.on) return;
-    const now = performance.now();
-    spine.drag(e.clientX - drag.x, (now - drag.t) / 1000);
-    drag.x = e.clientX;
-    drag.t = now;
-  });
-  addEventListener('pointerup', endDrag);
-  addEventListener('pointercancel', endDrag);
-  addEventListener('blur', endDrag);
 
   addEventListener('click', (e) => {
     if (store.state !== State.BROWSE || store.browse < 0.9) return;
@@ -276,12 +260,11 @@ export async function start() {
   function rescalePoints() {
     const pr = renderer.getPixelRatio();
     const pointScale = (innerHeight * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    for (const m of [spine, orbits, particles, plankton]) m.resize(pointScale, pr);
+    for (const m of [spine, orbits, particles, plankton, coral]) m.resize(pointScale, pr);
     icons?.resize(pointScale);
     background.resize(pointScale, pr);
   }
 
-  const heroPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 4.7, 0) };
   function resize() {
     const w = innerWidth;
     const h = innerHeight;
@@ -289,40 +272,41 @@ export async function start() {
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     post.resize(w, h);
+    hero.resize(w, h, pr);
     const div = quality.low ? 5 : 4;
     glassRT.setSize(Math.ceil((w * pr) / div), Math.ceil((h * pr) / div));
     ring.shared.uRes.value.set(w * pr, h * pr);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    // Hero: la columna ocupa ~0,82 del alto; en pantallas estrechas manda el ancho de la plataforma.
-    const dist = Math.max(params.spineHeight / params.heroFill / (2 * tanH), 3.2 / (tanH * camera.aspect));
-    heroPose.pos.set(0, 4.6, dist);
     rescalePoints();
     camJump = true;
   }
   addEventListener('resize', resize);
 
+  /* De cerca: la tarjeta activa ocupa en torno a la mitad del ancho. */
+  function browseDistance() {
+    const fit = params.helix.radius + Math.max(2.15, (params.card.width * 1.45) / (2 * tanBrowse * camera.aspect));
+    // En pantallas muy verticales la cámara se alejaría tanto que asomarían los extremos de la columna: se limita
+    // a la columna que sobra por encima de la primera tarjeta y por debajo de la última (menos el remate, que se afina).
+    return Math.min(fit, (SPINE_SPARE - 0.8) / tanBrowse);
+  }
+
   const camTarget = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   function updateCamera(dt) {
     // La altura de la cámara sigue al scroll de forma continua: sin tramos en los que se quede clavada.
-    const y = ring.cardY(THREE.MathUtils.clamp(store.cardPos, 0, sections.length - 1));
-    // De cerca: la tarjeta activa ocupa en torno a la mitad del ancho.
-    const d = params.helix.radius + Math.max(2.15, (params.card.width * 1.45) / (2 * tanBrowse * camera.aspect));
-    const k = store.browse;
-    camTarget.set(-0.1, y + 0.12, d).lerp(heroPose.pos, 1 - k);
-    // El campo de visión se abre al acercarse: la perspectiva exagera la profundidad.
-    const fov = THREE.MathUtils.lerp(params.fov, params.browseFov, k);
-    if (Math.abs(fov - camera.fov) > 0.01) {
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-      rescalePoints();
-    }
-    lookTarget.set(0, y, 0).lerp(heroPose.look, 1 - k);
+    const y = ring.cardY(THREE.MathUtils.clamp(store.cardPos, -params.helix.lead, sections.length - 1));
+    const d = browseDistance();
+    // Bajo la portada la escena no espera quieta: mientras el corte la destapa sigue subiendo un poco, como una página.
+    // Al final del recorrido, lo mismo en el otro sentido (la portada entra desde abajo).
+    const lift = params.hero.drift * (1 - store.browse) * (store.heroSide ? -1 : 1);
+    camTarget.set(-0.1, y + 0.12 + lift, d);
+    lookTarget.set(0, y + lift, 0);
     if (!store.reducedMotion && pointerMoved) {
       pointerSmooth.lerp(pointer, 1 - Math.exp(-3 * dt));
-      camTarget.x += pointerSmooth.x * (0.3 + 0.25 * k);
-      camTarget.y += pointerSmooth.y * (0.18 + 0.12 * k);
+      // La cámara orbita un poco con el ratón: sensación de volumen.
+      camTarget.x += pointerSmooth.x * 0.55;
+      camTarget.y += pointerSmooth.y * 0.3;
     }
     if (camJump) { camera.position.copy(camTarget); look.copy(lookTarget); camJump = false; }
     else {
@@ -366,13 +350,24 @@ export async function start() {
     covers.update(time, dt);
     icons?.update(time, store, pointer, camera);
     spine.update(time, dt, ring.ring.rotation.y);
+    // Los racimos y el polvo están anclados a la columna: giran con ella.
+    particles.group.rotation.y = plankton.group.rotation.y = spine.group.rotation.y;
     orbits.update(time, dt);
     particles.update(time);
     plankton.update(time);
+    coral.update(time);
     background.update(time);
-    document.body.classList.toggle('is-grab', store.state === State.BROWSE && store.browse < 0.5);
     hud.update();
-    if (store.browse > 0.5) renderBehindGlass();
+    // Con la portada tapándolo todo no hace falta nada de esto.
+    if (store.browse > 0) renderBehindGlass();
+    // Solo con la columna oscura y a la vista (fuera de la portada y sin un detalle abierto).
+    if (spine.uniforms.uDark.value > 0 && (store.browse > 0 || !spine.uniforms.uEnvOn.value) && store.detail < 0.9 && frames % envEvery === 0) updateEnv();
+    // Agua bajo el ratón: en la portada siempre; en la escena, mientras el ratón está sobre una tarjeta.
+    // Las ondas ya levantadas siguen su curso aunque el ratón salga.
+    const stirring = !store.reducedMotion && store.state === State.BROWSE && (store.browse < 1 || ring.hovered >= 0);
+    hero.ripples.step(renderer, pointer, stirring);
+    post.wipe.uniforms.get('uRipple').value = post.water.uniforms.get('uRipple').value = hero.ripples.texture;
+    if (store.browse < 1) hero.render(renderer, scene, camera, underHero, background.domeUniforms, pointer);
     // Velocidad del ratón suavizada: alimenta la estela de ondas dentro del detalle.
     const moved = Math.hypot(pointer.x - lastPointer.x, pointer.y - lastPointer.y) / Math.max(dt, 0.008);
     lastPointer.copy(pointer);
@@ -382,17 +377,17 @@ export async function start() {
   }
 
   resize();
-  await ring.setContent(cardItems());
+  await Promise.all([ring.setContent(cardItems()), hero.ready()]);
   updateCamera(0);
   await renderer.compileAsync(scene, camera);
   loaded = true;
   await counted;
 
-  /* Intro: estrellas → revelado de la columna → órbitas → interfaz. */
+  /* Intro: la pantalla de carga se apaga, la portada aparece poco a poco y ya se puede hacer scroll. */
   store.set(State.INTRO);
   requestAnimationFrame(tick);
   loaderEl.classList.add('is-done');
-  setTimeout(() => loaderEl.remove(), 900);
+  setTimeout(() => loaderEl.remove(), 600);
 
   const finish = () => {
     store.set(State.BROWSE);
@@ -401,23 +396,35 @@ export async function start() {
     if (deep >= 0) { goTo(deep); openDetail(deep); }
   };
   const i = store.intro;
-  if (store.reducedMotion) {
-    Object.assign(i, { stars: 1, reveal: 1, draw: 1, hud: 1 });
+  Object.assign(i, { reveal: 1, draw: 1 });
+  if (router.current() >= 0 || store.reducedMotion) {
+    // Enlace directo a una sección (o movimiento reducido): sin ceremonia.
+    Object.assign(i, { stars: 1, hud: 1, sub: 1, focus: 1 });
     hud.ready();
     finish();
   } else {
-    gsap.timeline({ delay: 0.2, onComplete: finish })
-      .to(i, { stars: 1, duration: 1.6, ease: 'power1.out' }, 0)
-      .to(i, { reveal: 1, duration: 1.7, ease: 'power2.inOut' }, 0.8)
-      .to(i, { draw: 1, duration: 1.5, ease: 'power2.inOut' }, 1.4)
-      .add(() => hud.ready(), 2.2)
-      .to(i, { hud: 1, duration: 0.6 }, 2.2);
+    /* Entrada: la portada llega desenfocada y oscura y se enfoca poco a poco (primero el nombre, luego el lema).
+       Cuando queda nítida cae una gota en el centro: la onda se abre hacia fuera y mece las letras.
+       Al final entran los botones y el aviso de scroll. */
+    i.stars = 1;
+    const splash = { n: 0 };
+    gsap.timeline({ delay: 0.3 })
+      .to(i, { focus: 1, duration: 1.9, ease: 'power2.inOut' }, 0)
+      .to(i, { hud: 1, duration: 1.2, ease: 'power1.inOut' }, 0)
+      .to(i, { sub: 1, duration: 1.2, ease: 'power1.inOut' }, 0.7)
+      .add(finish, 1.2)
+      // La gota: unos fotogramas hundiendo el agua en el centro; la onda sale sola en anillo.
+      .to(splash, {
+        n: 1, duration: 0.14, ease: 'none',
+        onUpdate: () => { hero.ripples.stir = { ax: 0.5, ay: 0.5, bx: 0.5, by: 0.5, force: 0.3, radius: 0.09 }; },
+      }, 1.95)
+      .add(() => hud.ready(), 2.5);
   }
 
   if (import.meta.env.DEV) {
     // advance(n): n fotogramas a 60 fps, para pruebas en ventanas donde el navegador limita rAF.
     const advance = (n = 60) => { for (let k = 0; k < n; k++) frame(1 / 60); };
-    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, returnHome, post, spine, orbits, gsap, advance };
+    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, orbits, ring, background, particles, plankton, gsap, advance };
     if (new URLSearchParams(location.search).has('gui')) {
       const { setupDevTools } = await import('../ui/DevTools.js');
       setupDevTools({ post, spine, orbits });

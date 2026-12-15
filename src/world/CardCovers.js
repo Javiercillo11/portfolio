@@ -490,6 +490,40 @@ function cloak() {
   };
 }
 
+/* Recuadro que ocupa el dibujo de una portada (unión de varios momentos de su animación) y la escala
+   y el desplazamiento para que llene el lienzo con un pequeño margen. */
+let scratch = null;
+function fitOf(item) {
+  // Se mide en un lienzo aparte, preparado para leerse: el de la portada se queda en la GPU.
+  scratch ??= Object.assign(document.createElement('canvas'), { width: CW, height: CH }).getContext('2d', { willReadFrequently: true });
+  const ctx = scratch;
+  let x0 = CW, y0 = CH, x1 = 0, y1 = 0;
+  const tint = `#${item.card.uniforms.uTint.value.getHexString()}`;
+  const tintB = `#${item.card.uniforms.uTintB.value.getHexString()}`;
+  for (const t of [0.4, 1.3, 2.7, 4.1, 6.2, 8.5]) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, CW, CH);
+    try { item.draw(ctx, t, tint, tintB); } catch { continue; }
+    const d = ctx.getImageData(0, 0, CW, CH).data;
+    for (let y = 0; y < CH; y += 2) {
+      for (let x = 0; x < CW; x += 2) {
+        const i = (y * CW + x) * 4;
+        // Solo lo que se ve con claridad: los halos tenues no cuentan como dibujo.
+        if (Math.max(d[i], d[i + 1], d[i + 2]) > 70) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    }
+  }
+  if (x1 <= x0 || y1 <= y0) return { s: 1, x: 0, y: 0 };
+  const bw = x1 - x0, bh = y1 - y0;
+  const s = Math.min((CW * 0.94) / bw, (CH * 0.9) / bh, 3);
+  return { s, x: CW / 2 - (x0 + bw / 2) * s, y: CH / 2 - (y0 + bh / 2) * s };
+}
+
 const FACTORIES = { 'sobre-mi': about, skills, experiencia: experience, proyectos: projects, 'cloak-studios': cloak, formacion: education, contacto: contact };
 
 export class CardCovers {
@@ -512,6 +546,8 @@ export class CardCovers {
       card.uniforms.uHasCover.value = 1;
       return { ctx: canvas.getContext('2d'), texture, draw: make(section), card, clock: 0, drawn: false };
     });
+    // Cada dibujo ocupa solo una parte del lienzo: se mide y se amplía para que llene toda la tarjeta.
+    this.items.forEach((item) => { if (item) item.fit = fitOf(item); });
     // cLoak Studios: su logo en 3D delante del vidrio, en el centro del halo de la portada (x 256, y 143 del lienzo).
     const ci = sections.findIndex((s) => s.id === 'cloak-studios');
     this.logo = ci >= 0 ? new CardLogo(cards[ci]) : null;
@@ -531,10 +567,14 @@ export class CardCovers {
       const { ctx } = item;
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, CW, CH);
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, CW, CH);
+      const { s, x, y } = item.fit;
+      ctx.setTransform(s, 0, 0, s, x, y);
       item.draw(ctx, this.reduced ? 3.2 : time, `#${u.uTint.value.getHexString()}`, `#${u.uTintB.value.getHexString()}`);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       item.texture.needsUpdate = true;
       item.drawn = true;
     }

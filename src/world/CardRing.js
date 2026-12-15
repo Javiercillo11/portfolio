@@ -1,12 +1,37 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Card } from './Card.js';
-import { params, sectionTones, sectionAccents } from '../content/theme.js';
+import { Plankton } from './Plankton.js';
+import { params, cardTints, sectionAccents } from '../content/theme.js';
 
-const { dTheta, y0, dY, radius, yaw } = params.helix;
+const { dTheta, radius, yaw } = params.helix;
+// La hélice baja por la columna a su escala: cada tarjeta queda frente al mismo tramo.
+const y0 = params.helix.y0 * params.spineScale;
+const dY = params.helix.dY * params.spineScale;
 const W = params.card.width;
 const H = params.card.height;
 const smooth = THREE.MathUtils.smoothstep;
+
+/* Racimos agarrados a los bordes de una tarjeta (en coordenadas del anillo): sobre todo en las esquinas
+   y en el canto exterior, algunos por delante y otros por detrás del vidrio, como si se deshiciera. */
+function coralAround(slot) {
+  const a = slot.rotation.y;
+  const tangent = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+  const normal = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+  const spots = [];
+  const n = 5 + Math.floor(Math.random() * 3);
+  for (let k = 0; k < n; k++) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const along = Math.random() < 0.65 ? side * (0.42 + Math.random() * 0.12) : (Math.random() - 0.5) * 0.9;
+    const up = Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * (0.42 + Math.random() * 0.1) : (Math.random() - 0.5) * 0.8;
+    const p = slot.position.clone()
+      .addScaledVector(tangent, along * W * (1.05 + Math.random() * 0.2))
+      .addScaledVector(normal, (Math.random() - 0.4) * 0.6);
+    p.y += up * H * 1.1;
+    spots.push({ x: p.x, y: p.y, z: p.z, spread: 0.1 + Math.random() * 0.2 });
+  }
+  return spots;
+}
 
 /* Tarjetas en hélice alrededor de la columna. Cada tarjeta sigue a su hueco (slot) del anillo
    y, en el detalle, se interpola hacia una posición fija respecto a la cámara. */
@@ -35,13 +60,14 @@ export class CardRing {
       this.ring.add(slot);
       this.slots.push(slot);
       const card = new Card(i, this.shared);
-      card.uniforms.uTint.value.set(sectionTones[i % sectionTones.length]);
+      card.uniforms.uTint.value.set(cardTints[i % cardTints.length]);
       card.uniforms.uTintB.value.set(sectionAccents[i % sectionAccents.length]);
-      card.uniforms.uGlow.value.set(sectionTones[i % sectionTones.length]).lerp(new THREE.Color('#bfe3ff'), 0.25);
+      card.uniforms.uGlow.value.set(cardTints[i % cardTints.length]).lerp(new THREE.Color('#bfe3ff'), 0.35);
       this.group.add(card.group);
       this.cards.push(card);
     }
     this.jump = true;
+    this.coralSpots = this.slots.flatMap((slot) => coralAround(slot));
     this.focusPoint = new THREE.Vector3(0, y0, radius);   // dónde enfoca la cámara
     this._p = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3();
     this._t = new THREE.Vector3(); this._n = new THREE.Vector3(); this._c = new THREE.Vector3();
@@ -101,8 +127,7 @@ export class CardRing {
     const s = this.store;
     this.shared.uTime.value = time;
     // La tarjeta activa queda algo girada y a un lado, con la columna asomando detrás.
-    // Vuelta al inicio (rewind): la hélice sigue girando mientras la cámara se aleja, y la última tarjeta se va de lado.
-    const targetRot = -(s.cardPos + 1.4 * s.rewind) * dTheta - yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
+    const targetRot = -s.cardPos * dTheta - yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
     this.ring.rotation.y = this.jump ? targetRot : THREE.MathUtils.damp(this.ring.rotation.y, targetRot, 6, dt);
     this.jump = false;
     this.ring.updateMatrixWorld(true);
@@ -113,12 +138,11 @@ export class CardRing {
       const slot = this.slots[i];
       slot.matrixWorld.decompose(this._p, this._q, this._s);
       const focus = 1 - THREE.MathUtils.clamp(Math.abs(s.cardPos - i), 0, 1);
-      // Las tarjetas no aparecen hasta que la cámara casi ha llegado a la primera, y solo se muestran
-      // la activa y sus vecinas inmediatas; el resto de la hélice queda oculto.
-      const arrive = smooth(s.browse, 0.6, 1);
+      // Las tarjetas están siempre en su sitio (la portada es una capa que las tapa).
+      // Solo se muestran la activa y sus vecinas inmediatas; el resto de la hélice queda oculto.
       const near = 1 - smooth(Math.abs(s.cardPos - i), 1.15, 1.9);
       // Opacas siempre que se ven: si fueran translúcidas, la escena nítida se colaría a través del vidrio.
-      let opacity = arrive * near;
+      let opacity = near;
       let scale = THREE.MathUtils.lerp(0.94, 1, focus);
       this._n.set(0, 0, 1).applyQuaternion(this._q);
 
@@ -147,8 +171,9 @@ export class CardRing {
       card.group.quaternion.copy(this._q);
       card.group.scale.setScalar(scale);
       this._n.set(0, 0, 1).applyQuaternion(this._q);
-      const facing = smooth(this._n.dot(this._c.copy(camera.position).sub(this._p).normalize()), 0.05, 0.4);
-      card.apply(focus, opacity, facing, pointer, dt, this.hovered === i, i === s.detailIndex ? d : 0);
+      const ndot = this._n.dot(this._c.copy(camera.position).sub(this._p).normalize());
+      const facing = smooth(ndot, 0.05, 0.4);
+      card.apply(focus, opacity, facing, pointer, dt, this.hovered === i, i === s.detailIndex ? d : 0, ndot);
     });
   }
 }

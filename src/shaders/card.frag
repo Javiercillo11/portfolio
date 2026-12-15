@@ -79,15 +79,18 @@ void main() {
   float inside = 1.0 - smoothstep(-aa, aa, d);
   if (inside < 0.01) discard;
 
-  float line = 1.0 - smoothstep(0.006, 0.006 + aa * 1.3, abs(d + 0.016));
-  float glow = exp(-abs(d + 0.016) * 16.0);
+  // Canto: un bisel fino, no un trazo. Solo se enciende donde le da la luz (arriba a la izquierda) y un poco en la esquina opuesta.
+  float line = 1.0 - smoothstep(0.0025, 0.0025 + aa * 1.2, abs(d + 0.01));
+  float glow = exp(-abs(d + 0.01) * 30.0);
+  float bevel = dot(normalize(p / uSize + 1e-4), normalize(vec2(-0.55, 0.83)));
+  float catchLight = pow(clamp(bevel * 0.5 + 0.5, 0.0, 1.0), 3.0) + 0.25 * pow(clamp(-bevel, 0.0, 1.0), 6.0);
   float fres = pow(max(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0), 2.0);
 
   // Las tarjetas no activas se rompen en bandas, como una señal con interferencias.
   float away = 1.0 - uFocus;
   vec2 q = p;
   float band = floor(vUv.y * 22.0);
-  q.x += (hash(vec2(band, floor(uTime * 9.0))) - 0.5) * 0.22 * away * step(0.72, hash(vec2(band * 1.7, floor(uTime * 5.0))));
+  q.x += (hash(vec2(band, floor(uTime * 9.0))) - 0.5) * 0.07 * away * step(0.93, hash(vec2(band * 1.7, floor(uTime * 3.0))));
 
   // Preview: flujo de color con el motivo de la sección encima.
   float t = uTime;
@@ -95,10 +98,10 @@ void main() {
   vec3 preview = mix(uTint, uTintB, smoothstep(0.3, 0.75, flow)) * (0.07 + 0.36 * flow * flow);
   float m = uHasCover > 0.5 ? 0.0 : motif(q, t);
   preview += mix(uTint, uTintB, 0.35) * m * (0.14 + 0.2 * uFocus);
-  // El lado del texto queda más oscuro para que se lea.
-  preview *= mix(0.3, 1.0, smoothstep(-0.55, 0.75, p.x - p.y * 0.25));
+  // Una banda más oscura detrás del título, centrado, para que se lea.
+  preview *= 1.0 - 0.55 * exp(-pow(p.y / (uSize.y * 0.2), 2.0));
   float grain = hash(vUv * uSize * 160.0 + fract(t) * 13.0);
-  preview *= 0.82 + 0.36 * grain;
+  preview *= 0.92 + 0.16 * grain;
 
   vec2 suv = gl_FragCoord.xy / uRes;
   // Placa de agua: ondas anchas que desplazan la imagen, rizado medio que la rompe en manchas
@@ -125,22 +128,24 @@ void main() {
 
   // Vidrio oscuro: lo de detrás se adivina con suavidad, teñido y muy atenuado, sin llegar a blanquear.
   // El tinte solo colorea a medias: si multiplicara del todo, una tarjeta cálida apagaría la columna azul.
-  vec3 glass = behind * 0.4 * caustic * mix(vec3(1.0), uTint * 1.4 + 0.25, 0.35);
-  glass += uTint * (0.014 + 0.03 * vUv.y);                 // velo de color, algo más denso arriba
-  glass += vec3(0.5, 0.65, 1.0) * fres * 0.05;             // reflejo rasante
+  // Vidrio de color: lo de detrás pasa filtrado por el tinte (se queda con su color) y muy atenuado.
+  vec3 glass = behind * 0.26 * caustic * mix(vec3(1.0), uTint * 1.9, 0.6);
+  glass += uTint * (0.02 + 0.055 * vUv.y * vUv.y);         // cuerpo del vidrio: más denso arriba, casi negro abajo
+  glass += mix(uTint, vec3(0.6, 0.75, 1.0), 0.4) * fres * 0.06;   // reflejo rasante
   // Al pasar el ratón la preview se aviva y aparece un punto de luz bajo el puntero.
-  vec3 fill = glass + preview * (0.05 + 0.38 * uFocus + 0.4 * uHover);
+  vec3 fill = glass + preview * (0.03 + 0.14 * uFocus + 0.3 * uHover);
   fill += uTint * exp(-dd * 3.5) * 0.14 * uHover;
-  fill *= 0.9 + 0.2 * grain;
+  fill *= 0.95 + 0.1 * grain;
 
   // Portada: la miniatura animada de la sección, vista a través del agua. En las tarjetas no activas
   // hereda la interferencia (bandas desplazadas y canales de color separados).
   if (uHasCover > 0.5) {
     vec2 cuv = q / uSize + 0.5 + bend * 0.45;
-    vec2 ca = vec2(0.002 + 0.008 * away, 0.0);
+    vec2 ca = vec2(0.001 + 0.003 * away, 0.0);
     vec3 cover = vec3(texture2D(uCover, cuv + ca).r, texture2D(uCover, cuv).g, texture2D(uCover, cuv - ca).b);
-    float side = mix(0.3, 1.0, smoothstep(-0.55, 0.75, p.x - p.y * 0.25));
-    float k = side * (1.0 - uDetail);
+    // Solo en la tarjeta centrada; ocupa toda la tarjeta, con una banda más oscura detrás del título.
+    float k = smoothstep(0.8, 1.0, uFocus) * (1.0 - uDetail);
+    k *= 1.0 - 0.5 * exp(-pow(p.y / (uSize.y * 0.18), 2.0));
     // Lo de detrás se apaga un poco bajo la portada para que el dibujo se lea.
     float lum = max(cover.r, max(cover.g, cover.b));
     fill *= 1.0 - 0.55 * smoothstep(0.02, 0.3, lum) * k * (0.4 + 0.6 * uFocus);
@@ -168,11 +173,8 @@ void main() {
 
   // Filo fino y claro en lugar de borde de neón; se aviva con el foco y el hover.
   float energy = 0.3 + 0.7 * uFocus + 0.8 * uHover;
-  vec3 rimCol = mix(uGlow, vec3(0.75, 0.86, 1.0), 0.55);
-  vec3 col = fill + rimCol * (line * (0.1 + 0.3 * energy) + glow * 0.035 * energy) * (1.0 - 0.8 * uDetail);
-  // Marca de esquina: pequeño trazo bajo la etiqueta.
-  float tick = step(abs(p.y - uSize.y * 0.5 + 0.34), 0.004) * step(abs(p.x + uSize.x * 0.5 - 0.3), 0.15);
-  col += rimCol * tick * (0.25 + 0.4 * energy) * (1.0 - uDetail);
+  vec3 rimCol = mix(uGlow, vec3(0.85, 0.92, 1.0), 0.45);
+  vec3 col = fill + rimCol * (line * (0.05 + 0.75 * catchLight) + glow * 0.05 * catchLight) * (0.4 + 0.6 * energy) * (1.0 - 0.8 * uDetail);
 
   // Dentro del detalle la escena se oscurece; la pantalla compensa para seguir legible.
   col *= 1.0 + 0.55 * uDetail;

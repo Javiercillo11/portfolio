@@ -4,8 +4,9 @@ import domeVert from '../shaders/dome.vert';
 import domeFrag from '../shaders/dome.frag';
 import starsVert from '../shaders/stars.vert';
 import starsFrag from '../shaders/stars.frag';
+import { codeGlyphs } from '../content/codeGlyphs.js';
 
-/* Cúpula casi negra con nebulosa tenue y un campo de estrellas escaso. */
+/* Cúpula casi negra con nebulosa tenue y un campo de estrellas escaso; un tercio son símbolos de código. */
 export class Background {
   constructor(store, quality) {
     this.store = store;
@@ -14,9 +15,9 @@ export class Background {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
       vertexShader: domeVert, fragmentShader: domeFrag, side: THREE.BackSide, depthWrite: false,
       uniforms: {
-        uVoid: { value: new THREE.Color(palette.void) },
-        uDeep: { value: new THREE.Color('#01051c') },
-        uNebula: { value: new THREE.Color(palette.nebula) },
+        uVoid: { value: new THREE.Color('#020304') },
+        uDeep: { value: new THREE.Color('#020a0c') },
+        uNebula: { value: new THREE.Color('#0a0614') },
         uColor: { value: 0.25 }, uTime: { value: 0 },
       },
     }));
@@ -40,7 +41,8 @@ export class Background {
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     this.uniforms = {
       uTime: { value: 0 }, uScale: { value: 1 }, uOn: { value: 0 },
-      uColor: { value: new THREE.Color('#7fa8ff') }, uCore: { value: new THREE.Color(palette.core) },
+      uColor: { value: new THREE.Color('#8fb3b8') }, uCore: { value: new THREE.Color('#e8f2f0') },
+      uGlyphs: { value: codeGlyphs() },
     };
     this.stars = new THREE.Points(geo, new THREE.ShaderMaterial({
       vertexShader: starsVert, fragmentShader: starsFrag, uniforms: this.uniforms,
@@ -56,7 +58,7 @@ export class Background {
     this.uniforms.uTime.value = this.store.reducedMotion ? 0 : time;
     this.uniforms.uOn.value = this.store.intro.stars;
     this.domeUniforms.uTime.value = this.uniforms.uTime.value;
-    // El hero se mantiene casi negro; al recorrer las tarjetas el fondo gana color.
-    this.domeUniforms.uColor.value = this.store.intro.stars * (0.22 + 0.6 * this.store.browse);
+    // Fondo de la escena de las tarjetas; la portada pinta el suyo, casi negro (world/Hero.js).
+    this.domeUniforms.uColor.value = this.store.intro.stars * 0.65;
   }
 }

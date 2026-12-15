@@ -95,6 +95,6 @@ export class Orbits {
     this.shared.uTime.value = this.time;
     this.shared.uDraw.value = s.intro.draw;
     const dim = 1 - 0.6 * s.detail;
-    for (const it of this.items) { it.lineU.uGain.value = 0.9 * dim; it.ptU.uGain.value = 1.5 * dim; }
+    for (const it of this.items) { it.lineU.uGain.value = 0.35 * dim; it.ptU.uGain.value = 0.7 * dim; }
   }
 }

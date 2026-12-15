@@ -55,17 +55,23 @@
 <div id="scroll-track" aria-hidden="true"></div>
 
 <div class="hud is-intro" id="hud">
-  <div class="hud-top">
-    <div class="hud-tools">
-      <button class="hud-btn" id="hud-fullscreen" type="button" aria-pressed="false" aria-label="Pantalla completa" data-i18n-attr="aria-label:hud.fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg></button>
-      <button class="hud-btn lang-btn" type="button" aria-label="Switch to English" data-i18n-attr="aria-label:tools.lang" lang="en"><span aria-hidden="true" data-i18n="tools.langShort">EN</span></button>
-    </div>
-  </div>
-
   <span id="hud-role" hidden data-i18n="hud.role">Software Developer</span>
-  <p class="hud-scroll" id="hud-scroll" aria-hidden="true"><span data-i18n="hud.scroll">Scroll para explorar</span><i></i></p>
 
-  <p class="hud-scroll hud-end" aria-hidden="true"><span data-i18n="hud.end">Scroll para volver al inicio</span><i></i></p>
+  <!-- Portada: el texto grande se pinta en WebGL (world/Hero.js) a partir de #hero-copy; aquí van solo los botones
+       y el aviso de scroll. Es una capa: con el scroll un corte inclinado la retira (Hud.js la recorta igual que el lienzo). -->
+  <div id="hero-copy" hidden>
+    <span data-k="name">Javier Sánchez</span>
+    <span data-k="tag" data-i18n="hero3d.tag">Crear. Explorar. Evolucionar.</span>
+  </div>
+  <div class="hud-hero" id="hud-hero">
+    <div class="hud-top">
+      <div class="hud-tools">
+        <button class="hud-btn hud-fs" id="hud-fullscreen" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg><span data-i18n="hud.fullscreen">Pantalla completa</span></button>
+        <button class="hud-btn lang-btn" type="button" aria-label="Switch to English" data-i18n-attr="aria-label:tools.lang" lang="en"><span aria-hidden="true" data-i18n="tools.langShort">EN</span></button>
+      </div>
+    </div>
+    <p class="hud-scroll" id="hud-scroll" aria-hidden="true"><span data-i18n="hud.scroll">Scroll para explorar</span><i></i></p>
+  </div>
   <span id="hud-open" hidden data-i18n="hud.open">Abrir</span>
   <nav class="hud-cards" id="hud-cards" aria-label="Secciones" data-i18n-attr="aria-label:hud.sections"></nav>
 
@@ -424,7 +430,7 @@
     <p class="credits" data-i18n="credits.model">Modelo 3D: «Spine (collection of thunthu)» de thunthu en Sketchfab, licencia Creative Commons Atribución. Modificado.</p></div>
 </footer>
 
-<div class="loader" id="loader" role="status"><span class="sr-only" data-i18n="hud.loading">Cargando</span><b id="loader-pct" aria-hidden="true">000</b></div>
+<div class="loader" id="loader" role="status"><span class="sr-only" data-i18n="hud.loading">Cargando</span><span class="loader-mid" aria-hidden="true"><span class="loader-bar"><i></i></span><b id="loader-pct">000</b></span></div>
 
 <script type="module" src="/src/main.js"></script>
 </body>

@@ -9,6 +9,10 @@ import sparkVert from '../shaders/spark.vert';
 import sparkFrag from '../shaders/spark.frag';
 
 const hdr = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
+function lookIsDark() {
+  const q = new URLSearchParams(location.search).get('columna');
+  return q ? q === 'oscura' : params.spineLook === 'dark';
+}
 
 /* El GLB llega cuantizado (meshopt): se pasa a float con la transformación del nodo aplicada
    y se calcula el centro de cada pieza para poder girarla sobre sí misma en el shader. */
@@ -74,6 +78,14 @@ export class Spine {
       uViolet: { value: hdr(palette.violet) },
       uCore: { value: hdr(palette.core) },
       uHeightScale: { value: params.spineHeight },
+      // Irisación del cristal: azul → turquesa → blanco azulado → violeta.
+      uFilm0: { value: new THREE.Color(0.02, 0.2, 1.0) }, uFilm1: { value: new THREE.Color(0.08, 0.8, 0.9) },
+      uFilm2: { value: new THREE.Color(0.78, 0.9, 1.0) }, uFilm3: { value: new THREE.Color(0.45, 0.22, 1.0) },
+      // Columna oscura con reflejos irisados (por defecto) o de cristal; ?columna=cristal|oscura la cambia.
+      uDark: { value: lookIsDark() ? 1 : 0 },
+      uPearl0: { value: hdr(params.spinePearl[0]) }, uPearl1: { value: hdr(params.spinePearl[1]) },
+      uPearl2: { value: hdr(params.spinePearl[2]) }, uPearl3: { value: hdr(params.spinePearl[3]) },
+      uEnv: { value: null }, uEnvOn: { value: 0 },
     };
 
     // Superficie holográfica (opaca: escribe profundidad y tapa lo que queda detrás).
@@ -134,13 +146,14 @@ export class Spine {
     u.uWave.value = THREE.MathUtils.damp(u.uWave.value, s.velocity, 5, dt);
     u.uSweep.value = s.sweep;
     u.uDim.value = 1 - 0.62 * s.detail;
-    // Portada: holograma con un toque irisado. De cerca: cristal oscuro iridiscente.
-    const crystal = 0.35 + 0.5 * s.browse;
+    const crystal = 0.85;
     u.uCrystal.value = crystal;
-    this.edgeUniforms.uOpacity.value = this.edgeOpacity * (1 - 0.75 * crystal);
-    this.sparkUniforms.uSize.value = this.sparkSize * (1 - 0.45 * crystal);
+    // La variante oscura no lleva contornos ni destellos: el color está solo en los reflejos.
+    const dark = u.uDark.value;
+    this.edgeUniforms.uOpacity.value = this.edgeOpacity * (1 - 0.75 * crystal) * (1 - dark);
+    this.sparkUniforms.uSize.value = this.sparkSize * (1 - 0.45 * crystal) * (1 - 0.9 * dark);
     if (!this.dragging) {
-      if (!s.reducedMotion) this.spinAngle += dt * params.spin * (1 - 0.7 * s.browse);
+      if (!s.reducedMotion) this.spinAngle += dt * params.spin * 0.3;
       this.spinAngle += this.dragVel * dt;
       this.dragVel = THREE.MathUtils.damp(this.dragVel, 0, 2.5, dt);
     }

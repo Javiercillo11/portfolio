@@ -91,7 +91,7 @@ export class CardLogo {
 
   update(dt, calm) {
     // Se ve lo mismo que el texto de la tarjeta (nada en el detalle ni de espaldas).
-    const alpha = this.card.label.fillOpacity;
+    const alpha = this.card.textAlpha;
     this.material.uniforms.uOpacity.value = alpha;
     this.group.visible = this.ready && alpha > 0.01 && this.card.group.visible;
     if (!this.group.visible) return;

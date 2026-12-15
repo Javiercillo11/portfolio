@@ -6,7 +6,6 @@ export const State = Object.freeze({
   OPENING: 'OPENING',
   DETAIL: 'DETAIL',
   CLOSING: 'CLOSING',
-  RETURN: 'RETURN',     // desde la última tarjeta, la vista se aleja y vuelve al inicio
 });
 
 export class Store {
@@ -14,7 +13,8 @@ export class Store {
     this.state = State.LOADING;
     this.progress = 0;       // scroll 0–1
     this.velocity = 0;       // velocidad de scroll normalizada y suavizada, −1…1
-    this.browse = 0;         // 0 en el hero, 1 al llegar a la primera tarjeta
+    this.browse = 0;         // 0 con la portada tapándolo todo, 1 con la escena destapada del todo
+    this.heroSide = 0;       // 0: la portada se retira hacia arriba (inicio) · 1: vuelve desde abajo (final del recorrido)
     this.cardPos = 0;        // posición continua en la hélice, 0…N−1
     this.active = 0;         // tarjeta más cercana
     this.detail = 0;         // 0 hélice, 1 detalle abierto (lo anima GSAP)
@@ -23,9 +23,9 @@ export class Store {
     this.detailCalm = false;    // la tarjeta-pantalla se atenúa: lleva partículas encima (Skills, Contacto)
     this.detailCenter = false;  // el detalle abierto deja la tarjeta grande y centrada (Sobre mí, Skills, Experiencia, Contacto)
     this.detailLift = 0;        // en pantallas estrechas, cuánto sube la tarjeta centrada (fracción de media altura)
-    this.rewind = 0;         // 0…1 vuelta al inicio desde la última tarjeta (tirón del scroll y luego GSAP)
     this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
-    this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0 };
+    // hud: aparece el nombre de la portada · sub: aparece el lema, algo después · focus: la portada pasa de desenfocada a nítida.
+    this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0, sub: 0, focus: 0 };
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.listeners = new Map();
   }

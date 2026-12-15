@@ -15,18 +15,34 @@ export const palette = {
 };
 
 /* Tono al que vira la escena en el detalle de cada sección (cLoak Studios: magenta → violeta de la C de su logo). */
-export const sectionTones = ['#1e5df6', '#12b8c4', '#7a3cff', '#e0892b', '#d400f0', '#c63fd6', '#2fd08a'];
+export const sectionTones = ['#3a78b0', '#2f9a86', '#c08a3e', '#7a5aa8', '#a04a86', '#2f7fa0', '#3a9a6a'];
+/* Color del vidrio de cada tarjeta: saturado y distinto en cada una (el detalle sigue usando sectionTones). */
+// Apagados, como vidrio ahumado: malva, verde petróleo, mostaza, lavanda, granate, azul acero y verde salvia.
+export const cardTints = ['#96647e', '#3f8588', '#a07c42', '#6c64a0', '#96505a', '#4a7aa4', '#4f8e72'];
 /* Segundo color de la preview animada de cada tarjeta. */
-export const sectionAccents = ['#7a3cff', '#1e5df6', '#e0458f', '#c63fd6', '#7c00c4', '#409efc', '#12b8c4'];
+export const sectionAccents = ['#5a4aa8', '#3a78b0', '#b0603a', '#4a6ab0', '#6a3aa0', '#4aa0a0', '#2f8a8a'];
 
 export const params = {
-  fov: 35,                 // portada: teleobjetivo, encuadre limpio
   browseFov: 54,           // tarjetas: gran angular y cámara muy cerca, para dar profundidad
   spineHeight: 10,
-  heroFill: 0.84,          // parte del alto de pantalla que ocupa la columna en el hero
-  takeoff: 0.12,           // tramo de scroll entre el hero y la primera tarjeta
-  helix: { dTheta: (Math.PI * 2) / 5, y0: 8.7, dY: -1.25, radius: 2.6, yaw: -0.12 },   // yaw < 0: la tarjeta activa queda algo a la derecha del centro   // la primera tarjeta arriba; se baja por la columna
+  // Columna: 'dark' (cuerpo oscuro con reflejos irisados) o 'crystal' (cristal azul, la anterior). ?columna=cristal|oscura la cambia.
+  spineLook: 'dark',
+  // Gama de los reflejos de la columna oscura: película de aceite (turquesa → lima → rosa → lila).
+  // Hielo, la anterior: ['#9fe3ff', '#e4eeff', '#b4acf2', '#7fa6dc'].
+  spinePearl: ['#38d6e8', '#5f8cff', '#ff5fae', '#a77cf5'],   // cian → azul → rosa → lila (antes con lima: '#4fd6c0', '#cfe86a', '#ff7ab8', '#9d7cf0')
+  spineScale: 1.6,         // zoom de la columna: se agranda y las tarjetas se reparten en la misma proporción
+  takeoff: 0.1,            // tramo de scroll en el que la portada se retira (al principio) y vuelve (al final)
+  // Tarjetas juntas y centradas en la columna (0…spineHeight): sobra columna por arriba y por abajo, nunca se le ve el principio ni el final.
+  // lead: el recorrido empieza «lead» tarjetas por encima de la primera: al retirarse la portada se ve la columna sola
+  // y la primera tarjeta llega después, con el scroll.
+  helix: { dTheta: (Math.PI * 2) / 5, y0: 5.93, dY: -0.45, radius: 2.6, yaw: -0.12, lead: 1.9 },   // yaw < 0: la tarjeta activa queda algo a la derecha del centro   // la primera tarjeta arriba; se baja por la columna
   card: { width: 2.4, height: 1.5 },
-  bloom: { intensity: 1.35, threshold: 0.16, smoothing: 0.3, radius: 0.78 },
+  bloom: { intensity: 0.75, threshold: 0.32, smoothing: 0.3, radius: 0.7 },
   spin: 0.05,              // giro de la columna en reposo, rad/s
+  // Portada: una capa que tapa la escena (columna y tarjetas ya están montadas debajo). Con el scroll se retira
+  // con un corte inclinado y rasgado que sube por la pantalla; al final del recorrido vuelve del mismo modo.
+  // tilt: inclinación del corte (fracción del alto entre el borde izquierdo y el derecho) · pad: margen fuera de pantalla
+  // drift: lo que se desplaza la escena de debajo mientras se destapa · rise: lo que sube el texto al irse (fracción del alto).
+  // glitch: cuánta interferencia lleva el filo del corte (0 = corte limpio, 1 = muy rasgado).
+  hero: { tilt: 0.15, pad: 0.07, drift: 0.55, rise: 0.3, glitch: 0 },
 };

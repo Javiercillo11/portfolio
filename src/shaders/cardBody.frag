@@ -15,6 +15,6 @@ void main() {
   float glint = pow(max(dot(R, normalize(vec3(0.35, 0.5, 0.8))), 0.0), 14.0)
               + pow(max(dot(R, normalize(vec3(-0.6, 0.2, 0.75))), 0.0), 22.0) * 0.7;
   vec3 col = uGlow * f * (0.2 + 0.4 * uFocus);
-  col += mix(uGlow, vec3(0.8, 0.9, 1.0), 0.6) * side * (0.06 + 0.3 * facing + 1.3 * glint);
+  col += mix(uGlow, vec3(0.8, 0.9, 1.0), 0.6) * side * (0.02 + 0.12 * facing + 1.3 * glint);
   gl_FragColor = vec4(col, uOpacity);
 }

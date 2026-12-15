@@ -9,7 +9,15 @@ import bodyFrag from '../shaders/cardBody.frag';
 const W = params.card.width;
 const H = params.card.height;
 const PAD = 0.16;
-const FLOAT = 0.07;   // separación entre el vidrio y el texto
+const FLOAT = 0.2;    // separación entre el vidrio y el título: flota por delante
+// Capas del título entre él y el vidrio: de frente casi se tapan (un fino desfase de color);
+// al girar la tarjeta se separan y el título se ve en láminas, como en un holograma.
+const LAYERS = [
+  { color: '#35e0ff', dz: 0.035, dx: -0.006, a: 0.55 },
+  { color: '#ff5fa8', dz: 0.07, dx: 0.006, a: 0.4 },
+  { color: '#9fb4ff', dz: 0.105, dx: -0.003, a: 0.28 },
+  { color: '#6fe0c0', dz: 0.14, dx: 0.003, a: 0.18 },
+];
 
 function makeText({ font, size, color, anchorX = 'left', anchorY = 'top', spacing = 0, maxWidth }) {
   const text = new Text();
@@ -34,6 +42,7 @@ export class Card {
     this.tilt = new THREE.Group();    // inclinación por hover
     this.group.add(this.tilt);
     this.hover = 0;
+    this.textAlpha = 0;
 
     this.uniforms = {
       uSize: { value: new THREE.Vector2(W, H) }, uRadius: { value: 0.13 },
@@ -57,42 +66,36 @@ export class Card {
     this.body.position.z = -0.075;
     this.body.renderOrder = 1;
 
-    this.label = makeText({ font: cardFonts.text, size: 0.062, color: palette.cyan400, spacing: 0.14 });
-    this.label.position.set(-W / 2 + PAD, H / 2 - PAD, 0.012);
-    this.title = makeText({ font: cardFonts.title, size: 0.22, color: '#c4d8ff', anchorY: 'bottom', spacing: 0.01 });
-    this.title.position.set(-W / 2 + PAD, -0.2, 0.012);
-    this.sub = makeText({ font: cardFonts.text, size: 0.054, color: '#8fb0e6', maxWidth: W - PAD * 2 });
-    this.sub.position.set(-W / 2 + PAD, -0.27, 0.012);
-    this.open = makeText({ font: cardFonts.text, size: 0.05, color: palette.core, anchorX: 'right', spacing: 0.12 });
-    this.open.position.set(W / 2 - PAD, H / 2 - PAD, 0.012);
-    // Copias del título en turquesa y violeta: en las tarjetas no activas se separan y tiemblan.
-    this.ghosts = ['#35e0ff', '#a05bff'].map((color) => {
-      const g = makeText({ font: cardFonts.title, size: 0.22, color, anchorY: 'bottom', spacing: 0.01 });
-      g.renderOrder = 2.5;
-      return g;
+    // Solo el título, centrado: la previsualización ocupa toda la tarjeta cuando está en el centro.
+    this.title = makeText({ font: cardFonts.title, size: 0.26, color: '#e4eefb', anchorX: 'center', anchorY: 'middle', spacing: 0.02, maxWidth: W - PAD * 2 });
+    this.title.textAlign = 'center';
+    this.title.lineHeight = 1.1;
+    this.title.position.set(0, 0, 0.012);
+    this.title.position.z = FLOAT;
+    this.layers = LAYERS.map((l) => {
+      const t = makeText({ font: cardFonts.title, size: 0.26, color: l.color, anchorX: 'center', anchorY: 'middle', spacing: 0.02, maxWidth: W - PAD * 2 });
+      t.textAlign = 'center';
+      t.lineHeight = 1.1;
+      t.position.set(l.dx, 0, FLOAT - l.dz);
+      t.renderOrder = 2.6;
+      t.material.blending = THREE.AdditiveBlending;
+      return t;
     });
-    this.texts = [this.label, this.title, this.sub, this.open, ...this.ghosts];
-    // El texto flota por delante del vidrio: al girar la tarjeta se nota el paralaje.
-    for (const t of this.texts) t.position.z = FLOAT;
-    this.glitch = 0;
-    this.glitchClock = 0;
+    this.texts = [this.title, ...this.layers];
 
     this.tilt.add(this.body, this.face, ...this.texts);
   }
 
-  setContent({ label, title, sub, open, keepCase, noTitle }) {
-    this.label.text = label;
+  setContent({ title, keepCase, noTitle }) {
     // Las marcas conservan su grafía (cLoak Studios); el resto de títulos va en mayúsculas.
     // Con logo en 3D (noTitle) la portada no lleva título.
     this.title.text = noTitle ? '' : keepCase ? title : title.toUpperCase();
-    for (const g of this.ghosts) g.text = this.title.text;
-    this.sub.text = sub;
-    this.open.text = `[ ${open.toUpperCase()} ]`;
+    for (const l of this.layers) l.text = this.title.text;
     return Promise.all(this.texts.map((t) => new Promise((done) => t.sync(done))));
   }
 
   /* focus: cercanía a la tarjeta activa · opacity: visibilidad · facing: 1 si mira a la cámara. */
-  apply(focus, opacity, facing, pointer, dt, hovered, detail) {
+  apply(focus, opacity, facing, pointer, dt, hovered, detail, ndot = 1) {
     this.hover = THREE.MathUtils.damp(this.hover, hovered ? 1 : 0, 8, dt);
     const u = this.uniforms;
     u.uFocus.value = focus;
@@ -104,24 +107,12 @@ export class Card {
     this.group.visible = opacity > 0.01;
 
     const textAlpha = opacity * facing * (1 - THREE.MathUtils.smoothstep(detail, 0.15, 0.5));
-    this.label.fillOpacity = textAlpha;
+    this.textAlpha = textAlpha;   // lo usa el logo 3D de cLoak Studios, que hace de título
     this.title.fillOpacity = textAlpha * (0.45 + 0.55 * focus);
-    this.sub.fillOpacity = textAlpha * THREE.MathUtils.smoothstep(focus, 0.3, 0.9);
-    this.open.fillOpacity = textAlpha * THREE.MathUtils.smoothstep(focus, 0.8, 1) * (0.55 + 0.45 * this.hover);
-    // Interferencia: fuerte lejos del foco, un chispazo breve al activarse.
-    this.glitchClock -= dt;
-    if (this.glitchClock <= 0) {
-      this.glitchClock = 0.05 + Math.random() * 0.07;
-      this.glitch = Math.random();
-    }
-    const away = 1 - THREE.MathUtils.smoothstep(focus, 0.55, 0.98);
-    const split = away * (0.02 + 0.07 * this.glitch);
-    this.ghosts.forEach((g, k) => {
-      const dir = k ? 1 : -1;
-      g.position.set(this.title.position.x + dir * split, this.title.position.y + dir * away * 0.012 * (this.glitch - 0.5), FLOAT - 0.004);
-      g.fillOpacity = textAlpha * away * 0.75;
-    });
-    this.title.position.x = -W / 2 + PAD + away * (this.glitch - 0.5) * 0.02;
+    // Las capas se ven más cuanto más de lado está la tarjeta (de frente apenas asoman; de espaldas, nada).
+    const side = 1 - THREE.MathUtils.smoothstep(ndot, 0.3, 0.9);
+    const layerAlpha = opacity * THREE.MathUtils.smoothstep(ndot, -0.02, 0.12) * (1 - THREE.MathUtils.smoothstep(detail, 0.15, 0.5));
+    this.layers.forEach((t, k) => { t.fillOpacity = layerAlpha * LAYERS[k].a * (0.04 + 0.55 * side); });
     for (const t of this.texts) t.visible = t.fillOpacity > 0.01;
 
     // La tarjeta se inclina hacia el ratón y avanza un poco.
