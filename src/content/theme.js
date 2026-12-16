@@ -35,14 +35,15 @@ export const params = {
   // Tarjetas juntas y centradas en la columna (0…spineHeight): sobra columna por arriba y por abajo, nunca se le ve el principio ni el final.
   // lead: el recorrido empieza «lead» tarjetas por encima de la primera: al retirarse la portada se ve la columna sola
   // y la primera tarjeta llega después, con el scroll.
-  helix: { dTheta: (Math.PI * 2) / 5, y0: 5.93, dY: -0.45, radius: 2.6, yaw: -0.12, lead: 1.9 },   // yaw < 0: la tarjeta activa queda algo a la derecha del centro   // la primera tarjeta arriba; se baja por la columna
+  helix: { dTheta: (Math.PI * 2) / 5, y0: 6.5, dY: -0.45, radius: 2.6, yaw: -0.12, lead: 1.9 },   // yaw < 0: la tarjeta activa queda algo a la derecha del centro   // la primera tarjeta arriba; se baja por la columna
   card: { width: 2.4, height: 1.5 },
   bloom: { intensity: 0.75, threshold: 0.32, smoothing: 0.3, radius: 0.7 },
   spin: 0.05,              // giro de la columna en reposo, rad/s
-  // Portada: una capa que tapa la escena (columna y tarjetas ya están montadas debajo). Con el scroll se retira
-  // con un corte inclinado y rasgado que sube por la pantalla; al final del recorrido vuelve del mismo modo.
-  // tilt: inclinación del corte (fracción del alto entre el borde izquierdo y el derecho) · pad: margen fuera de pantalla
-  // drift: lo que se desplaza la escena de debajo mientras se destapa · rise: lo que sube el texto al irse (fracción del alto).
-  // glitch: cuánta interferencia lleva el filo del corte (0 = corte limpio, 1 = muy rasgado).
-  hero: { tilt: 0.15, pad: 0.07, drift: 0.55, rise: 0.3, glitch: 0 },
+  // Portada: la superficie del agua, con la escena debajo (desenfocada y a media luz) y el texto flotando encima.
+  // Con el scroll la línea del agua sube por la pantalla (zambullida); al final del recorrido vuelve desde abajo.
+  // tilt: inclinación de la línea (fracción del alto entre el borde izquierdo y el derecho) · pad: margen fuera de pantalla
+  // drift: lo que se desplaza la escena de debajo mientras se destapa · rise: lo que sube el texto al irse (fracción del alto)
+  // dim: cuánta luz de la escena llega a través del agua (más bajo = el texto se lee mejor)
+  // peek: cuánto asoma la punta de la columna por abajo en la portada (unidades de escena); con el scroll sube entera.
+  hero: { tilt: 0.05, pad: 0.07, drift: 0.55, rise: 0.3, dim: 0.5, peek: 0.2 },
 };

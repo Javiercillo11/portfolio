@@ -106,74 +106,125 @@ class FogEffect extends Effect {
   }
 }
 
-/* Portada: una capa encima de la escena que se retira con un corte inclinado que sube por la pantalla.
-   No hay fundido: a un lado del corte está la portada y al otro la escena, que ya estaba ahí.
-   El corte no es una recta: es una línea quebrada, con tramos casi llanos y rampas entre ellos, que cambia
-   despacio, y su filo es granulado (como un borde arrancado), no nítido. Sin interferencias: las filas estiradas
-   solo aparecen si se sube uGlitch (0–1). */
+/* Portada: la superficie del agua vista desde arriba. Debajo está la escena de verdad (columna, racimos, estrellas),
+   desenfocada, oscurecida y refractada por el oleaje y por las ondas del ratón; encima flota el texto (world/Hero.js).
+   La luz entra desde arriba a la izquierda: rayos que bajan y cáusticas que se mueven despacio.
+   Con el scroll no hay corte: es una zambullida. La línea del agua sube por la pantalla; por debajo de ella la escena
+   se ve ya nítida, removida cerca de la línea, y por encima sigue la superficie.
+   uDark: velo negro de la entrada. */
 const wipeFrag = /* glsl */ `
 uniform sampler2D uHero, uRipple;
 uniform vec2 uRippleTexel;
-uniform float uEdge, uSide, uTilt, uPad, uGlitch, uBlur;
+uniform vec3 uFogA, uFogB;
+uniform float uEdge, uSide, uTilt, uPad, uBlur, uDark, uMotion;
 float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float wn(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(wh(vec2(i, 3.0)), wh(vec2(i + 1.0, 3.0)), f); }
+float vn(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// Oleaje de fondo: pendiente de una superficie hecha de cuatro trenes de ondas que se cruzan.
+vec2 swell(vec2 p, float t) {
+  vec2 g = vec2(0.8, 0.6) * cos(dot(p, vec2(0.8, 0.6)) * 6.0 + t * 0.9);
+  g += vec2(-0.5, 0.86) * cos(dot(p, vec2(-0.5, 0.86)) * 9.5 - t * 1.15) * 0.6;
+  g += vec2(0.2, -0.98) * cos(dot(p, vec2(0.2, -0.98)) * 15.0 + t * 1.6) * 0.35;
+  g += vec2(-0.9, -0.3) * cos(dot(p, vec2(-0.9, -0.3)) * 24.0 + t * 2.1) * 0.18;
+  return g;
+}
+// Cáusticas: la red de luz que el oleaje enfoca bajo la superficie.
+float caustics(vec2 p, float t) {
+  vec2 q = mod(p * 6.28318, 6.28318) - 250.0;
+  vec2 i = q;
+  float c = 1.0;
+  for (int n = 0; n < 4; n++) {
+    float tt = t * (1.0 - 3.5 / float(n + 1));
+    i = q + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2(q.x / (sin(i.x + tt) / 0.005), q.y / (cos(i.y + tt) / 0.005)));
+  }
+  c = 1.17 - pow(c / 4.0, 1.4);
+  return pow(abs(c), 8.0);
+}
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  float tick = floor(time * 8.0);
+  float asp = resolution.x / resolution.y;
+  float t = time * uMotion;
+  vec2 p = vec2(uv.x * asp, uv.y);
+  float dive = sin(uEdge * 3.14159);   // 0 en reposo, 1 a mitad de la zambullida
+  // Línea del agua: sube con el scroll, ondulada. d > 0: todavía sobre la superficie.
   float line = mix(-uTilt - uPad, 1.0 + uPad, uEdge) + uv.x * uTilt;
-  float row = floor(uv.y * resolution.y / 3.0);
-  // Perfil quebrado: escalones de dos tamaños (mesetas y rampas cortas entre ellas) que derivan muy despacio.
-  float xa = uv.x * 3.1 + 0.37 + time * 0.03, xb = uv.x * 7.3 + 4.1 - time * 0.045;
-  float stepsA = mix(wh(vec2(floor(xa), 7.0)), wh(vec2(floor(xa) + 1.0, 7.0)), smoothstep(0.62, 0.98, fract(xa)));
-  float stepsB = mix(wh(vec2(floor(xb), 9.0)), wh(vec2(floor(xb) + 1.0, 9.0)), smoothstep(0.7, 1.0, fract(xb)));
-  // Filo granulado: cada píxel entra un poco antes o después.
-  float grit = wh(floor(uv * resolution)) - 0.5;
-  float tear = (stepsA - 0.5) * 0.075 + (stepsB - 0.5) * 0.028 + grit * 0.007
-             + (wh(vec2(floor(uv.x * resolution.x / 30.0), tick)) - 0.5) * 0.01 * uGlitch;
-  // d > 0: portada. uSide 0: la portada queda por encima del corte; 1: por debajo (vuelve desde abajo).
-  float d = (uv.y - line - tear) * (1.0 - 2.0 * uSide);
-  float k = clamp(1.0 - d / (0.02 + 0.06 * uGlitch), 0.0, 1.0);
-  k *= k * uGlitch;
-  float r = wh(vec2(row, tick));
-  float r2 = wh(vec2(row * 1.7 + 5.0, tick));
-  // Filas que se estiran: la imagen se cuantiza en horizontal, cada vez más cerca del filo.
-  float cell = 1.0 + 50.0 * k * step(0.5, r) * r2;
-  vec2 huv = uv;
-  huv.x = (floor(uv.x * resolution.x / cell) + 0.5) * cell / resolution.x + (r - 0.5) * 0.02 * k;
-  // Agua: el ratón deja una estela de ondas (world/Hero.js); la portada se ve a través de ellas, desplazada
-  // por la pendiente de la superficie, con un brillo en las crestas que miran a la luz.
-  vec2 slope = vec2(
+  float wave = sin(uv.x * 7.0 + t * 1.3) * 0.012 + sin(uv.x * 17.0 - t * 2.1) * 0.006 + sin(uv.x * 41.0 + t * 3.3) * 0.0025;
+  float d = (uv.y - line - wave) * (1.0 - 2.0 * uSide);
+  vec2 rs = vec2(
     texture2D(uRipple, uv + vec2(uRippleTexel.x, 0.0)).r - texture2D(uRipple, uv - vec2(uRippleTexel.x, 0.0)).r,
     texture2D(uRipple, uv + vec2(0.0, uRippleTexel.y)).r - texture2D(uRipple, uv - vec2(0.0, uRippleTexel.y)).r);
-  huv += slope * 0.1;
-  vec3 hero = texture2D(uHero, huv).rgb;
-  // Entrada: la portada llega desenfocada y oscura, como vista bajo el agua, y se va aclarando (uBlur 1 → 0).
-  if (uBlur > 0.002) {
-    float asp = resolution.x / resolution.y;
-    for (int i = 0; i < 28; i++) {
-      // Cada píxel gira el patrón de muestras: el desenfoque sale liso en vez de punteado.
-      float a = float(i) * 2.39996 + wh(floor(uv * resolution)) * 6.2832;
-      float rr = sqrt((float(i) + 0.5) / 28.0) * 0.026 * uBlur;
-      hero += texture2D(uHero, huv + vec2(cos(a), sin(a) * asp) * rr).rgb;
-    }
-    hero *= (1.0 / 29.0) * (1.0 - 0.6 * uBlur);
+  vec2 sw = swell(p, t);
+  float px = wh(floor(uv * resolution));
+
+  // Bajo la superficie: la escena, desenfocada y desplazada por la pendiente del agua.
+  vec2 buv = uv + sw * (0.0035 + 0.006 * dive) + rs * 0.06;
+  float rad = 0.013 + 0.03 * uBlur;
+  vec3 under = vec3(0.0);
+  for (int i = 0; i < TAPS; i++) {
+    // Cada píxel gira el patrón de muestras: el desenfoque sale liso en vez de punteado.
+    float a = float(i) * 2.39996 + px * 6.2832;
+    float rr = sqrt((float(i) + 0.5) / float(TAPS)) * rad;
+    under += texture2D(inputBuffer, buv + vec2(cos(a), sin(a) * asp) * rr).rgb;
   }
-  float glint = dot(slope, vec2(-0.6, 0.8));
-  hero += vec3(0.14, 0.3, 0.42) * smoothstep(0.004, 0.2, glint) * 0.22;
-  hero *= 1.0 - 0.22 * smoothstep(0.004, 0.2, -glint);
-  // Filas que ya se han caído: dejan ver la escena a trozos.
-  // Solo cerca del filo y con interferencia activada (k > 0): si no, una fila con r2 = 0 se caería en toda la pantalla.
-  float gone = step(0.0001, k) * step(r2, k * 0.45) * step(0.5, wh(vec2(floor(uv.x * resolution.x / 46.0) + row, tick)));
-  float m = step(0.0, d) * (1.0 - gone);
-  outputColor = vec4(mix(inputColor.rgb, hero, m), inputColor.a);
+  under *= (1.0 / float(TAPS)) * uDim * vec3(0.8, 0.96, 1.0);
+  // El agua tiene color propio: verde azulado hacia la luz, morado en el fondo.
+  vec3 fogc = mix(uFogB, uFogA, smoothstep(0.15, 0.95, uv.y * 0.75 + (1.0 - uv.x) * 0.45));
+  under += fogc * (0.25 + 0.95 * pow(1.0 - uv.x * 0.8, 1.5)) * 0.55;
+
+  // Luz: entra por arriba a la izquierda. Rayos en abanico desde fuera de la pantalla y cáusticas por toda la superficie.
+  vec2 lo = vec2(0.08 * asp, 1.4);
+  vec2 ld = p - lo;
+  float ang = atan(ld.x, -ld.y);
+  float rays = vn(vec2(ang * 9.0 + t * 0.06, t * 0.04)) * (0.55 + 0.45 * vn(vec2(ang * 26.0 - t * 0.09, 7.0 + t * 0.03)));
+  rays = smoothstep(0.12, 0.8, rays) * exp(-length(ld) * 1.15) * 3.2;
+  float lit = exp(-length(ld) * 0.9) * 2.2;   // todo se apaga al alejarse de la luz
+  float ca = caustics(p * 1.25 + sw * 0.012, t * 0.32) * 0.65 + caustics(p * 2.3 - sw * 0.01 + 0.37, t * 0.41 + 4.0) * 0.35;
+  under += vec3(0.07, 0.3, 0.34) * rays * 0.12;
+  under += vec3(0.1, 0.36, 0.4) * ca * (0.05 + 0.17 * lit);
+  // Ondas del ratón: brillo en las crestas que miran a la luz y sombra en las que no.
+  float glint = dot(rs, vec2(-0.6, 0.8));
+  under += vec3(0.14, 0.3, 0.42) * smoothstep(0.004, 0.2, glint) * 0.26;
+  under *= 1.0 - 0.22 * smoothstep(0.004, 0.2, -glint);
+
+  // El texto flota en la superficie: se mece con el oleaje y las ondas lo deforman. Proyecta una sombra blanda en el agua.
+  // Flota: un vaivén lento que recorre la línea (cada letra sube y baja un poco a destiempo de la de al lado).
+  vec2 bob = vec2(sin(t * 0.47 + uv.x * 5.0) * 0.0016, sin(t * 0.62 + uv.x * 7.0) * 0.0045 + sin(t * 0.31 - uv.x * 2.6) * 0.003);
+  vec2 huv = uv + rs * 0.1 + sw * (0.0022 + 0.006 * dive) + bob;
+  vec4 hero = texture2D(uHero, huv);
+  // La luz que cruza el agua cruza también las letras: las cáusticas y los rayos las encienden y las apagan al pasar.
+  hero.rgb *= 0.8 + ca * (0.25 + 0.55 * lit) + rays * 0.3;
+  float shade = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.7854 + px * 6.2832;
+    shade += texture2D(uHero, huv + vec2(cos(a), sin(a) * asp) * 0.009 + vec2(0.004, -0.006)).a;
+  }
+  under *= 1.0 - 0.6 * shade * 0.125;
+  vec3 cover = under * (1.0 - hero.a) + hero.rgb;
+  cover *= 1.0 - uDark;
+
+  // Bajo la línea: la escena nítida, removida justo debajo de la superficie, con la luz que se cuela por ella.
+  float depth = max(-d, 0.0);
+  float churn = exp(-depth * 10.0);
+  vec3 scene = texture2D(inputBuffer, uv + (sw * 0.011 + vec2(0.0, 0.028 * (1.0 - 2.0 * uSide))) * churn).rgb;
+  scene += vec3(0.05, 0.2, 0.26) * churn * (0.35 + 0.5 * ca);
+  vec3 col = mix(scene, cover, smoothstep(-0.0015, 0.0015, d));
+  // Menisco: el filo brillante del agua.
+  col += vec3(0.3, 0.75, 0.9) * (exp(-abs(d) * 420.0) * 0.9 + exp(-abs(d) * 60.0) * 0.12);
+  outputColor = vec4(col, inputColor.a);
 }`;
 
 class WipeEffect extends Effect {
-  constructor() {
+  constructor(low) {
     super('WipeEffect', wipeFrag, {
       blendFunction: BlendFunction.SET,
+      attributes: EffectAttribute.CONVOLUTION,
+      defines: new Map([['TAPS', low ? '14' : '30'], ['uDim', params.hero.dim.toFixed(3)]]),
       uniforms: new Map([
         ['uHero', new THREE.Uniform(null)], ['uRipple', new THREE.Uniform(null)], ['uRippleTexel', new THREE.Uniform(new THREE.Vector2(1 / 256, 1 / 256))], ['uEdge', new THREE.Uniform(0)], ['uSide', new THREE.Uniform(0)],
-        ['uGlitch', new THREE.Uniform(params.hero.glitch)], ['uBlur', new THREE.Uniform(0)], ['uTilt', new THREE.Uniform(params.hero.tilt)], ['uPad', new THREE.Uniform(params.hero.pad)],
+        ['uFogA', new THREE.Uniform(null)], ['uFogB', new THREE.Uniform(null)],
+        ['uBlur', new THREE.Uniform(0)], ['uDark', new THREE.Uniform(0)], ['uMotion', new THREE.Uniform(1)], ['uTilt', new THREE.Uniform(params.hero.tilt)], ['uPad', new THREE.Uniform(params.hero.pad)],
       ]),
     });
   }
@@ -188,7 +239,7 @@ class GradeEffect extends Effect {
   }
 }
 
-/* Postproceso en HDR: profundidad de campo → bruma → bloom → capa de la portada → aberración por velocidad → viraje → viñeta → ACES. */
+/* Postproceso en HDR: profundidad de campo → bruma → bloom → superficie de la portada → aberración por velocidad → viraje → viñeta → ACES. */
 export class PostFX {
   constructor(renderer, scene, camera, store, quality, focusPoint) {
     this.store = store;
@@ -219,8 +270,10 @@ export class PostFX {
     this.water = new WaterEffect();
     this.composer.addPass(new EffectPass(camera, this.water, this.bloom));
 
-    // La portada entra después del bloom y la bruma (lleva la suya) y antes del viraje, que la trata igual que a la escena.
-    this.wipe = new WipeEffect();
+    // La portada entra después del bloom y la bruma y antes del viraje: es la propia escena vista a través del agua.
+    this.wipe = new WipeEffect(quality.low);
+    this.wipe.uniforms.get('uFogA').value = this.fog.uniforms.get('uFogA').value;
+    this.wipe.uniforms.get('uFogB').value = this.fog.uniforms.get('uFogB').value;
     this.wipePass = new EffectPass(camera, this.wipe);
     this.composer.addPass(this.wipePass);
 
@@ -253,13 +306,16 @@ export class PostFX {
     if (s.detailIndex >= 0) this.tint.set(sectionTones[s.detailIndex % sectionTones.length]);
     this.grade.uniforms.get('uMix').value = s.detail;
     this.grade.uniforms.get('uGrain').value = s.browse;
-    // Con la portada tapándolo todo no hace falta desenfocar lo de debajo.
+    // Bajo la portada la escena ya va desenfocada por el agua.
     if (this.dof) this.dofPass.enabled = s.browse > 0;
-    // Capa de la portada: el corte sube con el scroll; al final del recorrido vuelve desde abajo.
+    // Portada: la línea del agua sube con el scroll; al final del recorrido vuelve desde abajo.
     this.wipePass.enabled = s.browse < 1;
     this.wipe.uniforms.get('uEdge').value = s.heroSide ? 1 - s.browse : s.browse;
     this.wipe.uniforms.get('uSide').value = s.heroSide;
     this.wipe.uniforms.get('uBlur').value = 1 - s.intro.focus;
+    // Velo negro, solo en la entrada: el agua llega oscura y se aclara.
+    this.wipe.uniforms.get('uDark').value = (1 - s.intro.focus) * 0.9;
+    this.wipe.uniforms.get('uMotion').value = s.reducedMotion ? 0 : 1;
     this.composer.render(dt);
   }
 }

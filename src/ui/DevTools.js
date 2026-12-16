@@ -2,7 +2,7 @@
 import GUI from 'lil-gui';
 import Stats from 'stats.js';
 
-export function setupDevTools({ post, spine, orbits }) {
+export function setupDevTools({ post, spine }) {
   const stats = new Stats();
   document.body.append(stats.dom);
   (function loop() { stats.update(); requestAnimationFrame(loop); })();
@@ -23,8 +23,4 @@ export function setupDevTools({ post, spine, orbits }) {
   for (const [name, uni] of [['azul', u.uBlue], ['cian', u.uCyan], ['violeta', u.uViolet], ['núcleo blanco', u.uCore]]) {
     col.addColor({ c: `#${uni.value.getHexString()}` }, 'c').name(name).onChange((v) => uni.value.set(v));
   }
-
-  const orb = gui.addFolder('Órbitas');
-  const o = { linea: 0.9, puntos: 0.11 };
-  orb.add(o, 'puntos', 0, 0.4, 0.005).onChange((v) => orbits.items.forEach((it) => { it.ptU.uSize.value = v; }));
 }

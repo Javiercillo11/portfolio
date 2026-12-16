@@ -57,17 +57,20 @@
 <div class="hud is-intro" id="hud">
   <span id="hud-role" hidden data-i18n="hud.role">Software Developer</span>
 
-  <!-- Portada: el texto grande se pinta en WebGL (world/Hero.js) a partir de #hero-copy; aquí van solo los botones
-       y el aviso de scroll. Es una capa: con el scroll un corte inclinado la retira (Hud.js la recorta igual que el lienzo). -->
+  <!-- Portada: el texto se pinta en WebGL (world/Hero.js) a partir de #hero-copy; aquí van solo los botones (arriba, centrados,
+       solo icono) y el aviso de scroll. Con el scroll la línea del agua la retira (Hud.js la recorta igual que el lienzo). -->
   <div id="hero-copy" hidden>
     <span data-k="name">Javier Sánchez</span>
-    <span data-k="tag" data-i18n="hero3d.tag">Crear. Explorar. Evolucionar.</span>
+    <span data-k="lead" data-i18n="hero3d.lead">Desarrollo</span>
+    <span data-k="w1" data-i18n="hero3d.w1">aplicaciones web.</span>
+    <span data-k="w2" data-i18n="hero3d.w2">agentes de IA.</span>
+    <span data-k="w3" data-i18n="hero3d.w3">automatizaciones.</span>
   </div>
   <div class="hud-hero" id="hud-hero">
     <div class="hud-top">
       <div class="hud-tools">
-        <button class="hud-btn hud-fs" id="hud-fullscreen" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg><span data-i18n="hud.fullscreen">Pantalla completa</span></button>
-        <button class="hud-btn lang-btn" type="button" aria-label="Switch to English" data-i18n-attr="aria-label:tools.lang" lang="en"><span aria-hidden="true" data-i18n="tools.langShort">EN</span></button>
+        <button class="hud-btn hud-fs" id="hud-fullscreen" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg><span class="sr-only" data-i18n="hud.fullscreen">Pantalla completa</span></button>
+        <button class="hud-btn lang-btn" type="button" aria-label="Switch to English" data-i18n-attr="aria-label:tools.lang" lang="en"><canvas class="flag" aria-hidden="true"></canvas></button>
       </div>
     </div>
     <p class="hud-scroll" id="hud-scroll" aria-hidden="true"><span data-i18n="hud.scroll">Scroll para explorar</span><i></i></p>

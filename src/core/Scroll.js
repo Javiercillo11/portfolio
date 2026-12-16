@@ -93,7 +93,14 @@ export class Scroll {
       : MathUtils.clamp(p / T, 0, 1);
     // Empieza «lead» tarjetas antes de la primera (valores negativos): columna sola, sin tarjeta en el centro.
     const lead = params.helix.lead;
-    s.cardPos = MathUtils.clamp((p - T) / (1 - 2 * T), 0, 1) * (this.count - 1 + lead) - lead;
-    s.active = Math.max(Math.round(s.cardPos), 0);
+    const span = this.count - 1 + lead;
+    s.cardPos = MathUtils.clamp((p - T) / (1 - 2 * T), 0, 1) * span - lead;
+    // Pasada la última tarjeta (vuelve la portada) la hélice no se para: sigue girando hasta completar vueltas enteras
+    // desde el principio del recorrido. Así, al saltar al inicio, columna y racimos están girados exactamente igual.
+    const turn = (Math.PI * 2) / params.helix.dTheta;
+    let extra = (turn - (span % turn)) % turn;
+    if (extra < 1) extra += turn;
+    s.cardPos += MathUtils.clamp((p - (1 - T)) / (T * 0.985), 0, 1) * extra;
+    s.active = MathUtils.clamp(Math.round(s.cardPos), 0, this.count - 1);
   }
 }

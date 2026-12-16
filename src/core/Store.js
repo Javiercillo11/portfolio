@@ -24,7 +24,7 @@ export class Store {
     this.detailCenter = false;  // el detalle abierto deja la tarjeta grande y centrada (Sobre mí, Skills, Experiencia, Contacto)
     this.detailLift = 0;        // en pantallas estrechas, cuánto sube la tarjeta centrada (fracción de media altura)
     this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
-    // hud: aparece el nombre de la portada · sub: aparece el lema, algo después · focus: la portada pasa de desenfocada a nítida.
+    // hud: sube el nombre de la portada · sub: llega la frase de debajo, después · focus: la portada pasa de oscura y turbia a nítida.
     this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0, sub: 0, focus: 0 };
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.listeners = new Map();

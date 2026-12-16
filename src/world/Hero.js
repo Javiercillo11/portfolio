@@ -1,25 +1,14 @@
 import * as THREE from 'three';
 import { Text } from 'troika-three-text';
-import { cardFonts } from '../content/fonts.js';
+import { heroFonts } from '../content/fonts.js';
 import { params } from '../content/theme.js';
 
-/* Portada: una capa aparte (fondo de estrellas + texto) que se pinta en su propia textura.
-   El postproceso la superpone a la escena y la retira con un corte que sube por la pantalla (ver WipeEffect en PostFX):
-   no se funde, se quita, y debajo la columna y las tarjetas ya están en su sitio.
-   El texto es WebGL (troika) para que el corte lo rasgue igual que al fondo; sale de #hero-copy, ya traducido. */
+/* Portada: el texto que flota en la superficie del agua, pintado en su propia textura (con transparencia).
+   El postproceso (WipeEffect en PostFX) pone debajo la escena vista a través del agua y lo retira todo con la zambullida.
+   El texto es WebGL (troika) para que las ondas lo deformen igual que al agua; sale de #hero-copy, ya traducido. */
 const veilVert = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-// La misma bruma que el postproceso echa sobre el fondo lejano (FogEffect), para que la portada tenga su mismo ambiente.
-const veilFrag = /* glsl */ `
-uniform vec3 uFogA, uFogB;
-uniform float uMax;
-varying vec2 vUv;
-void main() {
-  vec3 fogc = mix(uFogB, uFogA, smoothstep(0.15, 0.95, vUv.y * 0.75 + (1.0 - vUv.x) * 0.45));
-  fogc *= 0.25 + 0.95 * pow(1.0 - vUv.x * 0.8, 1.5);
-  gl_FragColor = vec4(fogc, uMax);
-}`;
 
 /* Agua bajo el ratón: una superficie de ondas (ecuación de onda sobre una textura pequeña, r = altura, g = altura anterior).
    Al mover el ratón se hunde el agua a lo largo de su recorrido, como al pasar la mano: queda una estela
@@ -118,59 +107,69 @@ class Ripples {
   }
 }
 
-function makeText(font, hdr) {
+/* color: [r, g, b] · hdr: por encima de 1, porque la imagen es HDR y el tono final (ACES) lo deja limpio. */
+function makeText(font, color, hdr) {
   const t = new Text();
   t.font = font;
   t.anchorX = 'left';
-  t.anchorY = 'top';
+  t.anchorY = 'bottom-baseline';
+  t.lineHeight = 1.0;
+  t.whiteSpace = 'nowrap';
   t.material = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
-  // Por encima de 1: la imagen es HDR y el tono final (ACES) lo deja en blanco limpio.
-  t.material.color.setRGB(hdr * 0.96, hdr * 0.98, hdr);
+  t.material.color.setRGB(color[0] * hdr, color[1] * hdr, color[2] * hdr);
   t.renderOrder = 2;
   t.frustumCulled = false;
   return t;
 }
 
+const IVORY = [0.965, 0.953, 0.933];   // blanco roto
+const AMBER = [1.0, 0.7, 0.4];         // ámbar cálido, contra el agua fría (más saturado que en pantalla: el tono final lo aclara)
+const MIST = [0.843, 0.875, 0.941];
+const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+const easeOut = (x) => 1 - (1 - clamp01(x)) ** 4;
+const WORD_TIME = 3;   // segundos que dura cada palabra de la frase
+
+/* Texto de la portada, abajo a la izquierda: el nombre en blanco roto y el apellido en cursiva ámbar; debajo,
+   una frase cuya última palabra va cambiando. Cada pieza es un texto aparte porque cambia la fuente o el color. */
 export class Hero {
-  constructor(store, fog) {
+  constructor(store) {
     this.store = store;
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
     this.camera.position.z = 1;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
 
-    const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      vertexShader: veilVert, fragmentShader: veilFrag, transparent: true, depthTest: false, depthWrite: false,
-      uniforms: { uFogA: fog.get('uFogA'), uFogB: fog.get('uFogB'), uMax: fog.get('uMax') },
-    }));
-    veil.frustumCulled = false;
-    veil.renderOrder = 0;
-
-    // El nombre, grande, y el lema en una línea pequeña debajo y a la derecha.
     this.copy = new THREE.Group();
-    this.title = makeText(cardFonts.title, 1.7);
-    this.title.letterSpacing = 0.01;
-    this.tag = makeText(cardFonts.text, 1.25);
-    this.tag.letterSpacing = 0.1;
-    for (const t of [this.title, this.tag]) { t.lineHeight = 1.0; t.whiteSpace = 'nowrap'; }
-    this.texts = [this.title, this.tag];
+    this.first = makeText(heroFonts.regular, IVORY, 1.6);
+    this.last = makeText(heroFonts.italic, AMBER, 1.1);
+    this.lead = makeText(heroFonts.regular, MIST, 1.15);
+    this.word = makeText(heroFonts.italicLight, AMBER, 1.0);
+    this.first.letterSpacing = this.last.letterSpacing = -0.035;
+    this.texts = [this.first, this.last, this.lead, this.word];
     this.copy.add(...this.texts);
-    this.scene.add(veil, this.copy);
+    this.scene.add(this.copy);
     this.ripples = new Ripples();
     this.size = new THREE.Vector2(1, 1);
+    this.words = [];
+    this.wordIndex = -1;
+    this.metrics = { left: 0, name: 0, role: 0, size: 1, small: 1 };
     this.setContent();
   }
 
   /* Textos del documento (#hero-copy), ya en el idioma activo. */
   setContent() {
     const get = (k) => document.querySelector(`#hero-copy [data-k="${k}"]`)?.textContent.trim() ?? '';
-    this.title.text = get('name').toUpperCase();
-    this.tag.text = get('tag').toUpperCase();
+    const [first, ...rest] = get('name').split(' ');
+    this.first.text = first;
+    this.last.text = rest.join(' ');
+    this.lead.text = get('lead');
+    this.words = ['w1', 'w2', 'w3'].map(get).filter(Boolean);
+    this.wordIndex = -1;
+    this.word.text = this.words[0] ?? '';
     this.layout();
   }
 
-  /* Unidades = píxeles CSS, origen en el centro. El nombre a la izquierda, algo por encima del centro,
-     y el lema pequeño debajo, hacia la derecha (bajo el nombre, alineado con él, en pantallas estrechas). */
+  /* Unidades = píxeles CSS, origen en el centro. */
   resize(w, h, pixelRatio) {
     this.size.set(w, h);
     this.rt.setSize(Math.ceil(w * pixelRatio), Math.ceil(h * pixelRatio));
@@ -180,21 +179,22 @@ export class Hero {
     this.layout();
   }
 
+  /* Todo va por línea base: la de la frase a un 23 % del alto desde abajo y la del nombre encima.
+     En pantallas estrechas el nombre se ajusta al ancho. */
   layout() {
     const { x: w, y: h } = this.size;
     const wide = w > 860 && w > h;
-    const left = -w / 2 + (wide ? w * 0.098 : Math.max(20, w * 0.07));
-    const size = wide ? Math.min(h * 0.13, w * 0.07) : Math.min((w - (left + w / 2) * 2) / 8.6, h * 0.075);
-    const small = THREE.MathUtils.clamp(w * 0.0105, 10, 15);
-    const top = size / 2 + h * 0.055;
-    this.title.fontSize = size;
-    this.title.position.set(left, top, 0);
-    this.tag.fontSize = small;
-    this.tag.position.set(wide ? -w / 2 + w * 0.62 : left, top - size * (wide ? 1.45 : 1.5), 0);
+    const margin = wide ? w * 0.09 : Math.max(22, w * 0.07);
+    const size = wide ? Math.min(w * 0.1, h * 0.21) : Math.min((w - margin * 2) / 5.3, h * 0.11);
+    const small = Math.max(size * 0.21, 16);
+    const role = -h / 2 + h * 0.235;
+    this.metrics = { left: -w / 2 + margin, name: role + small * 2.1, role, size, small };
+    this.first.fontSize = this.last.fontSize = size;
+    this.lead.fontSize = this.word.fontSize = small;
     for (const t of this.texts) t.sync();
   }
 
-  /* Resuelve cuando los textos tienen ya su geometría (troika no avisa si no había nada pendiente). */
+  /* Resuelve cuando cada texto tiene su fuente cargada y su geometría hecha (troika no avisa si no había nada pendiente). */
   ready() {
     return Promise.all(this.texts.map((t) => new Promise((done) => {
       if (t.textRenderInfo) { done(); return; }
@@ -204,30 +204,65 @@ export class Hero {
     })));
   }
 
-  /* Pinta la capa: el fondo liso de la escena (sin estrellas, columna ni tarjetas), la bruma y el texto.
-     hidden: lo que no forma parte de la portada · pointer: ratón en NDC, para el agua. */
-  render(renderer, scene, camera, hidden, dome, pointer) {
+  /* Coloca las piezas (cada una empieza donde acaba la anterior) y anima la entrada y el cambio de palabra.
+     Las que suben lo hacen desde detrás de una máscara a la altura de su línea, como si salieran del agua. */
+  place(time) {
     const s = this.store;
+    const { left, name, role, size, small } = this.metrics;
+    const width = (t) => t.textRenderInfo?.blockBounds[2] ?? 0;
+    const rise = (t, x, base, fs, k) => {
+      const off = -(1 - k) * fs * 1.15;
+      t.position.set(x, base + off, 0);
+      t.clipRect = [-1e5, -fs * 0.3 - off, 1e5, fs * 1.4 - off];
+      t.fillOpacity = k > 0 ? 1 : 0;
+    };
+    // Entrada: sube el nombre, después el apellido; la frase llega al final.
+    rise(this.first, left, name, size, easeOut(s.intro.hud / 0.7));
+    rise(this.last, left + width(this.first) + size * 0.2, name, size, easeOut((s.intro.hud - 0.3) / 0.7));
+    this.lead.position.set(left, role, 0);
+    this.lead.fillOpacity = s.intro.sub;
+
+    // La última palabra cambia cada pocos segundos: la que hay se va por arriba y la siguiente sube desde abajo.
+    const n = this.words.length;
+    let k = s.intro.sub;
+    let offset = 0;
+    if (n > 1 && !s.reducedMotion && s.intro.sub >= 1) {
+      const t = time / WORD_TIME;
+      const index = Math.floor(t) % n;
+      if (index !== this.wordIndex) { this.wordIndex = index; this.word.text = this.words[index]; this.word.sync(); }
+      const phase = (t % 1) * WORD_TIME;
+      const out = easeOut((phase - (WORD_TIME - 0.45)) / 0.45);
+      k = easeOut(phase / 0.6) * (1 - out);
+      offset = out;
+    }
+    const x = left + width(this.lead) + small * 0.26;
+    if (offset > 0) {
+      const off = offset * small * 1.15;
+      this.word.position.set(x, role + off, 0);
+      this.word.clipRect = [-1e5, -small * 0.3 - off, 1e5, small * 1.05 - off];
+      this.word.fillOpacity = 1;
+    } else {
+      rise(this.word, x, role, small, k);
+    }
+  }
+
+  /* Pinta el texto en su textura, sobre transparente. */
+  render(renderer, time) {
+    const s = this.store;
+    this.place(time);
     // Al irse, el texto sube con el scroll; al volver (final del recorrido) entra desde abajo hasta su sitio.
     const away = s.browse * params.hero.rise * this.size.y;
     this.copy.position.y = s.heroSide ? -away : away;
-    // Entrada: primero el nombre y después el lema, poco a poco.
-    this.title.fillOpacity = s.intro.hud;
-    this.tag.fillOpacity = s.intro.sub;
 
-    const shown = hidden.map((o) => o.visible);
-    hidden.forEach((o) => { o.visible = false; });
-    const colour = dome.uColor.value;
-    dome.uColor.value = s.intro.stars * 0.2;   // la portada, casi negra; la escena de debajo tiene más color
+    const colour = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha();
     const auto = renderer.autoClear;
     renderer.setRenderTarget(this.rt);
+    renderer.setClearColor(0x000000, 0);
     renderer.autoClear = true;
-    renderer.render(scene, camera);
-    renderer.autoClear = false;
     renderer.render(this.scene, this.camera);
     renderer.autoClear = auto;
+    renderer.setClearColor(colour, alpha);
     renderer.setRenderTarget(null);
-    dome.uColor.value = colour;
-    hidden.forEach((o, i) => { o.visible = shown[i]; });
   }
 }

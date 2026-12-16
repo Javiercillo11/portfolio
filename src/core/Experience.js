@@ -6,7 +6,6 @@ import { Scroll } from './Scroll.js';
 import { Router } from './Router.js';
 import { loadSpine } from './Assets.js';
 import { Spine } from '../world/Spine.js';
-import { Orbits } from '../world/Orbits.js';
 import { Background } from '../world/Background.js';
 import { Particles } from '../world/Particles.js';
 import { Plankton } from '../world/Plankton.js';
@@ -17,12 +16,16 @@ import { PostFX } from '../post/PostFX.js';
 import { Hud } from '../ui/Hud.js';
 import { DetailPanel } from '../ui/DetailPanel.js';
 import { Hero } from '../world/Hero.js';
+import { initFlags } from '../ui/Flag.js';
 import { palette, params } from '../content/theme.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const tanBrowse = Math.tan(THREE.MathUtils.degToRad(params.browseFov / 2));
 // Columna que queda por encima del punto más alto del recorrido (por debajo de la última tarjeta queda al menos lo mismo).
 const SPINE_SPARE = (params.spineHeight - params.helix.y0 + params.helix.lead * params.helix.dY) * params.spineScale;
+
+// Altura de la punta de la columna, en las mismas unidades que la altura de la cámara.
+const SPINE_TOP = params.spineHeight * params.spineScale;
 
 export async function start() {
   const canvas = document.getElementById('scene');
@@ -61,10 +64,9 @@ export async function start() {
 
   const gltf = await loadSpine(() => {});
 
-  /* Mundo: el escenario (columna, órbitas, polvo) retrocede en el detalle; las tarjetas no. */
+  /* Mundo: el escenario (columna, racimos, polvo) retrocede en el detalle; las tarjetas no. */
   const stage = new THREE.Group();
   const spine = new Spine(gltf, store, quality);
-  const orbits = new Orbits(store, quality);
   const particles = new Particles(store, quality);
   const plankton = new Plankton(store, quality);
   const background = new Background(store, quality);
@@ -75,19 +77,18 @@ export async function start() {
   const contactIndex = ids.indexOf('contacto');
   const icons = contactIndex >= 0 ? new ParticleIcons(ring.cards[contactIndex], quality, contactIcons) : null;
   const covers = new CardCovers(sections, ring.cards, { reducedMotion: store.reducedMotion, low: quality.low });
-  // Columna de cerca: se agranda; las órbitas y el polvo se estiran en vertical para acompañarla.
+  // Columna de cerca: se agranda; los racimos y el polvo se estiran en vertical para acompañarla.
   const S = params.spineScale;
   spine.group.scale.setScalar(S);
-  for (const m of [orbits, particles, plankton]) m.group.scale.y = S;
-  stage.add(spine.group, orbits.group, particles.group, plankton.group);
+  for (const m of [particles, plankton]) m.group.scale.y = S;
+  stage.add(spine.group, particles.group, plankton.group);
   scene.add(background.group, stage, ring.ring, ring.group);
   const post = new PostFX(renderer, scene, camera, store, quality, ring.focusPoint);
-  // Portada: capa aparte que el postproceso superpone y retira con el scroll.
-  const hero = new Hero(store, post.fog.uniforms);
+  // Portada: el texto, en una capa aparte; el postproceso lo pone sobre la escena vista a través del agua.
+  const hero = new Hero(store);
   post.wipe.uniforms.get('uHero').value = hero.rt.texture;
   post.wipe.uniforms.get('uRippleTexel').value = hero.ripples.uniforms.uTexel.value;
   post.water.uniforms.get('uRippleTexel').value = hero.ripples.uniforms.uTexel.value;
-  const underHero = [stage, ring.ring, ring.group, background.stars];
 
   /* Reflejos de la columna oscura: una cámara de 360° en el eje de la columna, a la altura de la vista,
      fotografía lo que la rodea (racimos, tarjetas, fondo) unas cuantas veces por segundo. */
@@ -143,6 +144,7 @@ export async function start() {
     onOpen: (i) => { if (store.state === State.BROWSE) { goTo(i); openDetail(i); } },
     onClose: () => closeDetail(),
   });
+  initFlags();
   /* Pantalla completa */
   const fsBtn = document.getElementById('hud-fullscreen');
   if (document.fullscreenEnabled) {
@@ -230,8 +232,9 @@ export async function start() {
     gsap.fromTo(store, { sweep: -0.15 }, { sweep: 1.25, duration: 1.1, delay: 0.3, ease: 'power2.out' });
   }
 
-  /* Fin del recorrido: la portada vuelve a taparlo todo y el scroll salta al principio (Scroll.update).
-     Debajo, sin que se vea, la hélice y la cámara se recolocan de golpe en la primera tarjeta. */
+  /* Fin del recorrido: vuelve la portada y el scroll salta al principio (Scroll.update). No hay fundido que lo tape:
+     al cerrarse, columna y tarjetas se hunden hasta quedar como al empezar (solo la punta de la columna, girada igual),
+     así que el último fotograma y el primero son el mismo. La hélice y la cámara se recolocan de golpe. */
   scroll.onLoop = () => { ring.jump = true; camJump = true; };
 
   /* Puntero: parallax, hover y clic sobre las tarjetas */
@@ -260,7 +263,7 @@ export async function start() {
   function rescalePoints() {
     const pr = renderer.getPixelRatio();
     const pointScale = (innerHeight * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    for (const m of [spine, orbits, particles, plankton, coral]) m.resize(pointScale, pr);
+    for (const m of [spine, particles, plankton, coral]) m.resize(pointScale, pr);
     icons?.resize(pointScale);
     background.resize(pointScale, pr);
   }
@@ -336,6 +339,13 @@ export async function start() {
     scroll.update(time, dt);
     updateCamera(dt);
     stage.position.z = -3 * store.detail;
+    // Portada: la columna espera hundida, con solo la punta asomando por abajo; con el scroll sube hasta llenar la pantalla.
+    // Al final del recorrido vuelve a hundirse, y las tarjetas con ella. La punta se coloca respecto a la cámara
+    // (borde inferior de la vista + peek), no al mundo: queda en el mismo sitio de la pantalla al principio y al final.
+    const sunk = (1 - store.browse) ** 2;
+    const sink = (look.y - tanBrowse * browseDistance() + params.hero.peek - SPINE_TOP) * sunk;
+    stage.position.y = sink;
+    ring.ring.position.y = store.heroSide ? sink : 0;   // las tarjetas toman su sitio del anillo
 
     const browsing = store.state === State.BROWSE && store.browse > 0.9;
     if (pointerMoved && (browsing || store.state === State.DETAIL) && frames % 3 === 0) {
@@ -352,22 +362,21 @@ export async function start() {
     spine.update(time, dt, ring.ring.rotation.y);
     // Los racimos y el polvo están anclados a la columna: giran con ella.
     particles.group.rotation.y = plankton.group.rotation.y = spine.group.rotation.y;
-    orbits.update(time, dt);
     particles.update(time);
     plankton.update(time);
     coral.update(time);
     background.update(time);
     hud.update();
-    // Con la portada tapándolo todo no hace falta nada de esto.
-    if (store.browse > 0) renderBehindGlass();
-    // Solo con la columna oscura y a la vista (fuera de la portada y sin un detalle abierto).
-    if (spine.uniforms.uDark.value > 0 && (store.browse > 0 || !spine.uniforms.uEnvOn.value) && store.detail < 0.9 && frames % envEvery === 0) updateEnv();
+    // La escena se ve también bajo la portada, a través del agua.
+    renderBehindGlass();
+    // Solo con la columna oscura y sin un detalle abierto.
+    if (spine.uniforms.uDark.value > 0 && store.detail < 0.9 && frames % envEvery === 0) updateEnv();
     // Agua bajo el ratón: en la portada siempre; en la escena, mientras el ratón está sobre una tarjeta.
     // Las ondas ya levantadas siguen su curso aunque el ratón salga.
     const stirring = !store.reducedMotion && store.state === State.BROWSE && (store.browse < 1 || ring.hovered >= 0);
     hero.ripples.step(renderer, pointer, stirring);
     post.wipe.uniforms.get('uRipple').value = post.water.uniforms.get('uRipple').value = hero.ripples.texture;
-    if (store.browse < 1) hero.render(renderer, scene, camera, underHero, background.domeUniforms, pointer);
+    if (store.browse < 1) hero.render(renderer, time);
     // Velocidad del ratón suavizada: alimenta la estela de ondas dentro del detalle.
     const moved = Math.hypot(pointer.x - lastPointer.x, pointer.y - lastPointer.y) / Math.max(dt, 0.008);
     lastPointer.copy(pointer);
@@ -403,31 +412,32 @@ export async function start() {
     hud.ready();
     finish();
   } else {
-    /* Entrada: la portada llega desenfocada y oscura y se enfoca poco a poco (primero el nombre, luego el lema).
-       Cuando queda nítida cae una gota en el centro: la onda se abre hacia fuera y mece las letras.
+    /* Entrada: el agua llega oscura y turbia y se va aclarando. Mientras, el nombre sube desde su línea (primero
+       el nombre, luego el apellido) y después llega la frase.
+       Cuando el nombre está entero cae una gota en el centro: la onda se abre hacia fuera y mece las letras.
        Al final entran los botones y el aviso de scroll. */
     i.stars = 1;
     const splash = { n: 0 };
     gsap.timeline({ delay: 0.3 })
-      .to(i, { focus: 1, duration: 1.9, ease: 'power2.inOut' }, 0)
-      .to(i, { hud: 1, duration: 1.2, ease: 'power1.inOut' }, 0)
-      .to(i, { sub: 1, duration: 1.2, ease: 'power1.inOut' }, 0.7)
+      .to(i, { focus: 1, duration: 2.2, ease: 'power2.out' }, 0)
+      .to(i, { hud: 1, duration: 1.5, ease: 'none' }, 0.35)
+      .to(i, { sub: 1, duration: 0.8, ease: 'none' }, 1.6)
       .add(finish, 1.2)
       // La gota: unos fotogramas hundiendo el agua en el centro; la onda sale sola en anillo.
       .to(splash, {
         n: 1, duration: 0.14, ease: 'none',
         onUpdate: () => { hero.ripples.stir = { ax: 0.5, ay: 0.5, bx: 0.5, by: 0.5, force: 0.3, radius: 0.09 }; },
       }, 1.95)
-      .add(() => hud.ready(), 2.5);
+      .add(() => hud.ready(), 2.7);
   }
 
   if (import.meta.env.DEV) {
     // advance(n): n fotogramas a 60 fps, para pruebas en ventanas donde el navegador limita rAF.
     const advance = (n = 60) => { for (let k = 0; k < n; k++) frame(1 / 60); };
-    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, orbits, ring, background, particles, plankton, gsap, advance };
+    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, ring, background, particles, plankton, gsap, advance };
     if (new URLSearchParams(location.search).has('gui')) {
       const { setupDevTools } = await import('../ui/DevTools.js');
-      setupDevTools({ post, spine, orbits });
+      setupDevTools({ post, spine });
     }
   }
 }
