@@ -72,7 +72,7 @@ export async function start() {
   const background = new Background(store, quality);
   const ring = new CardRing(store, sections.length);
   // Coral de las tarjetas: racimos agarrados a sus bordes, dentro del anillo para girar con ellas.
-  const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 40 : 70 });
+  const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 50 : 100 });
   ring.ring.add(coral.group);
   const contactIndex = ids.indexOf('contacto');
   const icons = contactIndex >= 0 ? new ParticleIcons(ring.cards[contactIndex], quality, contactIcons) : null;
@@ -321,6 +321,30 @@ export async function start() {
     camera.updateMatrixWorld();
   }
 
+  /* Calentamiento, tras la pantalla de carga: se pinta un fotograma con todo a la vista y todos los pasos de postproceso
+     encendidos. Sin esto, lo que la portada no enseña (tarjetas, logo, iconos, profundidad de campo) compilaría sus
+     shaders y subiría sus texturas en el primer scroll, y ese fotograma daría un tirón. */
+  async function warmUp() {
+    const forced = [];
+    scene.traverse((o) => {
+      forced.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    covers.update(0, 1);   // dibuja las portadas: sus texturas se suben con el fotograma de abajo
+    // La escena se pinta siempre en texturas lineales: se compila para ese destino, no para la pantalla.
+    renderer.setRenderTarget(glassRT);
+    await renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    const passes = post.composer.passes.map((pass) => [pass, pass.enabled]);
+    for (const [pass] of passes) pass.enabled = true;
+    renderBehindGlass();
+    if (spine.uniforms.uDark.value > 0) updateEnv();
+    post.composer.render(0);
+    for (const [pass, enabled] of passes) pass.enabled = enabled;
+    for (const [o, visible, culled] of forced) { o.visible = visible; o.frustumCulled = culled; }
+  }
+
   /* Bucle */
   const clock = { last: performance.now(), elapsed: 0 };
   let frames = 0;
@@ -386,9 +410,9 @@ export async function start() {
   }
 
   resize();
-  await Promise.all([ring.setContent(cardItems()), hero.ready()]);
+  await Promise.all([ring.setContent(cardItems()), hero.ready(), covers.logo?.loaded]);
   updateCamera(0);
-  await renderer.compileAsync(scene, camera);
+  await warmUp();
   loaded = true;
   await counted;
 

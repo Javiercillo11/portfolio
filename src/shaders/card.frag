@@ -129,13 +129,22 @@ void main() {
   // Vidrio oscuro: lo de detrás se adivina con suavidad, teñido y muy atenuado, sin llegar a blanquear.
   // El tinte solo colorea a medias: si multiplicara del todo, una tarjeta cálida apagaría la columna azul.
   // Vidrio de color: lo de detrás pasa filtrado por el tinte (se queda con su color) y muy atenuado.
-  vec3 glass = behind * 0.26 * caustic * mix(vec3(1.0), uTint * 1.9, 0.6);
+  vec3 glass = behind * 0.2 * caustic * mix(vec3(1.0), uTint * 1.9, 0.6);
   glass += uTint * (0.02 + 0.055 * vUv.y * vUv.y);         // cuerpo del vidrio: más denso arriba, casi negro abajo
   glass += mix(uTint, vec3(0.6, 0.75, 1.0), 0.4) * fres * 0.06;   // reflejo rasante
   // Al pasar el ratón la preview se aviva y aparece un punto de luz bajo el puntero.
   vec3 fill = glass + preview * (0.03 + 0.14 * uFocus + 0.3 * uHover);
   fill += uTint * exp(-dd * 3.5) * 0.14 * uHover;
   fill *= 0.95 + 0.1 * grain;
+
+  // Las tarjetas que no están en el centro no son lisas: su cara es agua que se mueve. Refleja lo que tiene delante
+  // (la escena, vista en espejo y rota por el rizado) y la luz resbala por las crestas.
+  float side = (1.0 - smoothstep(0.55, 1.0, uFocus)) * (1.0 - uDetail);
+  vec3 wn = normalize(vec3(-(warp * 1.6 + ripple) * 2.4, 1.0));   // normal de la superficie rizada, en el plano de la tarjeta
+  vec3 mirror = min(texture2D(uScene, vec2(1.0 - suv.x, suv.y) + wn.xy * 0.09).rgb, vec3(0.6));
+  fill += mirror * mix(vec3(1.0), uTint * 1.9, 0.35) * (0.22 + 0.5 * fres) * side;
+  float crest = pow(max(dot(wn, normalize(vec3(-0.3, 0.42, 0.86))), 0.0), 26.0);
+  fill += mix(uTint, vec3(0.75, 0.9, 1.0), 0.55) * crest * 0.16 * side;
 
   // Portada: la miniatura animada de la sección, vista a través del agua. En las tarjetas no activas
   // hereda la interferencia (bandas desplazadas y canales de color separados).
@@ -150,6 +159,10 @@ void main() {
     float lum = max(cover.r, max(cover.g, cover.b));
     fill *= 1.0 - 0.55 * smoothstep(0.02, 0.3, lum) * k * (0.4 + 0.6 * uFocus);
     fill += cover * k * caustic * (0.1 + 0.8 * uFocus + 0.3 * uHover) * (0.85 + 0.3 * grain);
+    // En las vecinas la portada también está, pero hundida: muy removida por el agua, apagada y teñida por el vidrio.
+    vec2 duv = q / uSize + 0.5 + bend * 2.4 + wn.xy * 0.035;
+    vec3 deep = vec3(texture2D(uCover, duv + ca * 2.0).r, texture2D(uCover, duv).g, texture2D(uCover, duv - ca * 2.0).b);
+    fill += deep * mix(vec3(1.0), uTint * 1.9, 0.5) * caustic * 0.5 * side * (0.85 + 0.3 * grain);
   }
 
   // Pantalla del detalle: la foto (o la preview a plena fuerza), movida por el agua.

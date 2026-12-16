@@ -2,7 +2,7 @@
 attribute vec3 aCenter;
 attribute vec3 aColor;
 attribute float aSeed;
-uniform float uTime, uSize, uScale, uOn;
+uniform float uTime, uSize, uScale, uOn, uNear;
 varying vec3 vColor;
 varying float vA;
 varying float vGlyph;   // celda del atlas de código, o −1 si es una mota
@@ -25,13 +25,13 @@ void main() {
   // Lo lejano se apaga, como visto a través de agua turbia.
   float depth = smoothstep(26.0, 5.0, -mv.z);
   vColor = aColor * (0.35 + 0.65 * depth);
-  vA = uOn * (0.45 + 0.55 * depth) * smoothstep(1.2, 3.0, -mv.z);
+  vA = uOn * (0.45 + 0.55 * depth) * smoothstep(uNear, uNear + 1.8, -mv.z);
   // Casi la mitad de las motas son símbolos de código, que cambian de vez en cuando.
   float code = step(fract(aSeed * 41.7), 0.1);
   float slot = floor(t * (0.05 + fract(aSeed * 13.1) * 0.12) + aSeed * 30.0);
   vGlyph = code > 0.5 ? floor(fract(sin(slot * 12.9898 + aSeed * 78.233) * 43758.5453) * 64.0) : -1.0;
   // Motas pequeñas: nunca más de unos pocos píxeles, aunque pasen cerca de la cámara. Los símbolos, algo mayores para leerse.
   float px = uSize * (0.45 + 1.1 * aSeed * aSeed) * uScale / -mv.z;
-  gl_PointSize = code > 0.5 ? clamp(px * 5.0, 4.0, 0.02 * uScale) : clamp(px, 1.5, 0.007 * uScale);
+  gl_PointSize = code > 0.5 ? clamp(px * 5.0, 4.0, 0.02 * uScale) : clamp(px, 1.5, 0.009 * uScale);
   gl_Position = projectionMatrix * mv;
 }

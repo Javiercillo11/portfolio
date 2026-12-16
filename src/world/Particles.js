@@ -3,11 +3,11 @@ import { palette } from '../content/theme.js';
 import dustVert from '../shaders/dust.vert';
 import dustFrag from '../shaders/dust.frag';
 
-/* Polvo azul en varios planos de profundidad; el eje de la columna queda despejado. */
+/* Sedimento en suspensión en varios planos de profundidad; el eje de la columna queda despejado. */
 export class Particles {
   constructor(store, quality) {
     this.store = store;
-    const N = quality.low ? 1000 : 2800;
+    const N = quality.low ? 1600 : 5200;
     const TOP = 11.5;
     const pos = new Float32Array(N * 3);
     const seed = new Float32Array(N);
@@ -24,7 +24,7 @@ export class Particles {
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     this.uniforms = {
       uTime: { value: 0 }, uSize: { value: 0.05 }, uScale: { value: 1 }, uOn: { value: 0 }, uTop: { value: TOP }, uColorful: { value: 0 },
-      uColor: { value: new THREE.Color('#5a7f86') }, uColorB: { value: new THREE.Color('#9a86c8') },
+      uColor: { value: new THREE.Color('#6f8f7a') }, uColorB: { value: new THREE.Color('#9a86c8') },
     };
     this.points = new THREE.Points(geo, new THREE.ShaderMaterial({
       vertexShader: dustVert, fragmentShader: dustFrag, uniforms: this.uniforms,
@@ -39,7 +39,7 @@ export class Particles {
   update(time) {
     const s = this.store;
     this.uniforms.uTime.value = s.reducedMotion ? 0 : time;
-    this.uniforms.uOn.value = s.intro.stars * 0.6 * (1 - 0.5 * s.detail);
+    this.uniforms.uOn.value = s.intro.stars * 0.75 * (1 - 0.5 * s.detail);
     this.uniforms.uColorful.value = 1;
   }
 }

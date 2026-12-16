@@ -21,7 +21,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   c = mix(c, g, uMix) * scan;
   float n = fract(sin(dot(uv * resolution + fract(time) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
   // Con uGrain a 0 (portada) queda solo un tramado mínimo, para que el degradado oscuro no haga bandas.
-  c += (n - 0.5) * (0.004 + 0.022 * uGrain) * (0.5 + l);
+  c += (n - 0.5) * (0.004 + 0.034 * uGrain) * (0.5 + l);
   // Luz de color en las esquinas, como en un acuario: violeta abajo a la izquierda, azul verdoso abajo
   // a la derecha y un velo petróleo arriba a la izquierda.
   vec2 a = vec2(resolution.x / resolution.y, 1.0);
@@ -79,18 +79,41 @@ class WaterEffect extends Effect {
   }
 }
 
-/* Bruma submarina: cuanto más lejos, más se funde lo de detrás en un agua verde azulada y morada.
-   El fondo (profundidad máxima) queda casi del todo cubierto: es el «agua» que llena la escena. */
+/* Agua turbia de río: cuanto más lejos, más se funde lo de detrás en un agua verde azulada y morada, cargada de sedimento.
+   El fondo (profundidad máxima) queda cubierto por ella: es el «agua» que llena la escena. La turbidez no es uniforme:
+   bancos de sedimento anchos derivan despacio y la espesan o la aclaran por zonas.
+   Rayos de luz: haces anchos y suaves que bajan en abanico desde la superficie (arriba a la izquierda, como en la portada)
+   y se apagan antes de llegar abajo. Son luz en el agua, así que lo que queda cerca los tapa: se ven detrás de la columna
+   y de las tarjetas. uRays los gradúa: muchos al empezar y casi ninguno al final, porque el recorrido baja. */
 const fogFrag = /* glsl */ `
 uniform vec3 uFogA, uFogB;
-uniform float uDensity, uMax;
+uniform float uDensity, uMax, uRays, uMotion;
+float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float fn(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   float z = -getViewZ(depth);
-  float f = min(1.0 - exp(-max(z - 1.2, 0.0) * uDensity), uMax);
+  vec2 q = vec2(uv.x * resolution.x / resolution.y, uv.y);
+  float t = time * uMotion;
+  float silt = fn(q * 2.2 + vec2(t * 0.035, -t * 0.02)) * 0.65 + fn(q * 5.0 - vec2(t * 0.05, t * 0.03)) * 0.35;
+  float f = min(1.0 - exp(-max(z - 1.2, 0.0) * uDensity * (0.55 + 0.9 * silt)), uMax);
   // Verde azulado arriba a la izquierda, morado abajo a la izquierda, más oscuro hacia la derecha.
   vec3 fogc = mix(uFogB, uFogA, smoothstep(0.15, 0.95, uv.y * 0.75 + (1.0 - uv.x) * 0.45));
   fogc *= 0.25 + 0.95 * pow(1.0 - uv.x * 0.8, 1.5);
-  outputColor = vec4(mix(inputColor.rgb, fogc, f), inputColor.a);
+  fogc *= 0.8 + 0.4 * silt;
+  vec3 col = mix(inputColor.rgb, fogc, f);
+  // Rayos: abanico desde un punto fuera de la pantalla; dos escalas de ruido en el ángulo dan haces anchos con vetas.
+  vec2 ld = q - vec2(0.16 * resolution.x / resolution.y, 1.55);
+  float ang = atan(ld.x, -ld.y);
+  float rays = fn(vec2(ang * 10.0 + t * 0.05, t * 0.03)) * (0.5 + 0.5 * fn(vec2(ang * 29.0 - t * 0.08, 5.0 + t * 0.02)));
+  rays = smoothstep(0.2, 0.72, rays);
+  // Cuanto más hondo, menos luz llega y antes se apagan los haces.
+  float reach = exp(-length(ld) * mix(2.6, 0.95, uRays));
+  vec3 beam = mix(vec3(0.07, 0.2, 0.32), vec3(0.12, 0.44, 0.42), smoothstep(0.2, 1.0, uv.y)) * (rays * 1.05 + 0.18) * reach * uRays;
+  col += beam * (0.2 + 0.8 * f / uMax);
+  outputColor = vec4(col, inputColor.a);
 }`;
 
 class FogEffect extends Effect {
@@ -98,9 +121,9 @@ class FogEffect extends Effect {
     super('FogEffect', fogFrag, {
       attributes: EffectAttribute.DEPTH,
       uniforms: new Map([
-        ['uFogA', new THREE.Uniform(new THREE.Color(0.012, 0.05, 0.046))],
-        ['uFogB', new THREE.Uniform(new THREE.Color(0.034, 0.014, 0.058))],
-        ['uDensity', new THREE.Uniform(0.03)], ['uMax', new THREE.Uniform(0.3)],   // bruma leve: el fondo llega casi negro
+        ['uFogA', new THREE.Uniform(new THREE.Color(0.018, 0.062, 0.055))],
+        ['uFogB', new THREE.Uniform(new THREE.Color(0.052, 0.024, 0.085))],
+        ['uDensity', new THREE.Uniform(0.06)], ['uMax', new THREE.Uniform(0.56)], ['uRays', new THREE.Uniform(0)], ['uMotion', new THREE.Uniform(1)],   // agua cargada: a unos metros todo se disuelve en ella
       ]),
     });
   }
@@ -272,8 +295,9 @@ export class PostFX {
 
     // La portada entra después del bloom y la bruma y antes del viraje: es la propia escena vista a través del agua.
     this.wipe = new WipeEffect(quality.low);
-    this.wipe.uniforms.get('uFogA').value = this.fog.uniforms.get('uFogA').value;
-    this.wipe.uniforms.get('uFogB').value = this.fog.uniforms.get('uFogB').value;
+    // La portada tiene su propia agua, más limpia y oscura que la del fondo, para que el texto se lea.
+    this.wipe.uniforms.get('uFogA').value = new THREE.Color(0.012, 0.05, 0.046);
+    this.wipe.uniforms.get('uFogB').value = new THREE.Color(0.034, 0.014, 0.058);
     this.wipePass = new EffectPass(camera, this.wipe);
     this.composer.addPass(this.wipePass);
 
@@ -316,6 +340,12 @@ export class PostFX {
     // Velo negro, solo en la entrada: el agua llega oscura y se aclara.
     this.wipe.uniforms.get('uDark').value = (1 - s.intro.focus) * 0.9;
     this.wipe.uniforms.get('uMotion').value = s.reducedMotion ? 0 : 1;
+    // Rayos de luz: de más a menos según se baja por la columna. En el tramo final (vuelve la portada) se recuperan,
+    // para que el último fotograma del recorrido sea igual que el primero.
+    const T = params.takeoff;
+    const deep = THREE.MathUtils.clamp((s.progress - T) / (1 - 2 * T), 0, 1) * (1 - THREE.MathUtils.clamp((s.progress - (1 - T)) / T, 0, 1));
+    this.fog.uniforms.get('uRays').value = s.intro.stars * (1 - 0.9 * deep) * (1 - 0.7 * s.detail);
+    this.fog.uniforms.get('uMotion').value = s.reducedMotion ? 0 : 1;
     this.composer.render(dt);
   }
 }

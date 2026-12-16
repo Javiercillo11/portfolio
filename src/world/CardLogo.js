@@ -59,7 +59,8 @@ export class CardLogo {
 
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.loadAsync(`${import.meta.env.BASE_URL}models/cloak-logo.glb`).then((gltf) => {
+    // loaded: resuelve con el modelo ya en la tarjeta (o sin él, si falla la carga).
+    this.loaded = loader.loadAsync(`${import.meta.env.BASE_URL}models/cloak-logo.glb`).then((gltf) => {
       // El modelo mide 1 de ancho (logo completo) y conserva la posición de cada pieza.
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;

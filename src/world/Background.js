@@ -59,6 +59,6 @@ export class Background {
     this.uniforms.uOn.value = this.store.intro.stars;
     this.domeUniforms.uTime.value = this.uniforms.uTime.value;
     // Fondo de la escena de las tarjetas; la portada pinta el suyo, casi negro (world/Hero.js).
-    this.domeUniforms.uColor.value = this.store.intro.stars * 0.65;
+    this.domeUniforms.uColor.value = this.store.intro.stars * 0.9;
   }
 }

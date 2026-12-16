@@ -63,7 +63,7 @@ export class Card {
       vertexShader: cardVert, fragmentShader: bodyFrag, uniforms: this.uniforms,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
-    this.body.position.z = -0.075;
+    this.body.position.z = -0.025;   // la cara delantera de la losa, justo detrás del vidrio
     this.body.renderOrder = 1;
 
     // Solo el título, centrado: la previsualización ocupa toda la tarjeta cuando está en el centro.

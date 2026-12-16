@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Card } from './Card.js';
 import { Plankton } from './Plankton.js';
 import { params, cardTints, sectionAccents } from '../content/theme.js';
@@ -11,6 +10,26 @@ const dY = params.helix.dY * params.spineScale;
 const W = params.card.width;
 const H = params.card.height;
 const smooth = THREE.MathUtils.smoothstep;
+const THICK = 0.04;   // grosor de la losa de vidrio: una lámina fina
+
+/* Losa fina con las esquinas de la cara (uRadius en Card.js) y el filo apenas matado. Centrada en z. */
+function slabGeometry(radius) {
+  const bevel = 0.008;
+  const w = W / 2 - bevel;
+  const h = H / 2 - bevel;
+  const r = radius - bevel;
+  const shape = new THREE.Shape();
+  shape.moveTo(-w + r, -h);
+  shape.lineTo(w - r, -h); shape.absarc(w - r, -h + r, r, -Math.PI / 2, 0);
+  shape.lineTo(w, h - r); shape.absarc(w - r, h - r, r, 0, Math.PI / 2);
+  shape.lineTo(-w + r, h); shape.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI);
+  shape.lineTo(-w, -h + r); shape.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: THICK - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 10,
+  });
+  geo.translate(0, 0, -(THICK - bevel * 2) / 2);
+  return geo;
+}
 
 /* Racimos agarrados a los bordes de una tarjeta (en coordenadas del anillo): sobre todo en las esquinas
    y en el canto exterior, algunos por delante y otros por detrás del vidrio, como si se deshiciera. */
@@ -48,7 +67,7 @@ export class CardRing {
       uRes: { value: new THREE.Vector2(1, 1) },
       blank: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1),
       faceGeo: new THREE.PlaneGeometry(W, H),
-      bodyGeo: new RoundedBoxGeometry(W, H, 0.14, 5, 0.13),
+      bodyGeo: slabGeometry(0.13),
     };
     this.slots = [];
     this.cards = [];
