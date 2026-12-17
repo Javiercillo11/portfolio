@@ -340,6 +340,8 @@ html.is-3d .hud.is-intro { opacity: 0; }
 .hud button { pointer-events: auto; }
 .hud-top { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 22px 28px; }
 .hud-tools { display: flex; gap: 10px; }
+/* Portada nueva: los botones van centrados bajo el rótulo de bienvenida (la altura la fija Experience.js). */
+.hud.is-cover .hud-top { position: absolute; left: 0; right: 0; top: var(--cover-tools, 60%); padding: 0 28px; }
 /* Botones de la portada: redondos, solo con icono y de vidrio, para que tomen el color del agua que tienen detrás
    en vez de imponer el azul del resto de la interfaz. */
 .hud-tools .hud-btn {

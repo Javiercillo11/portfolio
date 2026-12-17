@@ -133,6 +133,8 @@ const mirror = { env: 1.6, film: 0.3, section: 0.6, blur: 1, ...params.spineMirr
 const sectionColors = cardTints.map((c, i) => new THREE.Color(c).lerp(new THREE.Color(sectionAccents[i % sectionAccents.length]), 0.5));
 const sectionTarget = new THREE.Color();
 
+const C = params.cover;
+
 export class Spine {
   constructor(gltf, store, quality) {
     this.store = store;
@@ -144,6 +146,10 @@ export class Spine {
 
     // uDiscs: 49 piezas con discos intervertebrales, 25 sin ellos.
     this.uniforms = {
+      // Portada: piezas sueltas en una nube (ver pieceMotion.glsl y params.cover). Sin portada nueva, siempre montada.
+      uAssemble: { value: 1 }, uCloud: { value: new THREE.Vector3() }, uMouseL: { value: new THREE.Vector3(99, 99, 99) },
+      uScatter: { value: new THREE.Vector4(C.radius[0], C.radius[1], C.squash, C.stagger) },
+      uLoose: { value: new THREE.Vector3(C.swirl, C.tumble, C.repel) }, uFlash: { value: C.flash },
       uTime: { value: 0 }, uReveal: { value: 0 }, uWave: { value: 0 }, uFloat: { value: params.spineFloat ?? 1 }, uSweep: { value: -0.2 }, uDim: { value: 1 },
       uPieces: { value: pieces }, uDiscs: { value: pieces > 30 ? 1 : 0 }, uRim: { value: 0.95 }, uBody: { value: 1 }, uCrystal: { value: 0 },
       uBlue: { value: hdr(palette.blue600) },
@@ -165,31 +171,37 @@ export class Spine {
       uMirror: { value: new THREE.Vector4(mirror.env, mirror.film, mirror.section, mirror.blur) },
     };
 
+    // Los contornos y los destellos se mueven con las mismas piezas.
+    const { uAssemble, uCloud, uMouseL, uScatter, uLoose } = this.uniforms;
+    const loose = { uAssemble, uCloud, uMouseL, uScatter, uLoose };
+
     // Superficie holográfica (opaca: escribe profundidad y tapa lo que queda detrás).
     this.holo = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       vertexShader: spineVert, fragmentShader: spineFrag, uniforms: this.uniforms,
       polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
     }));
+    this.holo.frustumCulled = false;   // sueltas, las piezas se salen de la caja de la columna montada
     this.group.add(this.holo);
 
     // Contornos: aristas marcadas de la anatomía.
     this.edgeUniforms = {
       uColor: { value: hdr(palette.cyan300) }, uOpacity: { value: 0.2 },
       uReveal: this.uniforms.uReveal, uDim: this.uniforms.uDim, uHeightScale: this.uniforms.uHeightScale,
-      uTime: this.uniforms.uTime, uWave: this.uniforms.uWave, uFloat: this.uniforms.uFloat,
+      uTime: this.uniforms.uTime, uWave: this.uniforms.uWave, uFloat: this.uniforms.uFloat, ...loose,
     };
     this.edges = new THREE.LineSegments(tagByPosition(new THREE.EdgesGeometry(geo, 38), geo), new THREE.ShaderMaterial({
       vertexShader: edgesVert, fragmentShader: edgesFrag, uniforms: this.edgeUniforms,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     this.edgeOpacity = this.edgeUniforms.uOpacity.value;
+    this.edges.frustumCulled = false;
     this.group.add(this.edges);
 
     // Destellos repartidos por la superficie.
     const N = quality.low ? 1200 : 2600;
     const sparkGeo = sampleSurface(geo, N);
     this.sparkUniforms = {
-      uTime: this.uniforms.uTime, uWave: this.uniforms.uWave, uFloat: this.uniforms.uFloat, uSize: { value: 0.085 }, uScale: { value: 1 }, uColor: { value: hdr(palette.core, 1.3) },
+      uTime: this.uniforms.uTime, uWave: this.uniforms.uWave, uFloat: this.uniforms.uFloat, ...loose, uSize: { value: 0.085 }, uScale: { value: 1 }, uColor: { value: hdr(palette.core, 1.3) },
       uReveal: this.uniforms.uReveal, uDim: this.uniforms.uDim, uHeightScale: this.uniforms.uHeightScale,
     };
     this.sparks = new THREE.Points(sparkGeo, new THREE.ShaderMaterial({
@@ -236,5 +248,15 @@ export class Spine {
       this.dragVel = THREE.MathUtils.damp(this.dragVel, 0, 2.5, dt);
     }
     this.group.rotation.y = this.spinAngle + ringRotation;
+    // Portada: la nube y el ratón llegan en coordenadas de mundo (Experience) y se pasan a las de la columna.
+    if (this.cover) {
+      const c = this.cover;
+      u.uAssemble.value = c.assemble;
+      u.uLoose.value.y = s.reducedMotion ? 0 : C.tumble;
+      this.group.updateWorldMatrix(true, false);
+      this.group.worldToLocal(u.uCloud.value.copy(c.cloud));
+      if (c.mouse) this.group.worldToLocal(u.uMouseL.value.copy(c.mouse));
+      else u.uMouseL.value.set(99, 99, 99);
+    }
   }
 }

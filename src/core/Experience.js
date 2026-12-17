@@ -9,6 +9,7 @@ import { Spine } from '../world/Spine.js';
 import { Background } from '../world/Background.js';
 import { Particles } from '../world/Particles.js';
 import { Plankton } from '../world/Plankton.js';
+import { Cover } from '../world/Cover.js';
 import { CardRing } from '../world/CardRing.js';
 import { ParticleIcons, contactIcons } from '../world/ParticleIcons.js';
 import { CardCovers } from '../world/CardCovers.js';
@@ -83,6 +84,13 @@ export async function start() {
   for (const m of [particles, plankton]) m.group.scale.y = S;
   stage.add(spine.group, particles.group, plankton.group);
   scene.add(background.group, stage, ring.ring, ring.group);
+  // Portada nueva (params.cover): rótulo de bienvenida dentro de la escena y vértebras sueltas que se encajan con el scroll.
+  const CV = params.cover;
+  const cover = CV.on ? new Cover(store) : null;
+  if (cover) {
+    scene.add(cover.group);
+    spine.cover = { assemble: 0, cloud: new THREE.Vector3(), mouse: null };
+  }
   const post = new PostFX(renderer, scene, camera, store, quality, ring.focusPoint);
   // Portada: el texto, en una capa aparte; el postproceso lo pone sobre la escena vista a través del agua.
   const hero = new Hero(store);
@@ -100,7 +108,7 @@ export async function start() {
   const envEvery = quality.low ? 18 : 6;
   function updateEnv() {
     spine.group.visible = false;
-    envCam.position.set(0, look.y, 0);
+    envCam.position.set(0, baseY, 0);
     envCam.update(renderer, scene);
     spine.group.visible = true;
     spine.uniforms.uEnvOn.value = 1;
@@ -166,6 +174,7 @@ export async function start() {
 
   document.addEventListener('langchange', () => {
     hero.setContent();
+    if (cover) { cover.setContent(); placeTools(); }
     ring.setContent(cardItems());
     hud.label();
     panel.refresh();
@@ -276,6 +285,7 @@ export async function start() {
     renderer.setSize(w, h, false);
     post.resize(w, h);
     hero.resize(w, h, pr);
+    if (cover) { cover.resize(w / h); placeTools(); }
     const div = quality.low ? 5 : 4;
     glassRT.setSize(Math.ceil((w * pr) / div), Math.ceil((h * pr) / div));
     ring.shared.uRes.value.set(w * pr, h * pr);
@@ -296,20 +306,39 @@ export async function start() {
 
   const camTarget = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
+  let baseY = 4.4;   // altura a la que mira la cámara de las tarjetas
+  const coverEye = new THREE.Vector3();
+  const coverLook = new THREE.Vector3();
+  const coverMouse = new THREE.Vector3();
+  const coverRay = new THREE.Raycaster();
+  const ease = (x) => { const k = THREE.MathUtils.clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+  // Altura de la cámara al empezar el recorrido: la referencia para que la portada del final sea igual que la del principio.
+  const START_Y = ring.cardY(-params.helix.lead);
   function updateCamera(dt) {
     // La altura de la cámara sigue al scroll de forma continua: sin tramos en los que se quede clavada.
     const y = ring.cardY(THREE.MathUtils.clamp(store.cardPos, -params.helix.lead, sections.length - 1));
     const d = browseDistance();
     // Bajo la portada la escena no espera quieta: mientras el corte la destapa sigue subiendo un poco, como una página.
     // Al final del recorrido, lo mismo en el otro sentido (la portada entra desde abajo).
-    const lift = params.hero.drift * (1 - store.browse) * (store.heroSide ? -1 : 1);
+    const lift = cover ? 0 : params.hero.drift * (1 - store.browse) * (store.heroSide ? -1 : 1);
     camTarget.set(-0.1, y + 0.12 + lift, d);
     lookTarget.set(0, y + lift, 0);
+    baseY = y;
+    let orbit = 1;
+    if (cover) {
+      // Portada: la cámara espera más atrás, algo a la izquierda y arriba, y entra con el scroll hasta la pose de las
+      // tarjetas. Todo se mide respecto a esa pose (y, d): al principio y al final del recorrido el fotograma es el mismo.
+      coverEye.set(-CV.side, y + 0.12 + CV.rise, d + CV.back);
+      coverLook.set(0, y, 0);
+      const k = ease(store.browse);
+      camTarget.lerpVectors(coverEye, camTarget, k);
+      orbit += (1 - k) * CV.orbit;
+    }
     if (!store.reducedMotion && pointerMoved) {
       pointerSmooth.lerp(pointer, 1 - Math.exp(-3 * dt));
-      // La cámara orbita un poco con el ratón: sensación de volumen.
-      camTarget.x += pointerSmooth.x * 0.55;
-      camTarget.y += pointerSmooth.y * 0.3;
+      // La cámara orbita un poco con el ratón: sensación de volumen. En la portada, más: se mira alrededor del rótulo.
+      camTarget.x += pointerSmooth.x * 0.55 * orbit;
+      camTarget.y += pointerSmooth.y * 0.3 * orbit;
     }
     if (camJump) { camera.position.copy(camTarget); look.copy(lookTarget); camJump = false; }
     else {
@@ -345,6 +374,29 @@ export async function start() {
     for (const [o, visible, culled] of forced) { o.visible = visible; o.frustumCulled = culled; }
   }
 
+  /* Portada nueva: los botones de pantalla completa e idioma (HTML) van centrados justo debajo de la frase. */
+  function placeTools() {
+    const hudEl = document.getElementById('hud');
+    hudEl.classList.add('is-cover');
+    hudEl.style.setProperty('--cover-tools', `${(50 + cover.tools * 100).toFixed(2)}%`);
+  }
+
+  /* Portada nueva: coloca el rótulo delante de la cámara de la portada y dice a la columna cuánto está montada,
+     dónde flota la nube de vértebras y qué punto tiene el ratón debajo (para apartarlas). */
+  function updateCover(time) {
+    const c = spine.cover;
+    c.assemble = store.browse;
+    c.cloud.set(0, baseY + 0.2, -1.2);   // algo detrás del eje: el rótulo queda por delante de casi todas
+    c.mouse = null;
+    if (!store.reducedMotion && pointerMoved && store.browse < 1) {
+      // El ratón, sobre un plano vertical que pasa por el centro de la nube.
+      coverRay.setFromCamera(pointer, camera);
+      const { origin, direction } = coverRay.ray;
+      if (direction.z < -0.01) c.mouse = coverMouse.copy(origin).addScaledVector(direction, (c.cloud.z - origin.z) / direction.z);
+    }
+    cover.update(time, camera);
+  }
+
   /* Bucle */
   const clock = { last: performance.now(), elapsed: 0 };
   let frames = 0;
@@ -367,9 +419,14 @@ export async function start() {
     // Al final del recorrido vuelve a hundirse, y las tarjetas con ella. La punta se coloca respecto a la cámara
     // (borde inferior de la vista + peek), no al mundo: queda en el mismo sitio de la pantalla al principio y al final.
     const sunk = (1 - store.browse) ** 2;
-    const sink = (look.y - tanBrowse * browseDistance() + params.hero.peek - SPINE_TOP) * sunk;
+    // Portada nueva: nada se hunde. Al final del recorrido el escenario se desliza para que la cámara vea el mismo tramo
+    // que al principio (al empezar, la diferencia es cero).
+    const sink = cover
+      ? (baseY - START_Y) * (1 - ease(store.browse))
+      : (look.y - tanBrowse * browseDistance() + params.hero.peek - SPINE_TOP) * sunk;
     stage.position.y = sink;
     ring.ring.position.y = store.heroSide ? sink : 0;   // las tarjetas toman su sitio del anillo
+    if (cover) updateCover(time);
 
     const browsing = store.state === State.BROWSE && store.browse > 0.9;
     if (pointerMoved && (browsing || store.state === State.DETAIL) && frames % 3 === 0) {
@@ -400,7 +457,7 @@ export async function start() {
     const stirring = !store.reducedMotion && store.state === State.BROWSE && (store.browse < 1 || ring.hovered >= 0);
     hero.ripples.step(renderer, pointer, stirring);
     post.wipe.uniforms.get('uRipple').value = post.water.uniforms.get('uRipple').value = hero.ripples.texture;
-    if (store.browse < 1) hero.render(renderer, time);
+    if (store.browse < 1 && !cover) hero.render(renderer, time);
     // Velocidad del ratón suavizada: alimenta la estela de ondas dentro del detalle.
     const moved = Math.hypot(pointer.x - lastPointer.x, pointer.y - lastPointer.y) / Math.max(dt, 0.008);
     lastPointer.copy(pointer);
@@ -410,7 +467,7 @@ export async function start() {
   }
 
   resize();
-  await Promise.all([ring.setContent(cardItems()), hero.ready(), covers.logo?.loaded]);
+  await Promise.all([ring.setContent(cardItems()), hero.ready(), cover?.ready(), covers.logo?.loaded]);
   updateCamera(0);
   await warmUp();
   loaded = true;

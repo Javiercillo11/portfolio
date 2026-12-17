@@ -43,6 +43,12 @@ export class Hud {
       this.el.classList.toggle('is-hero', onHero);
     }
     if (!onHero) return;
+    if (params.cover.on) {
+      // Portada nueva: no hay corte; los botones y el aviso se apagan según se entra.
+      const fade = Math.max(1 - s.browse * 3, 0).toFixed(2);
+      if (fade !== this.last.fade) { this.last.fade = fade; this.hero.style.opacity = fade; this.hero.style.pointerEvents = fade > 0.3 ? '' : 'none'; }
+      return;
+    }
     // El mismo corte que retira la portada en el lienzo (WipeEffect, sin el rasgado): una recta inclinada que sube.
     const { tilt, pad: out } = params.hero;
     const edge = s.heroSide ? 1 - s.browse : s.browse;

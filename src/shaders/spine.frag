@@ -12,6 +12,8 @@ uniform float uDiscs;
 uniform float uTime, uReveal, uSweep, uDim, uPieces, uRim, uBody, uCrystal;
 varying vec3 vNormal, vViewDir, vObj, vWorld;
 varying float vHeight, vIndex;
+varying float vLock;
+uniform float uFlash;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
@@ -161,5 +163,7 @@ void main() {
   float sweep = exp(-pow((vHeight - uSweep) * 13.0, 2.0));
   col += mix(uCyan, uCore, 0.5) * sweep * 1.5 * (1.0 - 0.8 * uDark);
 
+  // Portada: cada vértebra se enciende un instante por el filo mientras encaja.
+  col += mix(uCyan, uCore, 0.4) * vLock * vLock * uFlash * (0.15 + pow(1.0 - abs(dot(N, V)), 2.0));
   gl_FragColor = vec4(col * uDim, 1.0);
 }

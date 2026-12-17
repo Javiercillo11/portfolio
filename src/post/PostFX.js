@@ -340,7 +340,8 @@ export class PostFX {
     // Bajo la portada la escena ya va desenfocada por el agua.
     if (this.dof) this.dofPass.enabled = s.browse > 0;
     // Portada: la línea del agua sube con el scroll; al final del recorrido vuelve desde abajo.
-    this.wipePass.enabled = s.browse < 1;
+    // La portada nueva (params.cover) es la propia escena: no hay capa de agua.
+    this.wipePass.enabled = s.browse < 1 && !params.cover.on;
     this.wipe.uniforms.get('uEdge').value = s.heroSide ? 1 - s.browse : s.browse;
     this.wipe.uniforms.get('uSide').value = s.heroSide;
     this.wipe.uniforms.get('uBlur').value = 1 - s.intro.focus;

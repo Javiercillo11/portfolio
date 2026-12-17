@@ -137,6 +137,8 @@ const EN = {
   'credits.model': '3D model: “Spine (collection of thunthu)” by thunthu on Sketchfab, CC Attribution licence. Modified.',
   'hud.role': 'Software Developer',
   'hud.scroll': 'Scroll to explore',
+  'cover.l1': 'Welcome',
+  'cover.l2': 'to my portfolio',
   'hero3d.lead': 'I build',
   'hero3d.w1': 'web applications.',
   'hero3d.w2': 'AI agents.',

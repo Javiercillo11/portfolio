@@ -53,4 +53,16 @@ export const params = {
   // dim: cuánta luz de la escena llega a través del agua (más bajo = el texto se lee mejor)
   // peek: cuánto asoma la punta de la columna por abajo en la portada (unidades de escena); con el scroll sube entera.
   hero: { tilt: 0.05, pad: 0.07, drift: 0.55, rise: 0.3, dim: 0.5, peek: 0.2 },
+  // Portada nueva: las vértebras flotan sueltas alrededor de un rótulo de bienvenida y, con el scroll, se encajan
+  // una a una hasta formar la columna mientras la cámara entra en la escena. on: false vuelve a la portada de agua de arriba.
+  // back, side, rise: cuánto más atrás, a la izquierda y arriba está la cámara en la portada respecto a la de las tarjetas
+  // text: distancia de la cámara al rótulo (va sujeto a ella: no se mueve en pantalla) · float: cuánto flota (fracción del alto de letra)
+  // orbit: cuánto más orbita la cámara con el ratón
+  // radius: a qué distancia del centro flotan las vértebras (mínima, máxima; unidades de la columna) · squash: achatado vertical de la nube
+  // stagger: escalonado del encaje (0 todas a la vez, 0.8 muy de una en una) · swirl: giro en espiral al acudir a su sitio
+  // tumble: velocidad a la que voltean sueltas · repel: cuánto las aparta el ratón · flash: destello al encajar
+  cover: {
+    on: true, back: 5.2, side: 1.6, rise: 0.7, text: 3.4, float: 0.03, orbit: 1.5,
+    radius: [2.4, 5.2], squash: 0.55, stagger: 0.55, swirl: 0.9, tumble: 1, repel: 0.5, flash: 0.6,
+  },
 };
