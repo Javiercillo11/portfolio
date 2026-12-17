@@ -8,7 +8,7 @@ void main() {
     vec2 uv = vec2((cell.x + gl_PointCoord.x) / 8.0, 1.0 - (cell.y + gl_PointCoord.y) / 8.0);
     float ga = texture2D(uGlyphs, uv).a;
     if (ga < 0.5 || vA < 0.02) discard;   // escriben profundidad: lo que no es trazo no debe tapar
-    gl_FragColor = vec4(vColor * 2.4, ga * min(vA * 1.5, 1.0));
+    gl_FragColor = vec4(vColor * 1.3, ga * min(vA * 1.5, 1.0));
     return;
   }
   float d = length(gl_PointCoord - 0.5);

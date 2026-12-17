@@ -15,21 +15,28 @@ export const palette = {
 };
 
 /* Tono al que vira la escena en el detalle de cada sección (cLoak Studios: magenta → violeta de la C de su logo). */
-export const sectionTones = ['#3a78b0', '#2f9a86', '#c08a3e', '#7a5aa8', '#a04a86', '#2f7fa0', '#3a9a6a'];
+export const sectionTones = ['#3a78b0', '#c08a3e', '#7a5aa8', '#a04a86', '#2f9a86', '#2f7fa0', '#3a9a6a'];
 /* Color del vidrio de cada tarjeta: saturado y distinto en cada una (el detalle sigue usando sectionTones). */
-// Apagados, como vidrio ahumado: malva, verde petróleo, mostaza, lavanda, granate, azul acero y verde salvia.
-export const cardTints = ['#96647e', '#3f8588', '#a07c42', '#6c64a0', '#96505a', '#4a7aa4', '#4f8e72'];
+// Apagados, como vidrio ahumado: malva, mostaza, lavanda, granate, verde petróleo, azul acero y verde salvia.
+// Orden de las secciones: sobre mí, experiencia, proyectos, cLoak Studios, skills, formación, contacto.
+export const cardTints = ['#96647e', '#a07c42', '#6c64a0', '#96505a', '#3f8588', '#4a7aa4', '#4f8e72'];
 /* Segundo color de la preview animada de cada tarjeta. */
-export const sectionAccents = ['#5a4aa8', '#3a78b0', '#b0603a', '#4a6ab0', '#6a3aa0', '#4aa0a0', '#2f8a8a'];
+export const sectionAccents = ['#5a4aa8', '#b0603a', '#4a6ab0', '#6a3aa0', '#3a78b0', '#4aa0a0', '#2f8a8a'];
 
 export const params = {
   browseFov: 54,           // tarjetas: gran angular y cámara muy cerca, para dar profundidad
   spineHeight: 10,
-  // Columna: 'dark' (cuerpo oscuro con reflejos irisados) o 'crystal' (cristal azul, la anterior). ?columna=cristal|oscura la cambia.
+  // Columna: 'dark' (metal oscuro erosionado que refleja el entorno) o 'crystal' (cristal azul, la anterior). ?columna=cristal|oscura la cambia.
   spineLook: 'dark',
-  // Gama de los reflejos de la columna oscura: película de aceite (turquesa → lima → rosa → lila).
-  // Hielo, la anterior: ['#9fe3ff', '#e4eeff', '#b4acf2', '#7fa6dc'].
-  spinePearl: ['#38d6e8', '#5f8cff', '#ff5fae', '#a77cf5'],   // cian → azul → rosa → lila (antes con lima: '#4fd6c0', '#cfe86a', '#ff7ab8', '#9d7cf0')
+  // Película irisada de la columna oscura: turquesa, azul grisáceo, magenta y violeta, apagados.
+  // Película de aceite, la anterior: ['#38d6e8', '#5f8cff', '#ff5fae', '#a77cf5'].
+  spinePearl: ['#3fb6c4', '#4a6fb0', '#b0608f', '#7d62b8'],
+  // bump: altura del relieve · key: brillo de la luz principal
+  spineMineral: { bump: 0.07, key: 1.6 },
+  // Reflejo: env = cuánto refleja el entorno · film = película irisada encima (0 = sin ella)
+  // section = luz ambiental de las esquinas y de la sección activa · blur = desenfoque de los reflejos (0 nítido, 2 muy borroso)
+  spineMirror: { env: 2.1, film: 0.4, section: 0.6, blur: 1 },
+  spineFloat: 1,           // cuánto flota cada vértebra por su cuenta (0 = quietas; el scroll las agita más)
   spineScale: 1.6,         // zoom de la columna: se agranda y las tarjetas se reparten en la misma proporción
   takeoff: 0.1,            // tramo de scroll en el que la portada se retira (al principio) y vuelve (al final)
   // Tarjetas juntas y centradas en la columna (0…spineHeight): sobra columna por arriba y por abajo, nunca se le ve el principio ni el final.
@@ -37,7 +44,7 @@ export const params = {
   // y la primera tarjeta llega después, con el scroll.
   helix: { dTheta: (Math.PI * 2) / 5, y0: 6.5, dY: -0.45, radius: 2.6, yaw: -0.12, lead: 1.9 },   // yaw < 0: la tarjeta activa queda algo a la derecha del centro   // la primera tarjeta arriba; se baja por la columna
   card: { width: 2.4, height: 1.5 },
-  bloom: { intensity: 0.75, threshold: 0.32, smoothing: 0.3, radius: 0.7 },
+  bloom: { intensity: 0.3, threshold: 0.55, smoothing: 0.25, radius: 0.6 },
   spin: 0.05,              // giro de la columna en reposo, rad/s
   // Portada: la superficie del agua, con la escena debajo (desenfocada y a media luz) y el texto flotando encima.
   // Con el scroll la línea del agua sube por la pantalla (zambullida); al final del recorrido vuelve desde abajo.

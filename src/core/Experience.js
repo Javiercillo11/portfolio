@@ -72,7 +72,7 @@ export async function start() {
   const background = new Background(store, quality);
   const ring = new CardRing(store, sections.length);
   // Coral de las tarjetas: racimos agarrados a sus bordes, dentro del anillo para girar con ellas.
-  const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 50 : 100 });
+  const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 30 : 50 });
   ring.ring.add(coral.group);
   const contactIndex = ids.indexOf('contacto');
   const icons = contactIndex >= 0 ? new ParticleIcons(ring.cards[contactIndex], quality, contactIcons) : null;
@@ -254,8 +254,8 @@ export async function start() {
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     const hit = ring.pick(pointer, camera);
     if (hit < 0) return;
-    if (hit === store.active && Math.abs(store.cardPos - hit) < 0.08) openDetail(hit);
-    else scroll.toCard(hit);
+    // Un solo clic abre la tarjeta desde donde esté, centrada o no; al cerrar vuelve a ese mismo sitio.
+    openDetail(hit);
   });
 
   /* Tamaño y encuadre */

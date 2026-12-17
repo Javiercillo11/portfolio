@@ -8,15 +8,18 @@ import { codeGlyphs } from '../content/codeGlyphs.js';
    No brillan: son bolitas mates que se mecen despacio, para dar sensación de estar sumergido.
    Escriben profundidad: así la bruma y el desenfoque las tratan por su distancia (las cercanas, nítidas; las lejanas,
    disueltas en el agua) y las que quedan por delante de una tarjeta se ven por delante. */
-// Tonos polvorientos, como coral bajo el agua: malva, rosa viejo, lavanda, violeta, verde agua y algún ocre.
-const COLORS = ['#ff5fa8', '#ff7ac0', '#b48cff', '#7a5cff', '#2fd6d0', '#48b8ff', '#3a7cff', '#ffa23a', '#ff6a3a', '#8fa8d8', '#4fd08a', '#d8e4ff'];
+// Tonos apagados: violeta, azul grisáceo, turquesa tenue y rosa envejecido; los cálidos, muy escasos.
+const COLORS = ['#7d6a9c', '#8a6fa8', '#6f7f9a', '#56707f', '#5f8f96', '#4f7f8c', '#a8788f', '#9a668c', '#8f86b0'];
+const WARM = ['#b09a78', '#b0806a'];
+const pick = () => { const list = Math.random() < 0.05 ? WARM : COLORS; return list[Math.floor(Math.random() * list.length)]; };
 
 export class Plankton {
   /* spots: [{ x, y, z, spread }] centros fijos de los racimos; sin ellos, se reparten alrededor de la columna. */
   constructor(store, quality, { spots = null, per: perSpot = null } = {}) {
     this.store = store;
-    const clusters = spots ? spots.length : quality.low ? 26 : 46;
-    const per = perSpot ?? (quality.low ? 90 : 170);
+    // Alrededor de la columna, pocos racimos grandes (8–14) en vez de muchos pequeños: el fondo queda despejado.
+    const clusters = spots ? spots.length : quality.low ? 10 : 14;
+    const per = perSpot ?? (quality.low ? 150 : 260);
     const N = clusters * per;
     const pos = new Float32Array(N * 3);
     const centre = new Float32Array(N * 3);
@@ -25,27 +28,33 @@ export class Plankton {
     const c = new THREE.Color();
     const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     let k = 0;
+    const lumps = [];
     for (let i = 0; i < clusters; i++) {
-      // Racimos pegados a la columna y otros más alejados, a distintas alturas.
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.random() < 0.88 ? 1.15 + Math.random() * 1.5 : 3.0 + Math.random() * 2.0;
+      // Anclas junto a la columna: alturas repartidas por tramos y ángulos que alternan de lado, para que
+      // siempre haya racimos a izquierda y derecha y ninguno lejos del eje.
+      const a = i * 2.39996 + (Math.random() - 0.5) * 0.9;
+      const r = 1.05 + Math.random() * 0.85;
       const cx = spots ? spots[i].x : Math.cos(a) * r;
-      const cy = spots ? spots[i].y : 0.4 + Math.random() * 10.2;
+      const cy = spots ? spots[i].y : 0.4 + ((i + 0.15 + Math.random() * 0.7) / clusters) * 10.2;
       const cz = spots ? spots[i].z : Math.sin(a) * r;
-      // La mayoría, racimos prietos; uno de cada cuatro, una nube suelta y ancha, como sedimento levantado.
-      const loose = !spots && Math.random() < 0.26;
-      const spread = spots ? spots[i].spread * 0.7 : loose ? 0.4 + Math.random() * 0.45 : 0.1 + Math.random() * 0.26;
-      const main = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const spread = spots ? spots[i].spread * 0.7 : 0.2 + Math.random() * 0.16;
+      // Cada racimo es un puñado de grumos de distinto tamaño repartidos en las tres dimensiones: tiene volumen.
+      lumps.length = 0;
+      const nl = spots ? 2 : 4 + Math.floor(Math.random() * 3);
+      for (let l = 0; l < nl; l++) {
+        lumps.push({ x: gauss() * spread * 1.5, y: gauss() * spread * 1.9, z: gauss() * spread * 1.5, s: spread * (0.3 + Math.random() * 0.5) });
+      }
+      const main = pick();
       for (let j = 0; j < per; j++) {
         centre.set([cx, cy, cz], k * 3);
-        // Racimo irregular: un núcleo denso y bultos alrededor.
-        // Unas pocas motas se sueltan del racimo y quedan a la deriva alrededor.
+        const lump = lumps[Math.floor(Math.random() ** 1.4 * nl)];
+        // Unas pocas motas se sueltan del racimo y quedan a la deriva; la densidad cae con la distancia.
         const stray = Math.random();
-        const lump = stray < 0.07 ? 4.5 : stray < 0.4 ? 1.8 : 1;
-        pos.set([gauss() * spread * lump, gauss() * spread * 1.2, gauss() * spread * lump], k * 3);
+        const far = stray < 0.06 ? 4.5 : stray < 0.3 ? 1.9 : 1;
+        pos.set([lump.x + gauss() * lump.s * far, lump.y + gauss() * lump.s * far, lump.z + gauss() * lump.s * far], k * 3);
         // Cada racimo tiene un color dominante con algunas motas de otros.
-        c.set(Math.random() < 0.72 ? main : COLORS[Math.floor(Math.random() * COLORS.length)]);
-        c.multiplyScalar(0.4 + Math.random() * 0.6).toArray(color, k * 3);
+        c.set(Math.random() < 0.7 ? main : pick());
+        c.multiplyScalar(0.45 + Math.random() * 0.55).toArray(color, k * 3);
         seed[k] = Math.random();
         k++;
       }

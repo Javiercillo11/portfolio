@@ -38,7 +38,7 @@ function coralAround(slot) {
   const tangent = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
   const normal = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
   const spots = [];
-  const n = 5 + Math.floor(Math.random() * 3);
+  const n = 3 + Math.floor(Math.random() * 2);
   for (let k = 0; k < n; k++) {
     const side = Math.random() < 0.5 ? -1 : 1;
     const along = Math.random() < 0.65 ? side * (0.42 + Math.random() * 0.12) : (Math.random() - 0.5) * 0.9;

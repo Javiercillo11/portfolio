@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
-import { palette, params } from '../content/theme.js';
+import { palette, params, cardTints, sectionAccents } from '../content/theme.js';
 import spineVert from '../shaders/spine.vert';
 import spineFrag from '../shaders/spine.frag';
 import edgesVert from '../shaders/edges.vert';
@@ -15,7 +14,8 @@ function lookIsDark() {
 }
 
 /* El GLB llega cuantizado (meshopt): se pasa a float con la transformación del nodo aplicada
-   y se calcula el centro de cada pieza para poder girarla sobre sí misma en el shader. */
+   y se calcula el centro de cada pieza para poder girarla sobre sí misma en el shader.
+   La columna viene enroscada en hélice (tools/spiral_spine.mjs). */
 function buildGeometry(gltf) {
   let mesh;
   gltf.scene.updateMatrixWorld(true);
@@ -26,6 +26,10 @@ function buildGeometry(gltf) {
   const nor = new Float32Array(count * 3);
   const height = new Float32Array(count);
   const index = new Float32Array(count);
+  // Posición en la columna recta (el GLB en hélice la trae ÷10 en _STRAIGHT): el ruido y la oclusión
+  // del shader se calculan con ella, así siguen pegados a cada vértebra aunque esta esté girada.
+  const straight = new Float32Array(count * 3);
+  const srcStraight = src.attributes._straight;
   const normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
   const v = new THREE.Vector3();
   let pieces = 0;
@@ -34,6 +38,13 @@ function buildGeometry(gltf) {
     v.fromBufferAttribute(src.attributes.normal, i).applyMatrix3(normalMatrix).normalize().toArray(nor, i * 3);
     height[i] = src.attributes._height.getX(i);
     index[i] = src.attributes._index.getX(i);
+    if (srcStraight) {
+      straight[i * 3] = srcStraight.getX(i) * 10;
+      straight[i * 3 + 1] = srcStraight.getY(i) * 10;
+      straight[i * 3 + 2] = srcStraight.getZ(i) * 10;
+    } else {
+      straight[i * 3] = pos[i * 3]; straight[i * 3 + 1] = pos[i * 3 + 1]; straight[i * 3 + 2] = pos[i * 3 + 2];
+    }
   }
   // Centro de cada pieza (el índice va de 0 a 1 en pasos iguales).
   const ids = new Set(index);
@@ -57,9 +68,70 @@ function buildGeometry(gltf) {
   geo.setAttribute('aHeight', new THREE.BufferAttribute(height, 1));
   geo.setAttribute('aIndex', new THREE.BufferAttribute(index, 1));
   geo.setAttribute('aCenter', new THREE.BufferAttribute(centre, 3));
+  geo.setAttribute('aStraight', new THREE.BufferAttribute(straight, 3));
   geo.computeBoundingSphere();
   return { geo, pieces };
 }
+
+/* Copia a otra geometría la pieza (aIndex, aCenter) de cada vértice, buscándolo por posición:
+   los contornos se mueven con su vértebra. */
+function tagByPosition(target, geo) {
+  const key = (a, i) => `${a[i * 3]},${a[i * 3 + 1]},${a[i * 3 + 2]}`;
+  const src = geo.attributes.position.array;
+  const lookup = new Map();
+  for (let i = 0; i < geo.attributes.position.count; i++) lookup.set(key(src, i), i);
+  const pos = target.attributes.position.array;
+  const n = target.attributes.position.count;
+  const index = new Float32Array(n);
+  const centre = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const j = lookup.get(key(pos, i)) ?? 0;
+    index[i] = geo.attributes.aIndex.array[j];
+    centre.set(geo.attributes.aCenter.array.subarray(j * 3, j * 3 + 3), i * 3);
+  }
+  target.setAttribute('aIndex', new THREE.BufferAttribute(index, 1));
+  target.setAttribute('aCenter', new THREE.BufferAttribute(centre, 3));
+  return target;
+}
+
+/* N puntos al azar sobre la superficie (por área), cada uno con la pieza a la que pertenece. */
+function sampleSurface(geo, N) {
+  const P = geo.attributes.position.array;
+  const I = geo.index.array;
+  const tris = I.length / 3;
+  const cum = new Float32Array(tris);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let total = 0;
+  for (let t = 0; t < tris; t++) {
+    a.fromArray(P, I[t * 3] * 3); b.fromArray(P, I[t * 3 + 1] * 3); c.fromArray(P, I[t * 3 + 2] * 3);
+    total += b.sub(a).cross(c.sub(a)).length() * 0.5;
+    cum[t] = total;
+  }
+  const pos = new Float32Array(N * 3), seed = new Float32Array(N), index = new Float32Array(N), centre = new Float32Array(N * 3);
+  for (let k = 0; k < N; k++) {
+    const r = Math.random() * total;
+    let lo = 0, hi = tris - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
+    let u = Math.random(), v = Math.random();
+    if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const i0 = I[lo * 3], i1 = I[lo * 3 + 1], i2 = I[lo * 3 + 2];
+    for (let d = 0; d < 3; d++) pos[k * 3 + d] = P[i0 * 3 + d] + (P[i1 * 3 + d] - P[i0 * 3 + d]) * u + (P[i2 * 3 + d] - P[i0 * 3 + d]) * v;
+    seed[k] = Math.random();
+    index[k] = geo.attributes.aIndex.array[i0];
+    centre.set(geo.attributes.aCenter.array.subarray(i0 * 3, i0 * 3 + 3), k * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  g.setAttribute('aIndex', new THREE.BufferAttribute(index, 1));
+  g.setAttribute('aCenter', new THREE.BufferAttribute(centre, 3));
+  return g;
+}
+
+const mirror = { env: 1.6, film: 0.3, section: 0.6, blur: 1, ...params.spineMirror };
+// Color de la luz de cada sección: mitad tinte de la tarjeta, mitad acento.
+const sectionColors = cardTints.map((c, i) => new THREE.Color(c).lerp(new THREE.Color(sectionAccents[i % sectionAccents.length]), 0.5));
+const sectionTarget = new THREE.Color();
 
 export class Spine {
   constructor(gltf, store, quality) {
@@ -70,9 +142,10 @@ export class Spine {
     this.dragging = false;
     const { geo, pieces } = buildGeometry(gltf);
 
+    // uDiscs: 49 piezas con discos intervertebrales, 25 sin ellos.
     this.uniforms = {
-      uTime: { value: 0 }, uReveal: { value: 0 }, uWave: { value: 0 }, uSweep: { value: -0.2 }, uDim: { value: 1 },
-      uPieces: { value: pieces }, uRim: { value: 0.95 }, uBody: { value: 1 }, uCrystal: { value: 0 },
+      uTime: { value: 0 }, uReveal: { value: 0 }, uWave: { value: 0 }, uFloat: { value: params.spineFloat ?? 1 }, uSweep: { value: -0.2 }, uDim: { value: 1 },
+      uPieces: { value: pieces }, uDiscs: { value: pieces > 30 ? 1 : 0 }, uRim: { value: 0.95 }, uBody: { value: 1 }, uCrystal: { value: 0 },
       uBlue: { value: hdr(palette.blue600) },
       uCyan: { value: hdr(palette.cyan400) },
       uViolet: { value: hdr(palette.violet) },
@@ -81,11 +154,15 @@ export class Spine {
       // Irisación del cristal: azul → turquesa → blanco azulado → violeta.
       uFilm0: { value: new THREE.Color(0.02, 0.2, 1.0) }, uFilm1: { value: new THREE.Color(0.08, 0.8, 0.9) },
       uFilm2: { value: new THREE.Color(0.78, 0.9, 1.0) }, uFilm3: { value: new THREE.Color(0.45, 0.22, 1.0) },
-      // Columna oscura con reflejos irisados (por defecto) o de cristal; ?columna=cristal|oscura la cambia.
+      // Columna mineral oscura (por defecto) o de cristal; ?columna=cristal|oscura la cambia.
       uDark: { value: lookIsDark() ? 1 : 0 },
       uPearl0: { value: hdr(params.spinePearl[0]) }, uPearl1: { value: hdr(params.spinePearl[1]) },
       uPearl2: { value: hdr(params.spinePearl[2]) }, uPearl3: { value: hdr(params.spinePearl[3]) },
       uEnv: { value: null }, uEnvOn: { value: 0 },
+      // Relieve y luz principal; y el reflejo: la columna toma el color del entorno y de la sección activa (spineMirror en theme.js).
+      uBump: { value: params.spineMineral.bump }, uKey: { value: params.spineMineral.key },
+      uSection: { value: new THREE.Color() },
+      uMirror: { value: new THREE.Vector4(mirror.env, mirror.film, mirror.section, mirror.blur) },
     };
 
     // Superficie holográfica (opaca: escribe profundidad y tapa lo que queda detrás).
@@ -99,8 +176,9 @@ export class Spine {
     this.edgeUniforms = {
       uColor: { value: hdr(palette.cyan300) }, uOpacity: { value: 0.2 },
       uReveal: this.uniforms.uReveal, uDim: this.uniforms.uDim, uHeightScale: this.uniforms.uHeightScale,
+      uTime: this.uniforms.uTime, uWave: this.uniforms.uWave, uFloat: this.uniforms.uFloat,
     };
-    this.edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 38), new THREE.ShaderMaterial({
+    this.edges = new THREE.LineSegments(tagByPosition(new THREE.EdgesGeometry(geo, 38), geo), new THREE.ShaderMaterial({
       vertexShader: edgesVert, fragmentShader: edgesFrag, uniforms: this.edgeUniforms,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
@@ -109,16 +187,9 @@ export class Spine {
 
     // Destellos repartidos por la superficie.
     const N = quality.low ? 1200 : 2600;
-    const pos = new Float32Array(N * 3);
-    const seed = new Float32Array(N);
-    const p = new THREE.Vector3();
-    const sampler = new MeshSurfaceSampler(this.holo).build();
-    for (let i = 0; i < N; i++) { sampler.sample(p); p.toArray(pos, i * 3); seed[i] = Math.random(); }
-    const sparkGeo = new THREE.BufferGeometry();
-    sparkGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    sparkGeo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+    const sparkGeo = sampleSurface(geo, N);
     this.sparkUniforms = {
-      uTime: this.uniforms.uTime, uSize: { value: 0.085 }, uScale: { value: 1 }, uColor: { value: hdr(palette.core, 1.3) },
+      uTime: this.uniforms.uTime, uWave: this.uniforms.uWave, uFloat: this.uniforms.uFloat, uSize: { value: 0.085 }, uScale: { value: 1 }, uColor: { value: hdr(palette.core, 1.3) },
       uReveal: this.uniforms.uReveal, uDim: this.uniforms.uDim, uHeightScale: this.uniforms.uHeightScale,
     };
     this.sparks = new THREE.Points(sparkGeo, new THREE.ShaderMaterial({
@@ -146,6 +217,13 @@ export class Spine {
     u.uWave.value = THREE.MathUtils.damp(u.uWave.value, s.velocity, 5, dt);
     u.uSweep.value = s.sweep;
     u.uDim.value = 1 - 0.62 * s.detail;
+    u.uFloat.value = s.reducedMotion ? 0 : params.spineFloat ?? 1;
+    // Luz de la sección: se funde entre la tarjeta anterior y la siguiente según el scroll.
+    const n = sectionColors.length;
+    const at = Math.max(s.cardPos, 0);
+    const i0 = Math.floor(at);
+    sectionTarget.copy(sectionColors[i0 % n]).lerp(sectionColors[(i0 + 1) % n], at - i0).multiplyScalar(0.4 + 0.6 * s.browse);
+    u.uSection.value.lerp(sectionTarget, 1 - Math.exp(-3 * dt));
     const crystal = 0.85;
     u.uCrystal.value = crystal;
     // La variante oscura no lleva contornos ni destellos: el color está solo en los reflejos.

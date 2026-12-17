@@ -1,4 +1,4 @@
-// Cara de la tarjeta: vidrio esmerilado «sumergido». Deja ver lo que hay detrás, borroso y ondulado,
+// Cara de la tarjeta: vidrio ahumado «sumergido». Deja ver lo que hay detrás, borroso y ondulado,
 // con un tinte tenue, un filo fino y la preview animada de la sección cuando está activa.
 uniform vec2 uSize;
 uniform vec3 uGlow, uTint, uTintB;
@@ -104,6 +104,7 @@ void main() {
   preview *= 0.92 + 0.16 * grain;
 
   vec2 suv = gl_FragCoord.xy / uRes;
+  vec3 smoke = mix(mix(vec3(0.2, 0.3, 0.36), vec3(0.3, 0.27, 0.38), smoothstep(0.2, 0.8, vUv.x + (vUv.y - 0.5) * 0.4)), uTint, 0.4);
   // Placa de agua: ondas anchas que desplazan la imagen, rizado medio que la rompe en manchas
   // y un temblor fino. Todo se mueve despacio, así que lo de detrás «nada» dentro de la tarjeta.
   vec2 warp = vec2(fbm(p * 1.3 + vec2(t * 0.09, 3.1)), fbm(p * 1.3 + vec2(7.7, -t * 0.08))) - 0.5;
@@ -129,9 +130,10 @@ void main() {
   // Vidrio oscuro: lo de detrás se adivina con suavidad, teñido y muy atenuado, sin llegar a blanquear.
   // El tinte solo colorea a medias: si multiplicara del todo, una tarjeta cálida apagaría la columna azul.
   // Vidrio de color: lo de detrás pasa filtrado por el tinte (se queda con su color) y muy atenuado.
-  vec3 glass = behind * 0.2 * caustic * mix(vec3(1.0), uTint * 1.9, 0.6);
-  glass += uTint * (0.02 + 0.055 * vUv.y * vUv.y);         // cuerpo del vidrio: más denso arriba, casi negro abajo
-  glass += mix(uTint, vec3(0.6, 0.75, 1.0), 0.4) * fres * 0.06;   // reflejo rasante
+  // Vidrio ahumado: el tinte de cada tarjeta se rebaja hacia un gris petróleo/violáceo común (smoke).
+  vec3 glass = behind * 0.17 * caustic * mix(vec3(1.0), smoke * 1.9, 0.6);
+  glass += smoke * (0.012 + 0.03 * vUv.y * vUv.y);         // cuerpo del vidrio: más denso arriba, casi negro abajo
+  glass += mix(smoke, vec3(0.45, 0.55, 0.7), 0.3) * fres * 0.035;   // reflejo rasante, muy suave
   // Al pasar el ratón la preview se aviva y aparece un punto de luz bajo el puntero.
   vec3 fill = glass + preview * (0.03 + 0.14 * uFocus + 0.3 * uHover);
   fill += uTint * exp(-dd * 3.5) * 0.14 * uHover;
@@ -142,9 +144,9 @@ void main() {
   float side = (1.0 - smoothstep(0.55, 1.0, uFocus)) * (1.0 - uDetail);
   vec3 wn = normalize(vec3(-(warp * 1.6 + ripple) * 2.4, 1.0));   // normal de la superficie rizada, en el plano de la tarjeta
   vec3 mirror = min(texture2D(uScene, vec2(1.0 - suv.x, suv.y) + wn.xy * 0.09).rgb, vec3(0.6));
-  fill += mirror * mix(vec3(1.0), uTint * 1.9, 0.35) * (0.22 + 0.5 * fres) * side;
+  fill += mirror * mix(vec3(1.0), smoke * 1.9, 0.45) * (0.12 + 0.3 * fres) * side;
   float crest = pow(max(dot(wn, normalize(vec3(-0.3, 0.42, 0.86))), 0.0), 26.0);
-  fill += mix(uTint, vec3(0.75, 0.9, 1.0), 0.55) * crest * 0.16 * side;
+  fill += mix(smoke, vec3(0.6, 0.72, 0.85), 0.4) * crest * 0.06 * side;
 
   // Portada: la miniatura animada de la sección, vista a través del agua. En las tarjetas no activas
   // hereda la interferencia (bandas desplazadas y canales de color separados).
@@ -184,10 +186,10 @@ void main() {
     fill = mix(fill, media * (0.88 + 0.24 * grain), uDetail);
   }
 
-  // Filo fino y claro en lugar de borde de neón; se aviva con el foco y el hover.
+  // Filo fino y discreto, sin blanco: apenas más claro que el vidrio; se aviva algo con el foco y el hover.
   float energy = 0.3 + 0.7 * uFocus + 0.8 * uHover;
-  vec3 rimCol = mix(uGlow, vec3(0.85, 0.92, 1.0), 0.45);
-  vec3 col = fill + rimCol * (line * (0.05 + 0.75 * catchLight) + glow * 0.05 * catchLight) * (0.4 + 0.6 * energy) * (1.0 - 0.8 * uDetail);
+  vec3 rimCol = mix(smoke, vec3(0.55, 0.66, 0.78), 0.35);
+  vec3 col = fill + rimCol * (line * (0.1 + 0.3 * catchLight) + glow * 0.02 * catchLight) * (0.4 + 0.6 * energy) * (1.0 - 0.8 * uDetail);
 
   // Dentro del detalle la escena se oscurece; la pantalla compensa para seguir legible.
   col *= 1.0 + 0.55 * uDetail;

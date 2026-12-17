@@ -10,8 +10,8 @@ void main() {
   float mag = 0.12 + 0.88 * pow(aSeed, 7.0);
   float appear = smoothstep(aSeed * 0.7, aSeed * 0.7 + 0.3, uOn);
   vSeed = aSeed;
-  // Un tercio son símbolos de código que cambian cada pocos segundos (las más brillantes siguen siendo estrellas).
-  float code = step(fract(aSeed * 37.13), 0.36) * (1.0 - step(0.96, aSeed));
+  // Unas pocas son símbolos de código que cambian cada pocos segundos (las más brillantes siguen siendo estrellas).
+  float code = step(fract(aSeed * 37.13), 0.15) * (1.0 - step(0.96, aSeed));
   float slot = floor(uTime * (0.06 + fract(aSeed * 53.7) * 0.18) + aSeed * 20.0);
   vGlyph = code > 0.5 ? floor(fract(sin(slot * 12.9898 + aSeed * 78.233) * 43758.5453) * 64.0) : -1.0;
   if (code > 0.5) {

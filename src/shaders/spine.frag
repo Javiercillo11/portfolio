@@ -2,9 +2,13 @@
 uniform vec3 uBlue, uCyan, uViolet, uCore;
 uniform vec3 uFilm0, uFilm1, uFilm2, uFilm3;   // gama de la irisación del cristal
 uniform vec3 uPearl0, uPearl1, uPearl2, uPearl3;   // gama de la película fina (variante oscura)
-uniform float uDark;   // 0 cristal azul, 1 oscura irisada
+uniform float uDark;   // 0 cristal azul, 1 mineral oscuro
+uniform float uBump, uKey;   // altura del relieve y luz principal
+uniform vec3 uSection;   // color de la sección activa (tinte de su tarjeta), suavizado
+uniform vec4 uMirror;    // x: fuerza del reflejo · y: película fina · z: luz ambiental y de sección · w: desenfoque
 uniform samplerCube uEnv;   // lo que rodea a la columna (CubeCamera), para los reflejos
 uniform float uEnvOn;
+uniform float uDiscs;
 uniform float uTime, uReveal, uSweep, uDim, uPieces, uRim, uBody, uCrystal;
 varying vec3 vNormal, vViewDir, vObj, vWorld;
 varying float vHeight, vIndex;
@@ -26,7 +30,7 @@ vec3 film(float t) {
   return mix(c, blue, smoothstep(3.0, 4.0, t));
 }
 
-// Película fina (variante oscura): recorre los cuatro tonos de uPearl, como nácar o aceite.
+// Inclusiones minerales (variante oscura): recorre los cuatro tonos de uPearl.
 vec3 pearl(float t) {
   t = fract(t) * 4.0;
   vec3 c = mix(uPearl0, uPearl1, smoothstep(0.0, 1.0, t));
@@ -40,10 +44,10 @@ void main() {
   vec3 N = normalize(vNormal);
   vec3 V = normalize(vViewDir);
 
-  // Piezas pares: huesos; impares: discos intervertebrales.
+  // Con discos (uDiscs = 1) las piezas pares son huesos y las impares discos; sin ellos, todas son huesos.
   float piece = floor(vIndex * (uPieces - 1.0) + 0.5);
-  float disc = mod(piece, 2.0);
-  float bone = floor(piece * 0.5);
+  float disc = mod(piece, 2.0) * uDiscs;
+  float bone = uDiscs > 0.5 ? floor(piece * 0.5) : piece;
 
   // ── Holograma ──
   float fres = pow(max(1.0 - abs(dot(N, V)), 0.0), 2.2);
@@ -91,62 +95,71 @@ void main() {
 
   vec3 col = mix(holo, crystal, uCrystal);
 
-  // ── Oscura irisada ──
-  // Cuerpo opaco casi negro que no emite luz: el color solo aparece en los reflejos, como una película
-  // de aceite o titanio anodizado. Normales suaves (sin facetas) y sombra en los huecos entre vértebras.
+  // ── Metal oscuro erosionado ──
+  // Superficie orgánica con relieve, poros y vetas, pero reflectante: no tiene color propio, lo toma del entorno.
   if (uDark > 0.001) {
-    // Superficie granulada: la normal se agita a escala fina (piedra o esmalte con grano).
-    vec3 gb = vec3(noise(vObj * 34.0), noise(vObj * 34.0 + 7.0), noise(vObj * 34.0 + 13.0)) - 0.5;
-    vec3 Ng = normalize(N + gb * 0.22);   // casi lisa: metal líquido, no piedra
+    vec3 q = vObj;
+    // Relieve en cuatro escalas: erosión ancha, vetas, poros y micrograno.
+    float h1 = noise(q * 5.0 + 1.7);
+    float ridge = 1.0 - abs(2.0 * noise(q * 10.0 + 2.0) - 1.0);
+    float h2 = noise(q * 21.0 + 4.0);
+    float h3 = noise(q * 60.0 + 9.0);
+    float hgt = h1 * 0.45 + ridge * ridge * 0.3 + h2 * 0.22 + h3 * 0.09;
+    // Normal perturbada por la pendiente del relieve (bump por derivadas, sin texturas ni UV).
+    vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
+    vec3 r1 = cross(dpy, N), r2 = cross(N, dpx);
+    float det = dot(dpx, r1);
+    vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) / max(abs(det), 1e-9);
+    vec3 Ng = normalize(N - grad * uBump);
     float ndvS = clamp(dot(Ng, V), 0.0, 1.0);
-    float graze = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);
-    vec3 Rs = reflect(-V, N);
-    float n3 = noise(vObj * 1.6 + uTime * 0.03);
-    // El color de la película depende del ángulo y de un grosor que varía despacio por la superficie.
-    vec3 filmD = pearl(clamp(dot(N, V), 0.0, 1.0) * 1.5 + n3 * 1.1 + vHeight * 0.8);
-    // Entorno de estudio imaginario: dos luces alargadas y un cielo tenue.
-    float box1 = smoothstep(0.25, 0.85, Rs.y * 0.8 + Rs.x * 0.3 + (n3 - 0.5) * 0.5);
-    float box2 = smoothstep(0.45, 0.95, -Rs.x * 0.9 + Rs.z * 0.2);
-    float sky = smoothstep(-0.3, 1.0, Rs.y);
-    // Oclusión barata: lo que queda cerca del eje (huecos y juntas) y los discos, más oscuros.
-    float occ = mix(0.3, 1.0, smoothstep(0.2, 0.75, length(vObj.xz / vec2(1.07, 0.78)))) * (1.0 - 0.5 * disc);
-    // 1 · Cuerpo gris lila apagado, moteado, con luz difusa suave para que se lea el volumen.
-    float speck = noise(vObj * 9.0);
-    // Luz principal desde arriba a la izquierda: el lado contrario cae a negro.
-    vec3 Lk = normalize(vec3(-0.65, 0.55, 0.52));
-    float key = smoothstep(-0.15, 0.85, dot(Ng, Lk));
-    float diff = key;
-    float lit = 0.06 + 0.94 * key;
-    vec3 dark = vec3(0.028, 0.027, 0.04) * (0.25 + 1.1 * key) * occ;
-    // 2 · Reflejo real del entorno (racimos, tarjetas, fondo), roto por el grano y teñido por la película.
+    float graze = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
+    // Oclusión barata: lo que queda cerca del eje (huecos y juntas) y los discos, más oscuros; y las cavidades del relieve.
+    float occ = mix(0.25, 1.0, smoothstep(0.2, 0.75, length(vObj.xz / vec2(1.07, 0.78)))) * (1.0 - 0.5 * disc);
+    float cav = mix(0.28, 1.0, smoothstep(0.3, 0.6, hgt));
+    occ *= cav;
+    // Rugosidad por zonas (0.30–0.90); algunas crestas, pulidas por el roce, dan reflejos rotos y pequeños.
+    float rough = mix(0.3, 0.9, smoothstep(0.3, 0.75, noise(q * 2.1 + 5.0)));
+    float worn = smoothstep(0.6, 0.8, noise(q * 7.0 + 12.0)) * smoothstep(0.5, 0.72, hgt);
+    rough = mix(rough, 0.45, worn * 0.8);
+    float shin = 2.0 / pow(rough, 4.0) - 2.0;
+    // Sin color propio: el cuerpo es casi negro y todo el color llega de lo que refleja (entorno, luz de las
+    // esquinas y sección activa), como metal oscuro sin pulir. El relieve y la rugosidad rompen el reflejo.
+    vec3 Lk = normalize(vec3(-0.6, 0.6, 0.55));
+    float key = max(dot(Ng, Lk), 0.0) * smoothstep(0.05, 0.65, dot(N, Lk));
+    vec3 dark = vec3(0.02, 0.02, 0.03) * (0.3 + key) * occ;
     vec3 Rg = reflect(-V, Ng);
-    vec3 env = min(textureCube(uEnv, Rg, 1.2).rgb, vec3(1.0)) * uEnvOn;
-    float fr = 0.3 + 0.7 * pow(1.0 - ndvS, 2.0);
-    dark += env * mix(vec3(1.0), filmD * 1.6, 0.55) * (0.15 + fr) * 1.1 * occ * (0.35 + 0.65 * lit);
-    // 3 · Película de aceite suave en salientes y bordes.
-    // Pocos reflejos y concentrados: el filo rasante del lado de la luz y la franja del foco alargado.
-    float strip = smoothstep(0.62, 0.92, Rs.y * 0.8 + Rs.x * 0.3 + (n3 - 0.5) * 0.5);
-    float sheen = graze * 0.55 + strip * 0.9 + box2 * 0.12;
-    dark += filmD * sheen * 1.5 * (0.8 + 0.3 * speck) * occ * lit;
-    // Contraluz frío muy fino en el lado en sombra, para que la silueta no se pierda.
-    dark += vec3(0.1, 0.25, 0.4) * pow(graze, 2.0) * (1.0 - key) * 0.35 * occ;
-    // Brillos metálicos: dos luces nítidas y un reflejo de cielo tenue en las caras de arriba.
-    dark += vec3(0.95, 0.97, 1.0) * pow(max(dot(Rg, Lk), 0.0), 70.0) * 2.4 * occ;
-    dark += filmD * pow(max(dot(Rg, Lk), 0.0), 12.0) * 0.8 * occ;
-    dark += filmD * smoothstep(0.5, 1.0, Rg.y) * 0.05 * occ;
-    // 4 · Purpurina: motas diminutas de muchos colores por toda la superficie; algunas centellean.
-    vec3 cell = floor(vObj * 150.0);
-    float hg = hash(cell);
-    float glitter = step(0.82, hg) * (0.35 + 0.65 * step(0.97, hg) * (0.5 + 0.5 * sin(uTime * 3.0 + hash(cell + 1.0) * 40.0)));
-    dark += pearl(hash(cell + 3.0) + 0.37 * hg) * glitter * 0.0 * diff;   // purpurina apagada
+    // 1 · Entorno real (CubeCamera: tarjetas, racimos, cúpula). Las zonas rugosas lo leen muy borroso; las pulidas, nítido.
+    float lod = mix(0.6, 4.2, smoothstep(0.42, 0.9, rough)) * uMirror.w;
+    vec3 env = min(textureCube(uEnv, Rg, lod).rgb, vec3(2.0)) * uEnvOn;
+    env = pow(env, vec3(1.2)) * 1.3;
+    // 2 · Luz ambiental de las cuatro esquinas (la misma que tiñe el agua, que el cubemap no ve): según hacia dónde
+    //     mire cada cara refleja petróleo (arriba a la derecha), turquesa (abajo a la derecha) o violeta (izquierda).
+    float rgt = smoothstep(-0.3, 0.8, Rg.x), lft = smoothstep(0.3, -0.8, Rg.x);
+    float up = smoothstep(-0.1, 0.7, Rg.y), dn = smoothstep(0.1, -0.6, Rg.y);
+    vec3 amb = vec3(0.047, 0.088, 0.106) * rgt * up + vec3(0.048, 0.12, 0.14) * rgt * dn
+             + vec3(0.07, 0.046, 0.135) * lft * (dn + 0.45 * (1.0 - up));
+    // 3 · Luz de la sección activa: la «sala» toma su color, más fuerte por arriba y delante.
+    float room = 0.2 + 0.8 * smoothstep(-0.6, 0.9, Rg.y * 0.7 + Rg.z * 0.3);
+    env = (env + amb * uMirror.z * 4.0) * uMirror.x + uSection * room * uMirror.z * 0.5;
+    // Película fina: irisa el reflejo según el ángulo; se nota sobre todo en el filo rasante.
+    float n3 = noise(q * 1.6 + uTime * 0.03);
+    vec3 filmD = pearl(clamp(dot(N, V), 0.0, 1.0) * 1.5 + n3 * 1.1 + vHeight * 0.8);
+    float fr = mix(0.22, 0.5, worn) + 0.6 * pow(1.0 - ndvS, 3.0);   // semimetal: refleja también de frente
+    dark += env * mix(vec3(1.0), filmD * 1.5, uMirror.y) * fr * occ;
+    dark += filmD * graze * 0.3 * uMirror.y * occ;
+    // Brillo de la luz principal: ancho y débil en lo rugoso, pequeño y vivo en las crestas pulidas.
+    float specAmt = (0.04 + 0.3 * worn) * (shin + 2.0) * 0.125;
+    dark += vec3(0.8, 0.95, 1.05) * pow(max(dot(Ng, normalize(Lk + V)), 0.0), shin) * key * specAmt * uKey * occ;
+    // Contraluz frío muy fino, para que la silueta no se pierda contra el fondo.
+    dark += vec3(0.06, 0.22, 0.3) * graze * 0.2 * occ;
     col = mix(col, dark, uDark);
   }
 
   // Frente del revelado y banda de luz al volver del detalle.
   float edge = smoothstep(uReveal - 0.022, uReveal, vHeight);
-  col += uCore * edge * 2.6;
+  col += uCore * edge * 2.6 * (1.0 - 0.6 * uDark);
   float sweep = exp(-pow((vHeight - uSweep) * 13.0, 2.0));
-  col += mix(uCyan, uCore, 0.5) * sweep * 1.5 * (1.0 - 0.6 * uDark);
+  col += mix(uCyan, uCore, 0.5) * sweep * 1.5 * (1.0 - 0.8 * uDark);
 
   gl_FragColor = vec4(col * uDim, 1.0);
 }

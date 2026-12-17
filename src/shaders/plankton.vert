@@ -25,9 +25,10 @@ void main() {
   // Lo lejano se apaga, como visto a través de agua turbia.
   float depth = smoothstep(26.0, 5.0, -mv.z);
   vColor = aColor * (0.35 + 0.65 * depth);
-  vA = uOn * (0.45 + 0.55 * depth) * smoothstep(uNear, uNear + 1.8, -mv.z);
-  // Casi la mitad de las motas son símbolos de código, que cambian de vez en cuando.
-  float code = step(fract(aSeed * 41.7), 0.1);
+  // Opacidad distinta en cada mota: unas apenas se ven.
+  vA = uOn * (0.45 + 0.55 * depth) * (0.5 + 0.5 * fract(aSeed * 7.31)) * smoothstep(uNear, uNear + 1.8, -mv.z);
+  // Una de cada veinte motas es un símbolo de código, que cambia de vez en cuando.
+  float code = step(fract(aSeed * 41.7), 0.05);
   float slot = floor(t * (0.05 + fract(aSeed * 13.1) * 0.12) + aSeed * 30.0);
   vGlyph = code > 0.5 ? floor(fract(sin(slot * 12.9898 + aSeed * 78.233) * 43758.5453) * 64.0) : -1.0;
   // Motas pequeñas: nunca más de unos pocos píxeles, aunque pasen cerca de la cámara. Los símbolos, algo mayores para leerse.

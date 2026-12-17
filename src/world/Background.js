@@ -6,7 +6,7 @@ import starsVert from '../shaders/stars.vert';
 import starsFrag from '../shaders/stars.frag';
 import { codeGlyphs } from '../content/codeGlyphs.js';
 
-/* Cúpula casi negra con nebulosa tenue y un campo de estrellas escaso; un tercio son símbolos de código. */
+/* Cúpula negro azulado (petróleo arriba a la derecha, violeta abajo a la izquierda) y unas pocas motas lejanas. */
 export class Background {
   constructor(store, quality) {
     this.store = store;
@@ -15,9 +15,8 @@ export class Background {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
       vertexShader: domeVert, fragmentShader: domeFrag, side: THREE.BackSide, depthWrite: false,
       uniforms: {
-        uVoid: { value: new THREE.Color('#020304') },
-        uDeep: { value: new THREE.Color('#020a0c') },
-        uNebula: { value: new THREE.Color('#0a0614') },
+        uVoid: { value: new THREE.Color('#030507') },
+        uDeep: { value: new THREE.Color('#04090d') },
         uColor: { value: 0.25 }, uTime: { value: 0 },
       },
     }));
@@ -26,7 +25,7 @@ export class Background {
     dome.renderOrder = -10;
     this.group.add(dome);
 
-    const N = quality.low ? 900 : 1700;
+    const N = quality.low ? 180 : 300;
     const pos = new Float32Array(N * 3);
     const seed = new Float32Array(N);
     const v = new THREE.Vector3();
@@ -41,7 +40,7 @@ export class Background {
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     this.uniforms = {
       uTime: { value: 0 }, uScale: { value: 1 }, uOn: { value: 0 },
-      uColor: { value: new THREE.Color('#8fb3b8') }, uCore: { value: new THREE.Color('#e8f2f0') },
+      uColor: { value: new THREE.Color('#5f7486') }, uCore: { value: new THREE.Color('#aab4c4') },
       uGlyphs: { value: codeGlyphs() },
     };
     this.stars = new THREE.Points(geo, new THREE.ShaderMaterial({

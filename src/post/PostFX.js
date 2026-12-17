@@ -21,16 +21,14 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   c = mix(c, g, uMix) * scan;
   float n = fract(sin(dot(uv * resolution + fract(time) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
   // Con uGrain a 0 (portada) queda solo un tramado mínimo, para que el degradado oscuro no haga bandas.
-  c += (n - 0.5) * (0.004 + 0.034 * uGrain) * (0.5 + l);
-  // Luz de color en las esquinas, como en un acuario: violeta abajo a la izquierda, azul verdoso abajo
-  // a la derecha y un velo petróleo arriba a la izquierda.
+  c += (n - 0.5) * (0.004 + 0.026 * uGrain) * (0.5 + l);
   vec2 a = vec2(resolution.x / resolution.y, 1.0);
-  c += vec3(0.16, 0.06, 0.3) * exp(-length((uv - vec2(0.0, 0.0)) * a) * 2.6) * 0.5;
-  c += vec3(0.03, 0.14, 0.2) * exp(-length((uv - vec2(1.0, 0.0)) * a) * 3.0) * 0.22;
-  c += vec3(0.02, 0.12, 0.11) * exp(-length((uv - vec2(0.0, 1.0)) * a) * 2.8) * 0.45;
-  // Un punto de frío en las luces; los negros se quedan negros y el color, entero.
-  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.06);
-  c *= vec3(0.96, 1.0, 0.99);
+  // En la escena de las tarjetas las cuatro esquinas las da la bruma (FogEffect), que respeta la profundidad;
+  // aquí solo queda el violeta de la portada.
+  c += vec3(0.13, 0.07, 0.24) * exp(-length((uv - vec2(0.0, 0.0)) * a) * 2.0) * 0.32 * (1.0 - uGrain);
+  // Saturación algo reducida y exposición contenida: nada se quema y los negros se quedan negros.
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, mix(1.06, 0.9, uGrain));
+  c *= vec3(0.97, 0.99, 1.0) * mix(1.0, 0.92, uGrain);
   outputColor = vec4(max(c, 0.0), inputColor.a);
 }`;
 
@@ -79,15 +77,15 @@ class WaterEffect extends Effect {
   }
 }
 
-/* Agua turbia de río: cuanto más lejos, más se funde lo de detrás en un agua verde azulada y morada, cargada de sedimento.
+/* Agua oscura: cuanto más lejos, más se funde lo de detrás en un agua azul petróleo y violeta, cargada de sedimento.
    El fondo (profundidad máxima) queda cubierto por ella: es el «agua» que llena la escena. La turbidez no es uniforme:
    bancos de sedimento anchos derivan despacio y la espesan o la aclaran por zonas.
    Rayos de luz: haces anchos y suaves que bajan en abanico desde la superficie (arriba a la izquierda, como en la portada)
    y se apagan antes de llegar abajo. Son luz en el agua, así que lo que queda cerca los tapa: se ven detrás de la columna
    y de las tarjetas. uRays los gradúa: muchos al empezar y casi ninguno al final, porque el recorrido baja. */
 const fogFrag = /* glsl */ `
-uniform vec3 uFogA, uFogB;
-uniform float uDensity, uMax, uRays, uMotion;
+uniform vec3 uFogA, uFogB, uFogC, uFogBase;
+uniform float uDensity, uMax, uRays, uMotion, uBeam;
 float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float fn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -99,9 +97,16 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float t = time * uMotion;
   float silt = fn(q * 2.2 + vec2(t * 0.035, -t * 0.02)) * 0.65 + fn(q * 5.0 - vec2(t * 0.05, t * 0.03)) * 0.35;
   float f = min(1.0 - exp(-max(z - 1.2, 0.0) * uDensity * (0.55 + 0.9 * silt)), uMax);
-  // Verde azulado arriba a la izquierda, morado abajo a la izquierda, más oscuro hacia la derecha.
-  vec3 fogc = mix(uFogB, uFogA, smoothstep(0.15, 0.95, uv.y * 0.75 + (1.0 - uv.x) * 0.45));
-  fogc *= 0.25 + 0.95 * pow(1.0 - uv.x * 0.8, 1.5);
+  // Cuatro campos de luz radiales, cada uno con su centro fuera o al borde de la pantalla y una caída muy ancha
+  // (no se ven círculos): petróleo arriba a la derecha, turquesa abajo a la derecha, violeta abajo a la izquierda
+  // y casi nada arriba a la izquierda. Entre ellos queda una zona oscura; el sedimento rompe la simetría.
+  // Más anchos que altos: cada esquina se extiende a lo largo de su borde, pero el centro de cada lado queda más oscuro.
+  vec2 fa = vec2(resolution.x / resolution.y * 0.6, 1.0);
+  float fTR = exp(-pow(length((uv - vec2(1.05, 1.05)) * fa) / 0.56, 2.0));
+  float fBR = exp(-pow(length((uv - vec2(1.08, -0.08)) * fa) / 0.54, 2.0));
+  float fBL = exp(-pow(length((uv - vec2(-0.08, -0.1)) * fa) / 0.6, 2.0));
+  float fML = exp(-pow(length((uv - vec2(-0.2, 0.42)) * fa) / 0.45, 2.0));
+  vec3 fogc = uFogBase + uFogA * fTR + uFogC * fBR + uFogB * (fBL * 1.15 + 0.4 * fML);
   fogc *= 0.8 + 0.4 * silt;
   vec3 col = mix(inputColor.rgb, fogc, f);
   // Rayos: abanico desde un punto fuera de la pantalla; dos escalas de ruido en el ángulo dan haces anchos con vetas.
@@ -111,7 +116,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   rays = smoothstep(0.2, 0.72, rays);
   // Cuanto más hondo, menos luz llega y antes se apagan los haces.
   float reach = exp(-length(ld) * mix(2.6, 0.95, uRays));
-  vec3 beam = mix(vec3(0.07, 0.2, 0.32), vec3(0.12, 0.44, 0.42), smoothstep(0.2, 1.0, uv.y)) * (rays * 1.05 + 0.18) * reach * uRays;
+  vec3 beam = mix(vec3(0.05, 0.1, 0.16), vec3(0.08, 0.17, 0.24), smoothstep(0.2, 1.0, uv.y)) * (rays * 0.6 + 0.08) * reach * uRays * uBeam;
   col += beam * (0.2 + 0.8 * f / uMax);
   outputColor = vec4(col, inputColor.a);
 }`;
@@ -121,9 +126,11 @@ class FogEffect extends Effect {
     super('FogEffect', fogFrag, {
       attributes: EffectAttribute.DEPTH,
       uniforms: new Map([
-        ['uFogA', new THREE.Uniform(new THREE.Color(0.018, 0.062, 0.055))],
-        ['uFogB', new THREE.Uniform(new THREE.Color(0.052, 0.024, 0.085))],
-        ['uDensity', new THREE.Uniform(0.06)], ['uMax', new THREE.Uniform(0.56)], ['uRays', new THREE.Uniform(0)], ['uMotion', new THREE.Uniform(1)],   // agua cargada: a unos metros todo se disuelve en ella
+        ['uFogBase', new THREE.Uniform(new THREE.Color(0.009, 0.016, 0.018))],   // negro azulado (arriba a la izquierda)
+        ['uFogA', new THREE.Uniform(new THREE.Color(0.047, 0.088, 0.106))],   // azul petróleo (arriba a la derecha)
+        ['uFogB', new THREE.Uniform(new THREE.Color(0.07, 0.046, 0.135))],   // violeta (abajo a la izquierda)
+        ['uFogC', new THREE.Uniform(new THREE.Color(0.048, 0.12, 0.14))],   // petróleo con algo de turquesa (abajo a la derecha)
+        ['uDensity', new THREE.Uniform(0.06)], ['uMax', new THREE.Uniform(0.56)], ['uRays', new THREE.Uniform(0)], ['uMotion', new THREE.Uniform(1)], ['uBeam', new THREE.Uniform(0.35)],   // agua cargada: a unos metros todo se disuelve en ella
       ]),
     });
   }
@@ -302,10 +309,10 @@ export class PostFX {
     this.composer.addPass(this.wipePass);
 
     this.aberration = new ChromaticAberrationEffect({
-      offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.25,
+      offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.4,   // solo hacia los bordes: el centro queda limpio
     });
     this.grade = new GradeEffect();
-    this.vignette = new VignetteEffect({ offset: 0.3, darkness: 0.6 });
+    this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.3 });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     this.composer.addPass(new EffectPass(camera, this.aberration, this.grade, this.vignette, tone));
     this.tint = this.grade.uniforms.get('uTint').value;
@@ -325,7 +332,7 @@ export class PostFX {
     w.get('uMouse').value.set(pointer.x * 0.5 + 0.5, pointer.y * 0.5 + 0.5);
     w.get('uMouseAmp').value = s.reducedMotion ? 0 : s.detail * Math.min(0.25 + speed * 1.6, 1.6);
     // La portada va limpia: sin separación de colores en las letras ni grano. Aparecen con la escena de las tarjetas.
-    const ca = s.browse < 1 ? 0 : 0.0003 + Math.abs(s.velocity) * 0.001;
+    const ca = s.browse < 1 ? 0 : 0.0002 + Math.abs(s.velocity) * 0.0007;
     this.aberration.offset.set(ca, ca * 0.6);
     if (s.detailIndex >= 0) this.tint.set(sectionTones[s.detailIndex % sectionTones.length]);
     this.grade.uniforms.get('uMix').value = s.detail;
