@@ -7,6 +7,7 @@ uniform float uDetail, uHasPhoto, uCalm;   // uCalm: pantalla atenuada, para pon
 uniform sampler2D uPhoto;
 uniform sampler2D uCover;   // portada animada: miniatura en bucle de lo que hay dentro
 uniform float uHasCover;
+uniform float uBand;         // 1: banda oscura tras el título centrado · 0: portada a tarjeta completa, sin banda
 uniform vec2 uMouse;         // posición del ratón sobre la tarjeta, en unidades de la tarjeta
 uniform sampler2D uScene;   // la escena sin tarjetas, a baja resolución
 uniform vec2 uRes;          // tamaño del lienzo en píxeles
@@ -99,7 +100,7 @@ void main() {
   float m = uHasCover > 0.5 ? 0.0 : motif(q, t);
   preview += mix(uTint, uTintB, 0.35) * m * (0.14 + 0.2 * uFocus);
   // Una banda más oscura detrás del título, centrado, para que se lea.
-  preview *= 1.0 - 0.55 * exp(-pow(p.y / (uSize.y * 0.2), 2.0));
+  preview *= 1.0 - 0.55 * uBand * exp(-pow(p.y / (uSize.y * 0.2), 2.0));
   float grain = hash(vUv * uSize * 160.0 + fract(t) * 13.0);
   preview *= 0.92 + 0.16 * grain;
 
@@ -157,7 +158,7 @@ void main() {
     vec3 cover = vec3(texture2D(uCover, cuv + ca).r, texture2D(uCover, cuv).g, texture2D(uCover, cuv - ca).b);
     // Solo en la tarjeta centrada; ocupa toda la tarjeta, con una banda más oscura detrás del título.
     float k = smoothstep(0.8, 1.0, uFocus) * (1.0 - uDetail);
-    k *= 1.0 - 0.5 * exp(-pow(p.y / (uSize.y * 0.18), 2.0));
+    k *= 1.0 - 0.5 * uBand * exp(-pow(p.y / (uSize.y * 0.18), 2.0));
     // Lo de detrás se apaga un poco bajo la portada para que el dibujo se lea.
     float lum = max(cover.r, max(cover.g, cover.b));
     fill *= 1.0 - 0.55 * smoothstep(0.02, 0.3, lum) * k * (0.4 + 0.6 * uFocus);

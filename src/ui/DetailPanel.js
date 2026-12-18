@@ -12,42 +12,6 @@ const CLOUD = 3400;      // partículas del logo de Skills
 const CLOUD_RES = 110;   // lado del lienzo donde se muestrea cada icono
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/_#';   // descifrado del título de cLoak Studios
 
-/* Máscara de borde «de nube» para el vídeo y la foto de cLoak Studios: una elipse cuyo contorno se rompe con ruido,
-   así la imagen se deshace en jirones hacia la tarjeta en lugar de mostrar un rectángulo. Se genera una vez. */
-let cloudMaskUrl = null;
-function cloudMask() {
-  if (cloudMaskUrl) return cloudMaskUrl;
-  const W = 320, H = 180;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  const img = g.createImageData(W, H);
-  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const noise = (x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
-    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-    const a = hash(xi, yi), b = hash(xi + 1, yi), cc = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
-    return a + (b - a) * u + (cc - a) * v + (a - b - cc + d) * u * v;
-  };
-  const fbm = (x, y) => { let s = 0, a = 0.5; for (let o = 0; o < 4; o++) { s += a * noise(x, y); x *= 2.03; y *= 2.03; a *= 0.5; } return s; };
-  const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const nx = (x / W - 0.5) * 2, ny = (y / H - 0.5) * 2;
-      // superelipse: casi llena el encuadre en el centro de cada lado y se recoge en las esquinas
-      const d = (Math.abs(nx) ** 4 + Math.abs(ny) ** 4) ** (1 / 4);
-      const edge = 1.0 + (fbm(x / 26, y / 26) - 0.5) * 0.26;
-      const a = 1 - smooth(edge - 0.2, edge, d);
-      const i = (y * W + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-      img.data[i + 3] = Math.round(a * 255);
-    }
-  }
-  g.putImageData(img, 0, 0);
-  cloudMaskUrl = c.toDataURL('image/png');
-  return cloudMaskUrl;
-}
-
 /* Panel de detalle: muestra un clon de la sección abierta y se cierra con un gesto de scroll
    (si el contenido no cabe, primero se desplaza y cierra al llegar al extremo). */
 const LIMIT = 30;   // basta un gesto de rueda o un arrastre corto en el extremo del contenido para cerrar
@@ -134,8 +98,6 @@ export class DetailPanel {
     cancelAnimationFrame(this.cloakRaf);
     this.cloakToken = (this.cloakToken ?? 0) + 1;
     this.cloakAlive = null;
-    this.cloakModel?.dispose();
-    this.cloakModel = null;
     this.cloakPhases = null;
     this.el.classList.toggle('is-exp', this.section.id === 'experiencia');
     this.el.classList.toggle('is-cloak', this.section.id === 'cloak-studios');
@@ -415,10 +377,10 @@ export class DetailPanel {
     this.tip.style.transform = `translate(calc(${(cx + hot.x * R + hot.ox).toFixed(1)}px - 50%), ${(cy + hot.y * R + hot.oy + R * 0.92 * hot.s).toFixed(1)}px)`;
   }
 
-  /* «cLoak Studios»: dentro de la tarjeta, la cabecera con la C arriba a la izquierda y, en el centro,
-     cuatro fases que se cambian con flechas: el descenso en vídeo, así se hizo (modelo frente a resultado),
-     el Cervino en 3D y el stack con las cifras. El título se descifra y el lema se revela bajo el ratón («beyond the visible»).
-     Todo se clona de la sección, así que se traduce con el resto. */
+  /* «cLoak Studios»: dentro de la tarjeta, la cabecera con la C arriba a la izquierda y, debajo, dos paneles en fila
+     que se abren al pasar el ratón: así se hizo (modelo frente a resultado, con la barra que se arrastra) y la web
+     (el descenso en vídeo). Abajo, qué es el estudio. El título se descifra y el lema se revela bajo el ratón
+     («beyond the visible»). Todo se clona de la sección, así que se traduce con el resto. */
   cloak() {
     const sec = this.section;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -481,57 +443,44 @@ export class DetailPanel {
     });
     wrap.addEventListener('pointerleave', () => tag.classList.remove('is-near'));
 
-    head.append(h('p', 'contact-meta', this.meta.textContent), brand, h('p', 'contact-lead', sec.querySelector('.section-lead').textContent));
+    head.append(h('p', 'contact-meta', this.meta.textContent), brand);
 
-    // Cuatro fases con flechas: el descenso, así se hizo (modelo frente a resultado), el Cervino en 3D y las cifras.
+    // Dos paneles: así se hizo (modelo frente a resultado) y la web. El que está abierto ocupa más; se abre al pasar
+    // el ratón o con las flechas del teclado.
     const reelSrc = sec.querySelector('.cloak-reel');
     const href = reelSrc.getAttribute('href');
-    const stage = h('div', 'cloak-stage');
-    const phases = [this.cloakVideo(reelSrc, calm, h), this.cloakSplit(calm, h), this.cloakMountainPhase(calm, h), this.cloakFacts(sec, h)];
-    phases.forEach((p) => stage.append(p.el));
-    const arrow = (dir, label) => {
-      const b = h('button', `contact-arrow ${dir < 0 ? 'prev' : 'next'}`);
-      b.type = 'button';
-      b.setAttribute('aria-label', label);
-      b.innerHTML = '<svg viewBox="0 0 56 12" aria-hidden="true"><path d="M7 1 1 6l6 5M1 6h55"/></svg>';
-      b.addEventListener('click', () => this.cloakStep(dir));
-      return b;
-    };
-    // Navegación: solo la fase actual, centrada (número grande y nombre), y cuatro rayas finas de progreso.
-    const nav = h('div', 'cloak-nav');
-    const names = [t('cloak.p1') || 'El descenso', t('cloak.p4') || 'Así se hizo', t('cloak.p2') || 'El Cervino en 3D', t('cloak.p3') || 'Stack y métricas'];
-    const count = h('span', 'cloak-nav-count');
-    const num = h('b', 'cloak-nav-num', '01');
-    count.append(num, h('span', 'cloak-nav-total', ` / 0${names.length}`));
-    const navName = h('span', 'cloak-nav-name', names[0]);
-    navName.setAttribute('aria-live', 'polite');
-    const bars = h('span', 'cloak-nav-bars');
-    const dots = names.map((n, i) => {
-      const d = h('button', 'cloak-dot');
-      d.type = 'button';
-      d.setAttribute('aria-label', `0${i + 1} · ${n}`);
-      d.addEventListener('click', () => this.cloakGo(i));
-      bars.append(d);
-      return d;
+    const panes = h('div', 'cloak-panes');
+    const items = [
+      { phase: this.cloakSplit(calm, h), n: '01', title: t('cloak.how.t') || 'Modelo y render',
+        text: t('cloak.how.d') || 'El mismo plano en Blender: el relieve real del Cervino (swisstopo) y 1.287 fotogramas trazados por rayos con Cycles.' },
+      { phase: this.cloakVideo(reelSrc, calm, h), n: '02', title: t('cloak.web.t') || 'Web',
+        text: t('cloak.web.d') || 'El descenso en la portada de cloakstudios.app, con three.js y WebGPU.' },
+    ];
+    const phases = items.map((it, i) => {
+      const pane = h('div', 'cloak-pane');
+      const cap = h('div', 'cloak-pane-cap');
+      cap.append(h('small', null, it.n), h('b', null, it.title), h('span', null, it.text));
+      pane.append(it.phase.el, cap);
+      pane.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.cloakGo(i); });
+      pane.addEventListener('focusin', () => this.cloakGo(i));
+      panes.append(pane);
+      return { ...it.phase, pane };
     });
-    nav.append(count, navName, bars);
-    this.cloakNav = { num, name: navName, names };
+    const about = h('p', 'cloak-about-text', sec.querySelector('.cloak-about').textContent);
     const link = h('a', 'cloak-link');
     link.append(h('span', 'cloak-link-text', 'cloakstudios.app'), h('span', 'cloak-link-arrow', '↗'));
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener';
     link.append(h('span', 'sr-only', reelSrc.querySelector('.sr-only')?.textContent ?? ''));
-    stage.append(arrow(-1, t('cloak.prev') || 'Fase anterior'), arrow(1, t('cloak.next') || 'Fase siguiente'));
-    wrap.append(head, stage, nav, link);
+    wrap.append(head, panes, about, link);
     this.cloakPhases = phases;
-    this.cloakDots = dots;
     this.cloakIndex = -1;
-    this.cloakGo(this.cloakLast ?? 0, true);
+    this.cloakGo(this.cloakLast ?? 1, true);
+    phases.forEach((p) => p.enter?.(true));
 
     const loop = (now) => {
-      const p = this.cloakPhases?.[this.cloakIndex];
-      p?.frame?.(now);
+      for (const p of this.cloakPhases ?? []) p.frame?.(now);
       this.cloakRaf = requestAnimationFrame(loop);
     };
     cancelAnimationFrame(this.cloakRaf);
@@ -555,80 +504,50 @@ export class DetailPanel {
     return wrap;
   }
 
-  /* Cambia de fase en el detalle de cLoak Studios. */
+  /* Abre otro panel en el detalle de cLoak Studios. */
   cloakStep(dir) {
     const n = this.cloakPhases.length;
     this.cloakGo((this.cloakIndex + dir + n) % n);
   }
 
-  cloakGo(i, first = false) {
+  cloakGo(i) {
     if (i === this.cloakIndex) return;
-    const prev = this.cloakPhases[this.cloakIndex];
-    prev?.leave?.();
-    this.cloakPhases.forEach((p, k) => {
-      p.el.classList.toggle('is-on', k === i);
-      p.el.toggleAttribute('inert', k !== i);
-    });
-    this.cloakDots.forEach((d, k) => {
-      d.classList.toggle('on', k === i);
-      d.setAttribute('aria-current', k === i ? 'step' : 'false');
-    });
-    // Número y nombre de la fase: el número entra deslizándose y el nombre se descifra.
-    const { num, name, names } = this.cloakNav;
-    num.textContent = `0${i + 1}`;
-    num.classList.remove('is-swap');
-    void num.offsetWidth;
-    num.classList.add('is-swap');
-    const text = names[i];
-    if (first || matchMedia('(prefers-reduced-motion: reduce)').matches) name.textContent = text;
-    else {
-      const t0 = performance.now();
-      const token = (this.cloakNavToken = (this.cloakNavToken ?? 0) + 1);
-      const step = (now) => {
-        if (token !== this.cloakNavToken) return;
-        const k = Math.min(1, (now - t0) / 520);
-        const n = Math.floor(k * text.length);
-        let out = text.slice(0, n);
-        for (let c = n; c < text.length; c++) out += text[c] === ' ' ? ' ' : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-        name.textContent = out;
-        if (k < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }
+    this.cloakPhases.forEach((p, k) => p.pane.classList.toggle('is-on', k === i));
     this.cloakIndex = i;
     this.cloakLast = i;
-    this.cloakPhases[i].enter?.(first);
   }
 
-  /* Fase 1: la web en vídeo, en bucle: la carga, el «Bienvenido» y el descenso hasta la cima. Lleva ya el marcador
-     de la propia web, así que no se le pone otro encima. */
+  /* Panel de la web: el descenso en vídeo. Los primeros 12 s son la pantalla de carga y el «Bienvenido», todo en
+     blanco: se repite solo el tramo de la montaña. */
   cloakVideo(reelSrc, calm, h) {
-    const el = h('div', 'cloak-phase p-video');
-    const frame = h('div', 'split-frame is-video');
-    frame.style.setProperty('--cloud', `url(${cloudMask()})`);
+    const FROM = 12;
+    const el = h('div', 'cloak-media');
     const video = reelSrc.querySelector('video').cloneNode(true);
     video.className = 'phase-video';
+    video.loop = false;
+    video.preload = 'auto';
+    video.removeAttribute('poster');   // el póster es la pantalla de carga, en blanco
     video.disablePictureInPicture = true;   // sin los botones del navegador encima (imagen en imagen)
     video.setAttribute('disableremoteplayback', '');
-    frame.append(video);
-    el.append(frame);
+    const jump = () => { if (video.currentTime < FROM - 0.3) video.currentTime = FROM; };
+    video.addEventListener('loadedmetadata', jump);
+    video.addEventListener('timeupdate', jump);
+    video.addEventListener('ended', () => { video.currentTime = FROM; if (!calm) video.play().catch(() => {}); });
+    el.append(video);
     this.reel = video;
     return {
       el,
-      enter: () => { if (!calm) video.play().catch(() => {}); },
+      enter: () => { jump(); if (!calm) video.play().catch(() => {}); },
       leave: () => video.pause(),
     };
   }
 
-  /* Fase 2: así se hizo. Una foto del mismo plano en dos versiones apiladas (arriba el render final de Cycles,
+  /* Panel de así se hizo. Una foto del mismo plano en dos versiones apiladas (arriba el render final de Cycles,
      abajo el modelo técnico de Blender) que una barra separa: se arrastra para comparar. En reposo se mece sola. */
   cloakSplit(calm, h) {
-    const el = h('div', 'cloak-phase p-split');
+    const el = h('div', 'cloak-media');
     const frame = h('div', 'split-frame');
-    frame.style.setProperty('--cloud', `url(${cloudMask()})`);
     const canvas = h('canvas', 'split-canvas');
-    canvas.width = 1280;
-    canvas.height = 720;
     const howText = t('cloak.how') || 'Así se hizo: el mismo plano en Blender, del modelo al render final';
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', howText);
@@ -678,60 +597,26 @@ export class DetailPanel {
       enter: () => { drawn = -1; },
       frame: (now) => {
         if (!touched && !calm) set(0.5 + 0.22 * Math.sin(now * 0.0009));
-        if (!img.complete || !img.naturalWidth || drawn === split) return;
+        if (!img.complete || !img.naturalWidth) return;
+        // El lienzo sigue el tamaño del panel, que cambia al abrirse y cerrarse.
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const W = Math.max(1, Math.round(frame.clientWidth * dpr));
+        const H = Math.max(1, Math.round(frame.clientHeight * dpr));
+        if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; drawn = -1; }
+        if (drawn === split) return;
         drawn = split;
+        // Cada mitad de la foto cubre el panel entero (como object-fit: cover), centrada.
         const sw = img.naturalWidth;
         const sh = img.naturalHeight / 2;
-        const x = Math.round(split * 1280);
+        const k = Math.max(W / sw, H / sh);
+        const vw = W / k;
+        const vh = H / k;
+        const x0 = (sw - vw) / 2;
+        const y0 = (sh - vh) / 2;
+        const x = Math.round(split * W);
         // izquierda: el modelo (mitad de abajo); derecha: el resultado (mitad de arriba)
-        if (x > 0) ctx.drawImage(img, 0, sh, (x / 1280) * sw, sh, 0, 0, x, 720);
-        if (x < 1280) ctx.drawImage(img, (x / 1280) * sw, 0, sw - (x / 1280) * sw, sh, x, 0, 1280 - x, 720);
-      },
-    };
-  }
-
-  /* Fase 3: el Cervino en 3D (la malla de la web, recortada a la cima), que se gira arrastrando.
-     El visor se crea la primera vez que se ve. */
-  cloakMountainPhase(calm, h) {
-    const el = h('div', 'cloak-phase p-model');
-    const canvas = h('canvas', 'model-canvas');
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', t('cloak.p2') || 'El Cervino en 3D');
-    el.append(canvas, h('span', 'model-hint', `⟲ ${t('cloak.spin') || 'Arrastra para girar'} · swissALTI3D © swisstopo`));
-    const phase = {
-      el,
-      enter: async () => {
-        if (!this.cloakModel) {
-          const { CloakMountain } = await import('./CloakMountain.js');
-          if (!el.isConnected || this.cloakPhases?.[this.cloakIndex] !== phase) return;
-          this.cloakModel = new CloakMountain(canvas, { calm });
-        }
-        this.cloakModel.start();
-      },
-      leave: () => this.cloakModel?.stop(),
-    };
-    return phase;
-  }
-
-  /* Fase 4: cifras reales del proyecto (cuentan al aparecer) y el stack. Se clonan de la sección. */
-  cloakFacts(sec, h) {
-    const el = h('div', 'cloak-phase p-facts');
-    const facts = sec.querySelector('.cloak-facts').cloneNode(true);
-    el.append(facts);
-    const nums = [...facts.querySelectorAll('[data-count]')];
-    const fmt = (v, dec) => new Intl.NumberFormat(currentLang() === 'en' ? 'en-GB' : 'es-ES',
-      { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: 'always' }).format(v);
-    let t0 = 0;
-    return {
-      el,
-      enter: () => { t0 = performance.now(); el.classList.remove('is-shown'); void el.offsetWidth; el.classList.add('is-shown'); },
-      frame: (now) => {
-        const k = Math.min(1, (now - t0) / 1300);
-        const e = 1 - (1 - k) ** 3;
-        nums.forEach((n) => {
-          const dec = Number(n.dataset.dec || 0);
-          n.textContent = fmt(Number(n.dataset.count) * e, dec) + (n.dataset.unit ?? '');
-        });
+        if (x > 0) ctx.drawImage(img, x0, sh + y0, (x / W) * vw, vh, 0, 0, x, H);
+        if (x < W) ctx.drawImage(img, x0 + (x / W) * vw, y0, vw - (x / W) * vw, vh, x, 0, W - x, H);
       },
     };
   }
@@ -882,8 +767,6 @@ export class DetailPanel {
     cancelAnimationFrame(this.cloakRaf);
     this.cloakToken = (this.cloakToken ?? 0) + 1;
     this.cloakAlive = null;
-    this.cloakModel?.dispose();
-    this.cloakModel = null;
     this.cloakPhases = null;
     clearInterval(this.clockTimer);
     cancelAnimationFrame(this.hiveRaf);

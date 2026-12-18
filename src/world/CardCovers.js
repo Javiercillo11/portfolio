@@ -182,13 +182,17 @@ function skills(section) {
    El shader apaga la portada hacia la izquierda, así que el contenido se apoya a la derecha. */
 const BAND = { top: 58, bottom: 134 };
 
-function label(ctx, text, x, y, size, color, a, align = 'left', weight = 600) {
+function label(ctx, text, x, y, size, color, a, align = 'left', weight = 600, spacing = 0) {
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.textAlign = align;
+  ctx.letterSpacing = `${spacing}px`;
   ctx.fillStyle = rgba(color, a);
   ctx.fillText(text, x, y);
   ctx.textAlign = 'left';
+  ctx.letterSpacing = '0px';
 }
+
+const smooth = (a, b, x) => ease(clamp01((x - a) / (b - a)));
 
 /* Experiencia: el plano de metro del detalle en pequeño, con sus estaciones de verdad (año y empresa).
    El tren recorre la línea principal y enciende cada tramo con el color del puesto; la línea del
@@ -289,13 +293,11 @@ function experience(section) {
   };
 }
 
-/* Proyectos: las capturas reales en ventanitas de navegador que pasan en fila, como un carrusel,
-   cada una con su nombre en la barra y teñida del color del proyecto. */
+/* Proyectos: cada proyecto llena la tarjeta unos segundos con su captura, a todo color, y da paso al
+   siguiente con una cortina. Sin rótulos: solo las capturas y el título de la tarjeta, centrado. */
 function projects(section) {
   const items = [...section.querySelectorAll('.project')].map((card) => {
-    // El título se lee al pintar: así sigue al cambio de idioma.
-    const h3 = card.querySelector('h3');
-    const item = { get title() { return h3?.textContent.trim() ?? ''; }, tint: card.dataset.tint || '#55dfff', img: null };
+    const item = { img: null };
     if (card.dataset.shot) {
       const im = new Image();
       im.onload = () => { item.img = im; };
@@ -304,55 +306,27 @@ function projects(section) {
     return item;
   });
   const n = Math.max(items.length, 1);
-  const w = 124; const h = 78; const gap = 14;
-  const span = (w + gap) * n;
-  const y = BAND.top - 2;
-  return (ctx, t) => {
-    ctx.globalCompositeOperation = 'source-over';
-    const shift = (t * 22) % span;
-    for (let c = 0; c < n + 3; c++) {
-      const x = 512 - shift + (c - 2) * (w + gap) - 40;
-      if (x > 512 || x + w < 120) continue;
-      const it = items[((c % n) + n) % n];
-      // Las ventanas se funden al acercarse a la izquierda, donde va el título.
-      const fade = clamp01((x - 120) / 120) * clamp01((512 - x - 10) / 40);
-      const centre = Math.exp(-((((x + w / 2) - 390) / 110) ** 2));
-      ctx.globalAlpha = fade;
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.clip();
-      ctx.fillStyle = '#060b22';
-      ctx.fillRect(x, y, w, h);
-      if (it.img) {
-        // Captura recortada al hueco, en blanco y negro y teñida del color del proyecto.
-        const ih = (it.img.height / it.img.width) * w;
-        ctx.filter = 'grayscale(1) contrast(1.1) brightness(0.9)';
-        ctx.drawImage(it.img, x, y + 16, w, ih);
-        ctx.filter = 'none';
-        ctx.globalCompositeOperation = 'color';
-        ctx.fillStyle = rgba(it.tint, 0.75);
-        ctx.fillRect(x, y, w, h);
-        ctx.globalCompositeOperation = 'source-over';
-      }
-      // Línea de barrido que baja por la captura.
-      const sy = y + 16 + ((t * 0.5 + c * 0.37) % 1) * (h - 16);
-      ctx.fillStyle = rgba('#ffffff', 0.18);
-      ctx.fillRect(x, sy, w, 2);
-      // Barra de la ventana con los tres puntos y el nombre.
-      ctx.fillStyle = 'rgba(6,11,34,0.92)';
-      ctx.fillRect(x, y, w, 16);
-      ['#ff5f7a', '#ffd23f', '#2fd08a'].forEach((col, j) => {
-        ctx.fillStyle = rgba(col, 0.95);
-        ctx.beginPath(); ctx.arc(x + 9 + j * 8, y + 8, 2.4, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.restore();
-      ctx.globalAlpha = fade;
-      ctx.strokeStyle = rgba(it.tint, 0.6 + 0.4 * centre);
-      ctx.lineWidth = 1.5 + centre;
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.stroke();
-      label(ctx, it.title.length > 15 ? `${it.title.slice(0, 14)}…` : it.title, x + 33, y + 11.5, 8.5, '#e6f2ff', 0.95, 'left', 600);
-    }
-    ctx.globalAlpha = 1;
+  const D = 3.4;   // segundos por proyecto
+  const full = (ctx, it, zoom, dx) => {
+    const w = CW * zoom; const h = CH * zoom;
+    if (it?.img) ctx.drawImage(it.img, (CW - w) / 2 + dx, (CH - h) / 2, w, h);
   };
+  const draw = (ctx, t) => {
+    ctx.globalCompositeOperation = 'source-over';
+    const k = Math.floor(t / D) % n; const nx = (k + 1) % n;
+    const u = (t / D) % 1;
+    const e = ease(smooth(0.8, 1, u));
+    const split = CW * (1 - e);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, split, CH); ctx.clip(); full(ctx, items[k], 1.04 + 0.05 * u, -40 * e); ctx.restore();
+    if (e > 0) { ctx.save(); ctx.beginPath(); ctx.rect(split, 0, CW - split, CH); ctx.clip(); full(ctx, items[nx], 1.04, 40 * (1 - e)); ctx.restore(); }
+    // Un atenuado ligero: el vidrio ya oscurece la franja del título.
+    ctx.fillStyle = 'rgba(0,0,0,.24)';
+    ctx.fillRect(0, 0, CW, CH);
+    if (e > 0 && e < 1) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(split - 1, 0, 1.5, CH); }
+  };
+  draw.still = 1;   // fotograma fijo (movimiento reducido): el primer proyecto, sin cortina
+  draw.ready = () => items.every((it) => it.img);
+  return draw;
 }
 
 /* Formación: el grafo de jobs de la ejecución de GitHub Actions del detalle. Tres fases en columnas
@@ -472,23 +446,53 @@ function contact() {
   };
 }
 
+/* cLoak Studios: el plano del Cervino de su web, mitad modelo (malla y curvas de nivel) y mitad render final,
+   con la cortina del comparador del detalle yendo y viniendo. Sin rótulos: el logo en 3D flota en el centro
+   (CardLogo, en la escena). */
+const CLOAK_LOGO = { x: 256, y: 160, w: 250 };   // centro y ancho del logo en el lienzo
 function cloak() {
-  // El logo en 3D flota delante del vidrio (CardLogo, en la escena); aquí solo su halo y las motas que lo orbitan.
-  const cx = 256; const cy = 143;   // centro del logo en el lienzo (centro de la tarjeta, y 0,08)
-  return (ctx, t) => {
-    ctx.globalCompositeOperation = 'lighter';
-    glowDot(ctx, cx, cy, 200, '#d400f0', 0.24 + 0.07 * Math.sin(t * 1.6));
-    for (let k = 0; k < 26; k++) {
-      const a = t * (0.35 + 0.25 * hash(k)) + k * 2.4;
-      const rx = 185 + 30 * hash(k + 5);
-      const x = cx + Math.cos(a) * rx;
-      const y = cy + Math.sin(a) * rx * 0.3;
-      const front = Math.sin(a) > 0;
-      ctx.fillStyle = rgba(k % 3 ? '#d400f0' : '#c4b5fd', front ? 0.9 : 0.35);
-      ctx.beginPath(); ctx.arc(x, y, front ? 2 : 1.3, 0, Math.PI * 2); ctx.fill();
+  // cloak-split.webp: arriba el render (1280 × 720), abajo el mismo plano en modelo.
+  let split = null;
+  const im = new Image();
+  im.onload = () => { split = im; };
+  im.src = `${import.meta.env.BASE_URL}cloak-split.webp`;
+  const draw = (ctx, t) => {
+    ctx.globalCompositeOperation = 'source-over';
+    const sx = 256 + 190 * Math.sin(t * 0.45);
+    const zoom = 1.03 + 0.02 * Math.sin(t * 0.2);
+    const dw = 569 * zoom; const dh = 320 * zoom; const dx = (CW - dw) / 2; const dy = (CH - dh) / 2 + 6;
+    if (split) {
+      ctx.drawImage(split, 0, 720, 1280, 720, dx, dy, dw, dh);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(sx, 0, CW - sx, CH); ctx.clip();
+      ctx.drawImage(split, 0, 0, 1280, 720, dx, dy, dw, dh);
+      // El render, con sus nubes blancas, se rebaja y se tiñe de violeta para que no queme el vidrio.
+      ctx.fillStyle = 'rgba(30,8,58,.42)';
+      ctx.fillRect(sx, 0, CW - sx, CH);
+      ctx.restore();
     }
+    // Un velo oscuro en el centro, detrás del logo, para que se lea sobre las nubes.
+    const v = ctx.createRadialGradient(256, 160, 30, 256, 160, 230);
+    v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,.15)');
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, CW, CH);
+    // Cortina del comparador.
+    ctx.globalCompositeOperation = 'lighter';
+    glowDot(ctx, sx, 160, 60, '#d400f0', 0.3);
+    ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, 'rgba(240,107,255,0)'); g.addColorStop(0.15, 'rgba(240,107,255,.9)'); g.addColorStop(0.85, 'rgba(240,107,255,.9)'); g.addColorStop(1, 'rgba(240,107,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(sx - 0.75, 0, 1.5, CH);
   };
+  draw.still = 0;   // fotograma fijo: la cortina en el centro
+  draw.ready = () => !!split;
+  return draw;
 }
+
+/* Portadas compuestas para la tarjeta entera: no se reencuadran.
+   band: conservan la banda oscura del vidrio detrás del título centrado (sin ella, la portada va sin banda). */
+const FULL = { proyectos: { band: true }, 'cloak-studios': {} };
 
 /* Recuadro que ocupa el dibujo de una portada (unión de varios momentos de su animación) y la escala
    y el desplazamiento para que llene el lienzo con un pequeño margen. */
@@ -531,12 +535,14 @@ export class CardCovers {
     this.cards = cards;
     this.reduced = reducedMotion;
     this.interval = low ? 1 / 20 : 1 / 30;
+    // Lienzo al doble (1024 × 640) salvo en calidad baja: las portadas llevan rótulos pequeños y capturas.
+    const K = this.k = low ? 1 : 2;
     this.items = sections.map((section, i) => {
       const make = FACTORIES[section.id];
       if (!make) return null;
       const canvas = document.createElement('canvas');
-      canvas.width = CW;
-      canvas.height = CH;
+      canvas.width = CW * K;
+      canvas.height = CH * K;
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.minFilter = THREE.LinearFilter;
@@ -544,13 +550,21 @@ export class CardCovers {
       const card = cards[i];
       card.uniforms.uCover.value = texture;
       card.uniforms.uHasCover.value = 1;
-      return { ctx: canvas.getContext('2d'), texture, draw: make(section), card, clock: 0, drawn: false };
+      const full = FULL[section.id];
+      if (full) {
+        card.uniforms.uBand.value = full.band ? 1 : 0;
+      }
+      return { ctx: canvas.getContext('2d'), texture, draw: make(section, i), card, clock: 0, drawn: false, done: false, full: !!full };
     });
     // Cada dibujo ocupa solo una parte del lienzo: se mide y se amplía para que llene toda la tarjeta.
-    this.items.forEach((item) => { if (item) item.fit = fitOf(item); });
-    // cLoak Studios: su logo en 3D delante del vidrio, en el centro del halo de la portada (x 256, y 143 del lienzo).
+    this.items.forEach((item) => { if (item) item.fit = item.full ? { s: 1, x: 0, y: 0 } : fitOf(item); });
+    // cLoak Studios: su logo en 3D delante del vidrio, en el centro (CLOAK_LOGO, en píxeles del lienzo).
     const ci = sections.findIndex((s) => s.id === 'cloak-studios');
-    this.logo = ci >= 0 ? new CardLogo(cards[ci]) : null;
+    const u = cards[ci]?.uniforms.uSize.value;   // tamaño de la tarjeta, en metros
+    this.logo = ci >= 0 ? new CardLogo(cards[ci], {
+      at: new THREE.Vector3((CLOAK_LOGO.x / CW - 0.5) * u.x, (0.5 - CLOAK_LOGO.y / CH) * u.y, 0.17),
+      width: (CLOAK_LOGO.w / CW) * u.x,
+    }) : null;
   }
 
   update(time, dt) {
@@ -560,7 +574,8 @@ export class CardCovers {
       const u = item.card.uniforms;
       // Solo se pintan las tarjetas que se ven en la hélice; en el detalle la portada se apaga.
       if (!item.card.group.visible || u.uDetail.value > 0.99) continue;
-      if (this.reduced && item.drawn) continue;
+      // Con movimiento reducido basta un fotograma, pero se repite hasta que han cargado sus imágenes.
+      if (this.reduced && item.drawn && item.done) continue;
       item.clock += dt;
       if (item.drawn && item.clock < this.interval) continue;
       item.clock = 0;
@@ -568,12 +583,14 @@ export class CardCovers {
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, CW, CH);
+      const K = this.k;
+      ctx.clearRect(0, 0, CW * K, CH * K);
       ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, CW, CH);
+      ctx.fillRect(0, 0, CW * K, CH * K);
       const { s, x, y } = item.fit;
-      ctx.setTransform(s, 0, 0, s, x, y);
-      item.draw(ctx, this.reduced ? 3.2 : time, `#${u.uTint.value.getHexString()}`, `#${u.uTintB.value.getHexString()}`);
+      ctx.setTransform(s * K, 0, 0, s * K, x * K, y * K);
+      item.done = item.draw.ready ? item.draw.ready() : true;
+      item.draw(ctx, this.reduced ? item.draw.still ?? 3.2 : time, `#${u.uTint.value.getHexString()}`, `#${u.uTintB.value.getHexString()}`);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       item.texture.needsUpdate = true;
       item.drawn = true;

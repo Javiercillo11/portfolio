@@ -1,21 +1,19 @@
-/* «Proyectos» como un prisma holográfico de cuatro caras sobre una base de proyector, en el centro de la
-   tarjeta. Cada cara es un proyecto con su captura, tintada y con líneas de barrido. En reposo el prisma
-   queda algo girado, de modo que se ve la cara actual y el canto de la siguiente. Las flechas (o arrastrar)
-   lo giran 90°, y cada 4 s pasa solo al siguiente. La cara de delante se abre al pulsarla: la demo si está publicada (a[data-live]) y si no
-   el repositorio; al pasar por encima aparece el rótulo. Debajo, como en la cartela de un museo, el nombre
-   y una frase (data-tagline). Todo sale del HTML de la sección, así que se traduce con el resto. */
+/* «Proyectos»: las capturas de los proyectos llenan la tarjeta entera, una cada vez, y se funden de una a otra.
+   Abajo a la izquierda, el número, el nombre y la descripción del proyecto; abajo a la derecha, las flechas y
+   el progreso. Cada AUTO ms pasa solo al siguiente (se para con el ratón encima o con el foco dentro), y se
+   puede arrastrar con el dedo. Pulsar la captura abre el proyecto: la demo si está publicada (a[data-live]) y
+   si no el repositorio. Todo sale del HTML de la sección, así que se traduce con el resto.
+   (Antes era un prisma holográfico; la clase conserva el nombre y la interfaz que usa DetailPanel.) */
 
 const TEXT = {
-  es: { prev: 'Proyecto anterior', next: 'Proyecto siguiente', demo: 'Demo', code: 'Código', live: 'Abrir la demo', repo: 'Ver el código', newTab: '(se abre en una pestaña nueva)' },
-  en: { prev: 'Previous project', next: 'Next project', demo: 'Demo', code: 'Code', live: 'Open the demo', repo: 'See the code', newTab: '(opens in a new tab)' },
+  es: { prev: 'Proyecto anterior', next: 'Proyecto siguiente', demo: 'Abrir la demo', code: 'Ver el código', newTab: '(se abre en una pestaña nueva)' },
+  en: { prev: 'Previous project', next: 'Next project', demo: 'Open the demo', code: 'See the code', newTab: '(opens in a new tab)' },
 };
-/* Flechas: un chevron dentro de un rombo (el rombo lo dibuja el CSS). */
 const CHEVRON = {
   prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>',
 };
-const AUTO = 4000;   // ms entre un proyecto y el siguiente
-const YAW = 20;   // giro en reposo, en grados: asoma la cara del proyecto siguiente
+const AUTO = 5000;   // ms entre un proyecto y el siguiente
 
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -24,6 +22,7 @@ const h = (tag, cls, text) => {
   return el;
 };
 const mod = (n, m) => ((n % m) + m) % m;
+const pad = (n) => String(n).padStart(2, '0');
 
 export class Prism {
   constructor(section, meta, lang, start = 0) {
@@ -35,59 +34,55 @@ export class Prism {
       const repo = [...card.querySelectorAll('.links a')].find((a) => !a.hasAttribute('data-live'));
       return {
         title: card.querySelector('h3').textContent.trim(),
-        tagline: card.dataset.tagline || card.querySelector('p').textContent.trim(),
+        text: card.querySelector('p')?.textContent.trim() || card.dataset.tagline || '',
+        kicker: card.querySelector('.project-kicker')?.textContent.trim() ?? '',
         shot: card.dataset.shot,
         tint: card.dataset.tint || '#55dfff',
-        light: card.hasAttribute('data-shot-light'),   // captura clara: se invierte para que se lea como holograma
         url: (live ?? repo)?.href ?? '',
         live: Boolean(live),
       };
     });
     this.n = this.items.length;
-    this.target = this.pos = start;
-    this.shown = -1;
+    this.cur = mod(start, this.n);
     this.el = this.build(section, meta);
   }
 
-  /* Índice del proyecto que queda (o quedará) delante. */
-  get index() { return mod(Math.round(this.target), this.n); }
+  get index() { return this.cur; }
 
   build(section, meta) {
     const t = this.t;
     const wrap = h('div', 'prj');
-    const head = h('header', 'contact-head');
-    head.append(h('p', 'contact-meta', meta), h('h2', 'contact-title', section.querySelector('.section-title').textContent));
 
-    // Escenario: base de proyector (anillo, haz de luz) y el prisma con cuatro caras y dos tapas.
+    // Capturas: una capa por proyecto, a toda la tarjeta; solo la actual es visible.
     const stage = (this.stage = h('div', 'prj-stage'));
-    const base = h('div', 'prj-base');
-    base.append(h('i', 'prj-ring'), h('i', 'prj-ring is-inner'), h('i', 'prj-lens'));
-    const spin = h('div', 'prj-spin');
-    const prism = (this.prism = h('div', 'prj-prism'));
-    prism.append(h('div', 'prj-cap is-top'), h('div', 'prj-cap is-bottom'));
-    this.faces = this.items.map((it, i) => {
-      const f = h('button', 'prj-face');
-      f.type = 'button';
-      f.style.setProperty('--tint', it.tint);
-      f.style.setProperty('--i', i);
-      f.classList.toggle('is-light', it.light);
+    this.slides = this.items.map((it, i) => {
+      const b = h('button', 'prj-slide');
+      b.type = 'button';
+      b.style.setProperty('--tint', it.tint);
       const img = h('img');
       img.src = it.shot;
       img.alt = '';
       img.decoding = 'async';
-      const cta = h('span', 'prj-face-cta', it.live ? `▶ ${t.demo}` : `</> ${t.code}`);
+      const cta = h('span', 'prj-cta', `↗ ${it.live ? t.demo : t.code}`);
       cta.setAttribute('aria-hidden', 'true');
-      f.append(img, cta);
-      f.addEventListener('click', () => { if (!this.dragged) this.activate(i); });
-      prism.append(f);
-      return f;
+      b.append(img, cta);
+      b.setAttribute('aria-label', `${it.live ? t.demo : t.code}: ${it.title} ${t.newTab}`);
+      b.addEventListener('click', () => { if (!this.dragged && it.url) window.open(it.url, '_blank', 'noopener'); });
+      stage.append(b);
+      return b;
     });
-    spin.append(prism);
-    const beam = h('div', 'prj-beam');
-    for (let k = 0; k < 7; k++) { const m = h('i'); m.style.setProperty('--k', k); beam.append(m); }   // motas que suben por el haz
-    stage.append(beam, base, spin);
 
-    // Cartela: flecha · número, nombre y frase · flecha; y los puntos debajo.
+    const head = h('header', 'contact-head');
+    head.append(h('p', 'contact-meta', meta), h('h2', 'contact-title', section.querySelector('.section-title').textContent));
+
+    // Pie: nombre y descripción a la izquierda; flechas y progreso a la derecha.
+    const info = (this.info = h('div', 'prj-info'));
+    info.setAttribute('aria-live', 'polite');
+    this.kicker = h('p', 'prj-kicker');
+    this.title = h('h3', 'prj-title');
+    this.text = h('p', 'prj-text');
+    info.append(this.kicker, this.title, this.text);
+
     const arrow = (cls, label, dir) => {
       const b = h('button', `prj-arrow ${cls}`);
       b.type = 'button';
@@ -96,133 +91,99 @@ export class Prism {
       b.addEventListener('click', () => this.step(dir));
       return b;
     };
-    const plate = h('div', 'prj-plate');
-    const info = (this.info = h('div', 'prj-info'));
-    info.setAttribute('aria-live', 'polite');
-    this.title = h('h3', 'prj-title');
-    this.tagline = h('p', 'prj-tagline');
-    info.append(this.title, this.tagline);
-    plate.append(arrow('prev', t.prev, -1), info, arrow('next', t.next, 1));
+    const nav = h('div', 'prj-nav');
+    this.bars = this.items.map((it, i) => {
+      const b = h('button', 'prj-bar');
+      b.type = 'button';
+      b.setAttribute('aria-label', it.title);
+      b.addEventListener('click', () => this.goTo(i));
+      return b;
+    });
+    const bars = h('div', 'prj-bars');
+    bars.append(...this.bars);
+    nav.append(arrow('prev', t.prev, -1), bars, arrow('next', t.next, 1));
 
-    // Pase automático: se para mientras el ratón está sobre el prisma o el foco del teclado dentro de la tarjeta.
+    // Pase automático: se para mientras el ratón está encima o el foco del teclado dentro.
     this.hover = false;
-    stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { this.hover = true; this.schedule(); } });
-    stage.addEventListener('pointerleave', () => { this.hover = false; this.schedule(); });
+    wrap.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { this.hover = true; this.schedule(); } });
+    wrap.addEventListener('pointerleave', () => { this.hover = false; this.schedule(); });
     wrap.addEventListener('focusin', () => this.schedule());
     wrap.addEventListener('focusout', () => requestAnimationFrame(() => this.schedule()));
 
-    // Arrastrar gira el prisma con el dedo; al soltar se asienta en la cara más cercana.
+    // Arrastrar en horizontal pasa de proyecto.
     let drag = null;
     stage.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      drag = { x: e.clientX, t0: this.target, w: stage.clientWidth };
+      drag = { x: e.clientX, w: stage.clientWidth };
       this.dragged = false;
     });
-    this.onMove = (e) => {
+    this.onMove = (e) => { if (drag && Math.abs(e.clientX - drag.x) > 8) this.dragged = true; };
+    this.onUp = (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > 6) this.dragged = true;
-      if (this.dragged) { this.target = drag.t0 - dx / (drag.w * 0.45); this.wake(); }
-    };
-    this.onUp = () => {
-      if (!drag) return;
+      const w = drag.w;
       drag = null;
-      if (this.dragged) { this.target = Math.round(this.target); this.update(); this.wake(); }
-      this.schedule();
+      if (this.dragged && Math.abs(dx) > w * 0.08) this.step(dx < 0 ? 1 : -1);
     };
     addEventListener('pointermove', this.onMove);
     addEventListener('pointerup', this.onUp);
 
-    wrap.append(head, stage, plate);
+    wrap.append(stage, head, info, nav);
     return wrap;
   }
 
-  mount(intro) {
+  mount() {
     this.update();
-    // Entrada: el prisma llega girando media vuelta y se para en el proyecto actual.
-    if (intro && !this.calm) this.pos = this.target - 2.5;
-    this.frame();
-    this.wake();
     this.schedule();
   }
 
-  /* Cada AUTO ms pasa al siguiente proyecto; cualquier giro reinicia la cuenta. */
+  /* Cada AUTO ms pasa al siguiente proyecto; cualquier cambio reinicia la cuenta. */
   schedule() {
     clearTimeout(this.timer);
+    this.el.classList.remove('is-timing');
     const keyboard = this.el.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     if (this.calm || this.stopped || this.hover || keyboard) return;
+    void this.el.offsetWidth;
+    this.el.classList.add('is-timing');   // la barra del proyecto actual se llena en AUTO ms
     this.timer = setTimeout(() => this.step(1), AUTO);
   }
 
-  step(dir) { this.target = Math.round(this.target) + dir; this.update(); this.wake(); this.schedule(); }
+  step(dir) { this.goTo(this.cur + dir); }
 
   goTo(i) {
-    const d = mod(i - this.index + 2, this.n) - 2;   // por el lado más corto
-    if (d) this.step(d);
-  }
-
-  /* La cara de delante abre el proyecto; las demás giran el prisma hasta ellas. */
-  activate(i) {
-    if (i === this.index && Math.abs(this.pos - this.target) < 0.1) {
-      const url = this.items[i].url;
-      if (url) window.open(url, '_blank', 'noopener');
-    } else this.goTo(i);
+    const next = mod(i, this.n);
+    if (next !== this.cur) { this.cur = next; this.update(); }
+    this.schedule();
   }
 
   update() {
-    const i = this.index;
-    if (i === this.shown) return;
-    this.shown = i;
-    const it = this.items[i], t = this.t;
-    this.title.textContent = it.title;
-    this.tagline.textContent = it.tagline;
+    const i = this.cur;
+    const it = this.items[i];
     this.el.style.setProperty('--tint', it.tint);
-    this.faces.forEach((f, k) => {
-      const p = this.items[k];
-      f.setAttribute('aria-label', k === i ? `${p.live ? t.live : t.repo}: ${p.title} ${t.newTab}` : p.title);
+    this.el.style.setProperty('--auto', `${AUTO}ms`);
+    this.kicker.textContent = `${pad(i + 1)} / ${pad(this.n)} · ${it.kicker}`;
+    this.title.textContent = it.title;
+    this.text.textContent = it.text;
+    this.slides.forEach((s, k) => {
+      const on = k === i;
+      s.classList.toggle('is-on', on);
+      s.tabIndex = on ? 0 : -1;
+      s.setAttribute('aria-hidden', String(!on));
     });
-    // El texto entra de nuevo y el proyector da un destello al cambiar de proyecto.
+    this.bars.forEach((b, k) => {
+      b.classList.toggle('is-on', k === i);
+      b.classList.toggle('is-done', k < i);
+      b.setAttribute('aria-current', k === i ? 'true' : 'false');
+    });
+    // El texto entra de nuevo al cambiar de proyecto.
     this.info.classList.remove('is-swap');
-    this.stage.classList.remove('is-flash');
     void this.info.offsetWidth;
     this.info.classList.add('is-swap');
-    this.stage.classList.add('is-flash');
-  }
-
-  wake() {
-    if (this.raf || this.stopped) return;
-    this.last = performance.now();
-    this.raf = requestAnimationFrame((now) => this.tick(now));
-  }
-
-  tick(now) {
-    const dt = Math.min(0.05, (now - this.last) / 1000);
-    this.last = now;
-    const k = this.calm ? 1 : 1 - Math.exp(-dt * 6);
-    this.pos += (this.target - this.pos) * k;
-    if (Math.abs(this.target - this.pos) < 0.0005) this.pos = this.target;
-    this.frame();
-    this.raf = this.pos === this.target ? 0 : requestAnimationFrame((t) => this.tick(t));
-  }
-
-  frame() {
-    this.prism.style.setProperty('--turn', `${-this.pos * 90 - YAW}deg`);
-    const settled = Math.abs(this.pos - this.target) < 0.03;
-    this.faces.forEach((f, i) => {
-      // Cuánto mira cada cara a la cámara, contando el giro de reposo.
-      const c = Math.max(0, Math.cos(((i - this.pos) * 90 + YAW) * Math.PI / 180));
-      f.style.opacity = (0.1 + 0.9 * c ** 1.2).toFixed(3);
-      const front = settled && i === this.index;
-      f.classList.toggle('is-front', front);
-      f.tabIndex = front ? 0 : -1;
-    });
   }
 
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
     removeEventListener('pointermove', this.onMove);
     removeEventListener('pointerup', this.onUp);
   }

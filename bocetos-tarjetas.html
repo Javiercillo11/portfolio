@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocetos · tarjetas de Experiencia, Proyectos y cLoak Studios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kode+Mono:wght@400&family=Martian+Mono:wght@300;400;600;700&family=Michroma&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020306; --panel: #070b16; --line: rgba(191, 227, 255, .12); --core: #bfe3ff; --soft: #8fb0e6;
+    --dim: #7f95bf; --accent: #35e0ff; --title: 'Kode Mono', ui-monospace, monospace; --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--soft); font: 300 13px/1.65 var(--mono); padding-bottom: 76px; }
+  header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: rgba(2, 3, 6, .88); backdrop-filter: blur(10px); flex-wrap: wrap; }
+  h1 { margin: 0; font: 400 13px/1 var(--title); letter-spacing: .3em; text-transform: uppercase; color: var(--core); white-space: nowrap; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav a, button {
+    font: 400 11px/1 var(--mono); letter-spacing: .06em; color: var(--dim); background: none; border: 1px solid var(--line);
+    padding: 9px 12px; cursor: pointer; text-transform: uppercase; text-decoration: none; transition: color .2s, border-color .2s, background .2s;
+  }
+  nav a:hover, button:hover { color: var(--core); border-color: rgba(191, 227, 255, .35); }
+  a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  #pause { margin-left: auto; }
+  main { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+  .intro { max-width: 82ch; padding: 34px 0 6px; }
+  .intro p { margin: 0 0 10px; text-wrap: pretty; }
+  .intro b, .cap b { font-weight: 400; color: var(--core); }
+  section { padding: 34px 0 10px; border-top: 1px solid var(--line); margin-top: 30px; scroll-margin-top: 60px; }
+  h2 { margin: 0 0 18px; font: 400 28px/1.2 var(--title); letter-spacing: .14em; text-transform: uppercase; color: var(--core); }
+  h2 small { font: 400 10px/1 var(--mono); letter-spacing: .14em; color: var(--dim); margin-left: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 24px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  figure { margin: 0; border: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; transition: border-color .2s; }
+  figure.picked { border-color: rgba(53, 224, 255, .7); }
+  figure.now { background: none; border-style: dashed; }
+
+  /* Fondo de la escena detrás de la tarjeta: los dos tonos del agua y la columna, desenfocada. */
+  .scene {
+    position: relative; overflow: hidden; padding: 6.5% 8.5%; perspective: 1100px;
+    background:
+      radial-gradient(70% 90% at 8% 80%, #36286c 0, transparent 70%),
+      radial-gradient(70% 90% at 96% 25%, #1c4a48 0, transparent 70%), #0c1120;
+  }
+  .scene::before {
+    content: ''; position: absolute; left: 44%; top: -12%; width: 15%; height: 124%; border-radius: 40%; opacity: .75; filter: blur(9px);
+    background: repeating-linear-gradient(176deg, #6a55b8 0 20px, #16304a 20px 27px, #3d8a9a 27px 40px, #0d1424 40px 48px);
+  }
+  .card { position: relative; aspect-ratio: 512 / 320; container-type: inline-size; transform-style: preserve-3d; transition: transform .25s ease-out; transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
+  .glass {
+    position: absolute; inset: 0; border-radius: 5.4cqw; overflow: hidden; border: 1px solid rgba(160, 180, 210, .36);
+    background: linear-gradient(180deg, rgba(40, 36, 54, .5), rgba(7, 7, 12, .8)); backdrop-filter: blur(14px) brightness(.62);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8);
+  }
+  .glass canvas { display: block; width: 100%; height: 100%; mix-blend-mode: screen; }
+  /* Título: flota por delante del vidrio, con el fino desfase de color de las capas del holograma. */
+  .ttl { position: absolute; margin: 0; font: 400 6.9cqw/1 var(--title); letter-spacing: .04em; color: #e4eefb; text-transform: uppercase; white-space: nowrap; pointer-events: none;
+    text-shadow: -.14cqw 0 rgba(53, 224, 255, .5), .14cqw 0 rgba(255, 95, 168, .38); transform: translateZ(26px); }
+  .ttl.bl { left: 5.5cqw; bottom: 5.6cqw; }
+  .ttl.c { left: 0; right: 0; top: 50%; text-align: center; font-size: 11cqw; transform: translateY(-50%) translateZ(26px); }
+
+  .cap { padding: 16px 18px 18px; display: grid; gap: 8px; flex: 1; align-content: start; }
+  .cap h3 { margin: 0; font: 400 14px/1.3 var(--title); letter-spacing: .12em; text-transform: uppercase; color: var(--core); display: flex; align-items: baseline; gap: 12px; }
+  .cap h3 i { font: 400 10px/1 var(--mono); font-style: normal; letter-spacing: .1em; color: var(--bg); background: var(--core); padding: 4px 6px; }
+  figure.now .cap h3 i { background: none; color: var(--dim); border: 1px solid var(--line); }
+  .cap p { margin: 0; text-wrap: pretty; }
+  .cap ul { margin: 0; padding-left: 18px; }
+  .cap .how { color: var(--dim); font-size: 11.5px; }
+  .cap button { justify-self: start; margin-top: 6px; }
+  figure.picked .cap button { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+
+  footer.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid var(--line); background: rgba(7, 11, 22, .94); backdrop-filter: blur(10px); flex-wrap: wrap; }
+  footer.bar span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  footer.bar output { font: 400 13px/1 var(--mono); color: var(--core); letter-spacing: .06em; }
+  .notes { max-width: 82ch; padding: 30px 0 40px; }
+  .notes h2 { font-size: 14px; }
+  .notes li { margin: 4px 0; }
+  code { font: inherit; color: var(--core); }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Bocetos de tarjetas</h1>
+  <nav aria-label="Secciones">
+    <a href="#experiencia">Experiencia</a>
+    <a href="#proyectos">Proyectos</a>
+    <a href="#cloak">cLoak Studios</a>
+    <a href="#notas">Notas</a>
+  </nav>
+  <button id="pause" type="button" aria-pressed="false">Pausar</button>
+</header>
+
+<main>
+  <div class="intro">
+    <p><b>Qué falla hoy en las tres:</b> el título va centrado encima del dibujo y los dos compiten por el mismo sitio; el dibujo ocupa una franja estrecha en el centro y el resto de la tarjeta queda vacío.</p>
+    <p><b>Qué cambia en todos los bocetos:</b> el título baja a la esquina inferior izquierda y se hace más pequeño, el dibujo se compone para la tarjeta entera y arriba va una cabecera fina con el número de sección y un dato. Cada tarjeta lleva tres propuestas distintas junto a la versión actual.</p>
+    <p>Pasa el ratón por las tarjetas para inclinarlas. Marca la que prefieras de cada sección y abajo se queda apuntada la combinación.</p>
+  </div>
+  <div id="root"></div>
+
+  <div class="notes" id="notas">
+    <h2>Para llevarlas a la escena</h2>
+    <ul>
+      <li>Los dibujos están hechos sobre el mismo lienzo de 512 × 320 y con la misma firma <code>(ctx, t)</code> que <code>src/world/CardCovers.js</code>: la elegida se copia casi tal cual.</li>
+      <li>El título pasa de centrado a la esquina inferior izquierda y de 0,26 a 0,16 de alto (<code>src/world/Card.js</code>).</li>
+      <li>Sobra el reencuadre automático (<code>fitOf</code>), que hoy amplía el dibujo y lo deja borroso; conviene subir el lienzo a 1024 × 640 para que los rótulos se lean.</li>
+      <li>En <code>src/shaders/card.frag</code> hay que quitar la banda oscura que se pinta detrás del título centrado.</li>
+      <li>Los datos aquí van escritos a mano; en la escena salen de <code>index.html</code>, como ahora.</li>
+      <li>En cLoak Studios el logo de los bocetos es una imagen plana; en la escena sería el logo 3D actual, recolocado.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="bar">
+  <span>Elegidas</span>
+  <output id="picks">ninguna todavía</output>
+</footer>
+
+<script>
+/* ───────── utilidades ───────── */
+const CW = 512, CH = 320;
+const FONT = "'Martian Mono', ui-monospace, monospace";
+const LOGO_FONT = "Michroma, 'Arial Black', sans-serif";
+const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+const ease = (x) => x * x * (3 - 2 * x);
+const smooth = (a, b, x) => ease(clamp01((x - a) / (b - a)));
+const lerp = (a, b, x) => a + (b - a) * x;
+const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${clamp01(a).toFixed(3)})`;
+}
+function mix(h1, h2, x) {
+  const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16);
+  const ch = (s) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, x));
+  return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
+}
+function label(ctx, text, x, y, size, color, a = 1, align = 'left', weight = 600, spacing = 0) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.letterSpacing = `${spacing}px`;
+  ctx.fillStyle = rgba(color, a);
+  ctx.fillText(text, x, y);
+  ctx.textAlign = 'left';
+  ctx.letterSpacing = '0px';
+}
+function glowDot(ctx, x, y, r, color, a = 1) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgba(color, a)); g.addColorStop(0.35, rgba(color, a * 0.35)); g.addColorStop(1, rgba(color, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function along(pts, s) {
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+    const l = Math.hypot(bx - ax, by - ay);
+    if (s <= l) return [ax + ((bx - ax) * s) / l, ay + ((by - ay) * s) / l];
+    s -= l;
+  }
+  return pts[pts.length - 1];
+}
+/* Cabecera común: número y nombre de la sección a la izquierda, un dato a la derecha y un filete debajo. */
+function frame(ctx, meta, datum, color = '#bfe3ff', rule = true) {
+  label(ctx, meta, 28, 33, 8.5, '#9fb4d8', 0.85, 'left', 400, 1.6);
+  if (datum) label(ctx, datum, 484, 33, 8.5, color, 0.95, 'right', 600, 1.2);
+  if (rule) { ctx.fillStyle = 'rgba(191,227,255,.14)'; ctx.fillRect(28, 44, 456, 1); }
+}
+
+/* ───────── imágenes ───────── */
+const IMG = {};
+function load(key, path) {
+  const o = { el: new Image(), ok: false, retry: false };
+  o.el.onload = () => { o.ok = true; };
+  o.el.onerror = () => { if (!o.retry) { o.retry = true; o.el.src = `/${path}`; } };
+  o.el.src = `public/${path}`;
+  IMG[key] = o;
+}
+['arcade', 'miniapp', 'cloakapp', 'workspace'].forEach((k) => load(k, `projects/${k}.webp`));
+load('c', 'cloak-c.webp');
+load('split', 'cloak-split.webp');
+
+/* ───────── datos (en la escena salen de index.html) ───────── */
+const today = new Date();
+const NOW = today.getFullYear() + (today.getMonth() + 1) / 12;
+const ym = (y, m) => y + (m - 1) / 12;
+const JOBS = [
+  { n: 'INDRA', role: 'Full-stack · Repsol', from: ym(2021, 9), to: ym(2022, 9), years: '2021–22', y0: '2021', col: '#ff4f9a' },
+  { n: 'PROEDUCA', role: 'Full-stack · RGPD', from: ym(2024, 1), to: ym(2026, 2), years: '2024–26', y0: '2024', col: '#a77bff' },
+  { n: 'CLAUGER', role: 'Software Dev · IA', from: ym(2026, 5), to: null, years: '2026–HOY', y0: '2026', col: '#55dfff' },
+];
+const SIDE = { n: 'RFEF', role: 'Árbitro de fútbol', from: ym(2021, 8), to: null, years: '2021–HOY', y0: '2021', col: '#ffd23f' };
+const months = (j, until = NOW) => Math.max(0, Math.round((Math.min(j.to ?? NOW, until) - j.from) * 12));
+const TOTAL = JOBS.reduce((s, j) => s + months(j), 0);
+const YEARS = Math.floor(TOTAL / 12) + (TOTAL % 12 >= 6 ? 1 : 0);
+const dur = (m) => (m < 12 ? `${m} MESES` : `${Math.floor(m / 12)} ${Math.floor(m / 12) === 1 ? 'AÑO' : 'AÑOS'}`);
+const PROJ = [
+  { t: 'Salón recreativo 3D', k: 'JavaScript · 3D', tint: '#55dfff', img: 'arcade' },
+  { t: 'Mini app full-stack', k: 'Full-stack · Node', tint: '#2fd08a', img: 'miniapp' },
+  { t: 'cLoak Studios App', k: 'React · Supabase', tint: '#d77cf0', img: 'cloakapp' },
+  { t: 'Workspace IA', k: 'Full-stack · IA', tint: '#a77bff', img: 'workspace' },
+];
+
+/* ═════════ EXPERIENCIA ═════════ */
+
+/* E1 · El metro, compuesto para toda la tarjeta: sube en escalera de izquierda a derecha, con la línea
+   del arbitraje debajo y un transbordo en 2021, que es cuando empiezan las dos. */
+function e1() {
+  const pts = [[40, 196], [96, 196], [153, 196], [199, 150], [256, 150], [313, 150], [359, 104], [416, 104], [474, 104]];
+  const stIdx = [1, 4, 7];
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1];
+  const at = stIdx.map((i) => cum[i]);
+  const sideY = 232;
+  const arrow = (ctx, x, y, color, a) => {
+    ctx.fillStyle = rgba(color, a);
+    ctx.beginPath(); ctx.moveTo(x + 9, y); ctx.lineTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.closePath(); ctx.fill();
+  };
+  return (ctx, t) => {
+    frame(ctx, '02 · EXPERIENCE', `+${YEARS} AÑOS EN DESARROLLO`);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const cycle = (t * 0.11) % 1.3;
+    const pos = ease(Math.min(cycle, 1)) * L;
+    const lit = 1 - smooth(1.18, 1.3, cycle);
+    ctx.globalCompositeOperation = 'lighter';
+    // Línea del arbitraje y su transbordo.
+    const beat = 0.6 + 0.25 * Math.sin(t * 2.4);
+    ctx.strokeStyle = rgba('#dfe9ff', 0.4);
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(96, 196); ctx.lineTo(96, sideY); ctx.stroke();
+    ctx.strokeStyle = rgba(SIDE.col, beat);
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(96, sideY); ctx.lineTo(470, sideY); ctx.stroke();
+    arrow(ctx, 474, sideY, SIDE.col, beat);
+    label(ctx, `${SIDE.n} · ÁRBITRO · ${SIDE.years}`, 470, sideY - 10, 9.5, SIDE.col, 0.85, 'right', 600, 0.4);
+    // Vía apagada y tramos que enciende el tren.
+    ctx.strokeStyle = rgba('#6f86b8', 0.32);
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+    ctx.stroke();
+    const marks = [0, ...at, L];
+    for (let i = 0; i < marks.length - 1; i++) {
+      const a = marks[i], b = Math.min(marks[i + 1], pos);
+      if (b <= a) break;
+      ctx.strokeStyle = rgba(JOBS[Math.min(Math.max(i - 1, 0), JOBS.length - 1)].col, lit);
+      ctx.beginPath();
+      for (let s = a; s < b; s += 3) { const [x, y] = along(pts, s); ctx[s === a ? 'moveTo' : 'lineTo'](x, y); }
+      const [ex, ey] = along(pts, b);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+    arrow(ctx, 478, 104, JOBS[2].col, 0.35 + 0.65 * lit * clamp01((pos - L + 6) / 6));
+    // Estaciones.
+    stIdx.forEach((pi, i) => {
+      const [x, y] = pts[pi];
+      const on = clamp01((pos - at[i] + 4) / 10) * lit;
+      const pulse = Math.exp(-Math.abs(pos - at[i]) / 14) * lit;
+      const job = JOBS[i];
+      if (pulse > 0.05) glowDot(ctx, x, y, 36, job.col, 0.7 * pulse);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#05081c';
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = rgba(on > 0.5 ? '#ffffff' : job.col, 0.6 + 0.4 * on);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+      label(ctx, job.n, x, y - 30, 14, on > 0.5 ? '#ffffff' : '#bfe3ff', 0.6 + 0.4 * on, 'center', 700);
+      label(ctx, job.years, x, y - 17, 9.5, job.col, 0.65 + 0.35 * on, 'center', 600);
+    });
+    // Estación del transbordo.
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#05081c';
+    ctx.beginPath(); ctx.arc(96, sideY, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = SIDE.col; ctx.lineWidth = 2.5; ctx.stroke();
+    // Tren.
+    if (cycle < 1.04) {
+      ctx.globalCompositeOperation = 'lighter';
+      const [tx, ty] = along(pts, pos);
+      glowDot(ctx, tx, ty, 30, '#ffffff', 0.95);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(tx, ty, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+}
+
+/* E2 · Cronograma: un carril por puesto sobre un eje de años a escala real. Un cursor recorre el tiempo,
+   va rellenando las barras y suma los meses en la cabecera. */
+function e2() {
+  const T0 = 2021.45, T1 = NOW + 0.35;
+  const X = (v) => 40 + ((v - T0) / (T1 - T0)) * 432;
+  const lanes = [...JOBS, SIDE];
+  return (ctx, t) => {
+    const u = (t % 10) / 10;
+    const head = lerp(T0, NOW, ease(clamp01(u / 0.62)));
+    const done = u > 0.62;
+    const m = JOBS.reduce((s, j) => s + months(j, head), 0);
+    frame(ctx, '02 · EXPERIENCE', done ? `+${YEARS} AÑOS EN DESARROLLO` : `${m} MESES`);
+    // Eje de años.
+    ctx.fillStyle = 'rgba(191,227,255,.22)';
+    ctx.fillRect(40, 214, 432, 1);
+    for (let y = Math.ceil(T0); y <= Math.floor(T1); y++) {
+      ctx.fillStyle = 'rgba(191,227,255,.1)';
+      ctx.fillRect(X(y), 60, 1, 154);
+      label(ctx, String(y), X(y), 228, 8.5, '#9fb4d8', 0.8, 'center', 400);
+    }
+    lanes.forEach((j, i) => {
+      const y = 76 + 36 * i;
+      const x0 = X(j.from), x1 = X(j.to ?? NOW);
+      const side = j === SIDE;
+      const h = side ? 4 : 10;
+      const by = y + 6 + (side ? 3 : 0);
+      const filled = clamp01((head - j.from) / ((j.to ?? NOW) - j.from));
+      const on = filled > 0 ? 1 : 0.45;
+      // Rótulo: a la izquierda de la barra, o a su derecha si no cabe.
+      const right = x0 > 300;
+      ctx.font = `700 11px ${FONT}`;
+      const nw = ctx.measureText(j.n).width;
+      ctx.font = `400 8.5px ${FONT}`;
+      const rw = ctx.measureText(` · ${j.role}`).width;
+      const lx = right ? Math.min(x1, 472) - nw - rw - 10 : x0;
+      label(ctx, j.n, lx, y, 11, filled > 0 ? '#ffffff' : '#bfe3ff', on, 'left', 700);
+      label(ctx, ` · ${j.role}`, lx + nw, y, 8.5, '#9fb4d8', 0.9 * on, 'left', 400);
+      ctx.fillStyle = rgba(j.col, 0.2);
+      ctx.beginPath(); ctx.roundRect(x0, by, x1 - x0, h, h / 2); ctx.fill();
+      if (filled > 0) {
+        ctx.fillStyle = rgba(j.col, 0.95);
+        ctx.beginPath(); ctx.roundRect(x0, by, Math.max((x1 - x0) * filled, h), h, h / 2); ctx.fill();
+      }
+      // Sigue en curso: el extremo late.
+      if (!j.to && filled >= 1) {
+        ctx.globalCompositeOperation = 'lighter';
+        glowDot(ctx, x1, by + h / 2, 14 + 4 * Math.sin(t * 3), j.col, 0.8);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(x1, by + h / 2, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    // Cursor del tiempo.
+    const hx = X(head);
+    const ha = done ? 1 - smooth(0.62, 0.7, u) : 1;
+    ctx.fillStyle = rgba('#ffffff', 0.55 * ha);
+    ctx.fillRect(hx, 54, 1, 160);
+    label(ctx, String(Math.floor(head)), hx + 5, 60, 8, '#ffffff', 0.9 * ha, 'left', 600);
+  };
+}
+
+/* E3 · Panel de salidas: el tablero de la estación, con una fila por puesto. Las letras entran girando,
+   como en un panel de lamas, y los puestos en curso llevan su piloto verde. */
+function e3() {
+  const rows = [
+    { line: '3', job: JOBS[2] }, { line: '2', job: JOBS[1] }, { line: '1', job: JOBS[0] }, { line: 'R', job: SIDE },
+  ];
+  const GLYPHS = 'ABCDEFGHIKLMNOPRSTUVXYZ0123456789';
+  const flip = (text, r, col, cyc, t) => {
+    const start = 0.3 + r * 0.4 + col * 0.18;
+    let out = '';
+    for (let c = 0; c < text.length; c++) {
+      const ch = text[c];
+      if (ch === ' ' || cyc > start + 0.3 + c * 0.045) out += ch;
+      else if (cyc > start) out += GLYPHS[Math.floor(hash(Math.floor(t * 18) + c * 7.3 + r * 31 + col * 13) * GLYPHS.length)];
+      else out += ' ';
+    }
+    return out;
+  };
+  return (ctx, t) => {
+    frame(ctx, '02 · EXPERIENCE', `+${YEARS} AÑOS EN DESARROLLO`);
+    const cyc = t % 11;
+    label(ctx, 'PUESTO', 58, 61, 7, '#7f95bf', 1, 'left', 400, 1.2);
+    label(ctx, 'DESDE', 388, 61, 7, '#7f95bf', 1, 'right', 400, 1.2);
+    label(ctx, 'ESTADO', 484, 61, 7, '#7f95bf', 1, 'right', 400, 1.2);
+    rows.forEach(({ line, job }, r) => {
+      const y = 88 + r * 38;
+      const live = !job.to;
+      ctx.fillStyle = rgba(job.col, 1);
+      ctx.beginPath(); ctx.roundRect(28, y - 14, 19, 19, 4); ctx.fill();
+      label(ctx, line, 37.5, y, 11, '#05081c', 1, 'center', 700);
+      label(ctx, flip(job.n, r, 0, cyc, t), 58, y, 13.5, '#ffffff', 1, 'left', 700, 0.6);
+      label(ctx, job.role, 58, y + 13, 8.5, '#9fb4d8', 0.9 * smooth(0.5 + r * 0.4, 1.1 + r * 0.4, cyc), 'left', 400);
+      label(ctx, flip(job.y0, r, 1, cyc, t), 388, y, 11, job.col, 1, 'right', 600);
+      const state = live ? 'EN CURSO' : dur(months(job));
+      label(ctx, flip(state, r, 2, cyc, t), 484, y, 9.5, live ? '#2fd08a' : '#bfe3ff', live ? 1 : 0.85, 'right', 600, 0.4);
+      if (live && cyc > 1.2 + r * 0.4) {
+        ctx.globalCompositeOperation = 'lighter';
+        glowDot(ctx, 414, y - 3.5, 8, '#2fd08a', 0.5 + 0.5 * Math.sin(t * 4));
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.fillStyle = 'rgba(191,227,255,.1)';
+      ctx.fillRect(28, y + 22, 456, 1);
+    });
+  };
+}
+
+/* ═════════ PROYECTOS ═════════ */
+
+function shot(ctx, p, x, y, w, h) {
+  const im = IMG[p.img];
+  if (im.ok) ctx.drawImage(im.el, x, y, w, h);
+  else { ctx.fillStyle = rgba(p.tint, 0.25); ctx.fillRect(x, y, w, h); }
+}
+
+/* P1 · Una captura a sangre: cada proyecto llena la tarjeta unos segundos y da paso al siguiente con una cortina.
+   Abajo, su número, su nombre y su tecnología; arriba, el progreso. */
+function p1() {
+  const D = 3.4, n = PROJ.length;
+  return (ctx, t) => {
+    const k = Math.floor(t / D) % n, nx = (k + 1) % n;
+    const u = (t / D) % 1;
+    const e = ease(smooth(0.8, 1, u));
+    const split = CW * (1 - e);
+    const full = (p, zoom, dx) => {
+      const w = CW * zoom, h = CH * zoom;
+      shot(ctx, p, (CW - w) / 2 + dx, (CH - h) / 2, w, h);
+    };
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, split, CH); ctx.clip(); full(PROJ[k], 1.04 + 0.05 * u, -40 * e); ctx.restore();
+    if (e > 0) { ctx.save(); ctx.beginPath(); ctx.rect(split, 0, CW - split, CH); ctx.clip(); full(PROJ[nx], 1.04, 40 * (1 - e)); ctx.restore(); }
+    // Atenuado general y degradados para que se lean la cabecera y el título.
+    ctx.fillStyle = 'rgba(0,0,0,.24)';
+    ctx.fillRect(0, 0, CW, CH);
+    let g = ctx.createLinearGradient(0, 150, 0, CH);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.62, 'rgba(0,0,0,.82)'); g.addColorStop(1, 'rgba(0,0,0,.94)');
+    ctx.fillStyle = g; ctx.fillRect(0, 150, CW, CH - 150);
+    g = ctx.createLinearGradient(0, 0, 0, 96);
+    g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(0.4, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, 96);
+    if (e > 0 && e < 1) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(split - 1, 0, 1.5, CH); }
+    frame(ctx, '03 · PROJECTS', null, '#bfe3ff', false);
+    for (let i = 0; i < n; i++) {
+      const x = 484 - (n - i) * 27 + 5;
+      ctx.fillStyle = `rgba(255,255,255,${i < k ? 0.85 : 0.28})`;
+      ctx.fillRect(x, 29, 22, 2);
+      if (i === k) { ctx.fillStyle = '#fff'; ctx.fillRect(x, 29, 22 * Math.min(u / 0.8, 1), 2); }
+    }
+    const ti = e < 0.5 ? k : nx;
+    const ta = Math.abs(1 - 2 * e);
+    const p = PROJ[ti];
+    label(ctx, `0${ti + 1}`, 28, 252, 10, p.tint, ta, 'left', 600);
+    label(ctx, p.t.toUpperCase(), 50, 252, 11.5, '#ffffff', ta, 'left', 700, 0.4);
+    label(ctx, p.k.toUpperCase(), 484, 252, 8.5, p.tint, ta, 'right', 600, 0.8);
+  };
+}
+
+/* P2 · Baraja: las cuatro ventanas apiladas en profundidad. La de delante se ve entera y grande;
+   cada pocos segundos sale por la derecha, pasa al fondo y la siguiente avanza. */
+function p2() {
+  const D = 2.8, n = PROJ.length;
+  const slot = (s) => {
+    const k = 1 - 0.13 * s;
+    const w = 280 * k, h = 18 * k + w * 0.625;
+    return { x: 196 - 46 * s, y: 150 - 6 * s - h / 2, w, h, k };
+  };
+  const win = (ctx, g, p, alpha, dim, focus) => {
+    const bar = 18 * g.k;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 7 * g.k); ctx.clip();
+    ctx.fillStyle = '#0c1436';
+    ctx.fillRect(g.x, g.y, g.w, g.h);
+    shot(ctx, p, g.x, g.y + bar, g.w, g.w * 0.625);
+    ctx.fillStyle = '#101a44';
+    ctx.fillRect(g.x, g.y, g.w, bar);
+    ['#ff5f7a', '#ffd23f', '#2fd08a'].forEach((col, j) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(g.x + (10 + j * 9) * g.k, g.y + bar / 2, 2.6 * g.k, 0, Math.PI * 2); ctx.fill();
+    });
+    label(ctx, p.t, g.x + 38 * g.k, g.y + bar * 0.69, 9 * g.k, '#e6f2ff', 0.95, 'left', 600);
+    if (focus > 0.5) label(ctx, p.k.toUpperCase(), g.x + g.w - 10, g.y + bar * 0.68, 7.5, p.tint, focus, 'right', 600, 0.6);
+    if (dim > 0) { ctx.fillStyle = `rgba(2,4,14,${dim})`; ctx.fillRect(g.x, g.y, g.w, g.h); }
+    ctx.restore();
+    ctx.strokeStyle = rgba(p.tint, 0.5 + 0.5 * focus);
+    ctx.lineWidth = 1.2 + 0.8 * focus;
+    ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 7 * g.k); ctx.stroke();
+    ctx.restore();
+  };
+  return (ctx, t) => {
+    frame(ctx, '03 · PROJECTS', `${n} PROYECTOS`);
+    const T = Math.floor(t / D) + ease(smooth(0.7, 1, (t / D) % 1));
+    const items = PROJ.map((p, i) => {
+      const s = (((i - T) % n) + n) % n;
+      const w = s > n - 1 ? n - s : -1;   // 0…1 mientras sale por delante y entra por el fondo
+      return { p, s, w, z: w >= 0 && w < 0.5 ? -1 : s };
+    }).sort((a, b) => b.z - a.z);
+    for (const { p, s, w } of items) {
+      if (w >= 0) {
+        if (w < 0.5) { const g = slot(0); g.x += 150 * (w * 2) ** 2; win(ctx, g, p, 1 - w * 2, 0, 1); }
+        else { const g = slot(n - 1); g.x -= 34 * (2 - w * 2); win(ctx, g, p, w * 2 - 1, 0.62, 0); }
+      } else {
+        win(ctx, slot(s), p, 1, Math.min(0.62, 0.3 * s), 1 - clamp01(s));
+      }
+    }
+  };
+}
+
+/* P3 · Acordeón: cuatro franjas, una por proyecto. La activa se abre y enseña su captura en color con el
+   nombre; las demás esperan estrechas, en gris y teñidas de su color. */
+function p3() {
+  const D = 3, n = PROJ.length, G = 8, WMIN = 56;
+  const WMAX = 456 - (n - 1) * (WMIN + G);
+  const Y = 58, H = 178, IW = H / 0.625;
+  return (ctx, t) => {
+    frame(ctx, '03 · PROJECTS', `${n} PROYECTOS`);
+    const k = Math.floor(t / D) % n, prev = (k + n - 1) % n;
+    const e = ease(smooth(0, 0.3, (t / D) % 1));
+    let x = 28;
+    PROJ.forEach((p, i) => {
+      const a = i === k ? e : i === prev ? 1 - e : 0;
+      const w = lerp(WMIN, WMAX, a);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, Y, w, H, 6); ctx.clip();
+      ctx.fillStyle = '#060b22';
+      ctx.fillRect(x, Y, w, H);
+      ctx.filter = `grayscale(${(1 - a).toFixed(2)}) brightness(${(0.5 + 0.45 * a).toFixed(2)})`;
+      shot(ctx, p, x + w / 2 - IW / 2, Y, IW, H);
+      ctx.filter = 'none';
+      if (a < 1) {
+        ctx.globalCompositeOperation = 'color';
+        ctx.fillStyle = rgba(p.tint, 0.6 * (1 - a));
+        ctx.fillRect(x, Y, w, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      const g = ctx.createLinearGradient(0, Y + H - 70, 0, Y + H);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${(0.9 * a).toFixed(2)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, Y + H - 70, w, 70);
+      label(ctx, `0${i + 1}`, x + 9, Y + 17, 9, a > 0.5 ? '#ffffff' : p.tint, 0.95, 'left', 600);
+      label(ctx, p.t.toUpperCase(), x + 12, Y + H - 23, 11.5, '#ffffff', a, 'left', 700, 0.4);
+      label(ctx, p.k.toUpperCase(), x + 12, Y + H - 10, 8, p.tint, a, 'left', 600, 0.8);
+      ctx.restore();
+      ctx.strokeStyle = rgba(p.tint, 0.35 + 0.65 * a);
+      ctx.lineWidth = 1 + a;
+      ctx.beginPath(); ctx.roundRect(x, Y, w, H, 6); ctx.stroke();
+      x += w + G;
+    });
+  };
+}
+
+/* ═════════ cLOAK STUDIOS ═════════ */
+
+/* Logo plano para los bocetos (en la escena es el modelo 3D de world/CardLogo.js). Devuelve su ancho. */
+function drawLogo(ctx, x, y, h, a = 1, center = false) {
+  ctx.font = `400 ${h * 0.6}px ${LOGO_FONT}`;
+  const tw = ctx.measureText('cLoak').width;
+  const cw = h * 1.19, gap = h * 0.2;
+  const w = cw + gap + tw;
+  if (center) { x -= w / 2; y -= h / 2; }
+  ctx.save();
+  ctx.globalAlpha = a;
+  if (IMG.c.ok) ctx.drawImage(IMG.c.el, x, y, cw, h);
+  ctx.fillStyle = '#ececec';
+  ctx.textAlign = 'left';
+  ctx.fillText('cLoak', x + cw + gap, y + h * 0.62);
+  ctx.font = `400 ${h * 0.19}px ${LOGO_FONT}`;
+  const sw = ctx.measureText('STUDIOS').width;
+  ctx.letterSpacing = `${(tw - sw) / 6}px`;
+  ctx.fillStyle = '#a857e0';
+  ctx.fillText('STUDIOS', x + cw + gap + h * 0.03, y + h * 0.93);
+  ctx.restore();
+  return w;
+}
+function tagline(ctx, x, y, size, align = 'right', a = 1) {
+  const g = ctx.createLinearGradient(x - (align === 'right' ? 180 : align === 'center' ? 90 : 0), 0, x + (align === 'right' ? 0 : align === 'center' ? 90 : 180), 0);
+  g.addColorStop(0, '#f06bff'); g.addColorStop(1, '#a98bff');
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = `600 ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.letterSpacing = '0.4px';
+  ctx.fillStyle = g;
+  ctx.fillText('Build beyond the visible.', x, y);
+  ctx.restore();
+}
+
+/* C1 · Del modelo al render: el mismo plano del Cervino, mitad malla y curvas de nivel, mitad render final,
+   con la cortina del comparador del detalle yendo y viniendo. El logo, abajo a la izquierda. */
+function c1() {
+  return (ctx, t) => {
+    const S = IMG.split;
+    const split = 256 + 190 * Math.sin(t * 0.45);
+    const zoom = 1.03 + 0.02 * Math.sin(t * 0.2);
+    const dw = 569 * zoom, dh = 320 * zoom, dx = (CW - dw) / 2, dy = (CH - dh) / 2 + 6;
+    if (S.ok) {
+      ctx.drawImage(S.el, 0, 720, 1280, 720, dx, dy, dw, dh);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(split, 0, CW - split, CH); ctx.clip();
+      ctx.drawImage(S.el, 0, 0, 1280, 720, dx, dy, dw, dh);
+      ctx.fillStyle = 'rgba(30,8,58,.42)';
+      ctx.fillRect(split, 0, CW - split, CH);
+      ctx.restore();
+    }
+    let g = ctx.createLinearGradient(0, 170, 0, CH);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,.95)');
+    ctx.fillStyle = g; ctx.fillRect(0, 170, CW, CH - 170);
+    g = ctx.createLinearGradient(0, 0, 0, 84);
+    g.addColorStop(0, 'rgba(0,0,0,.72)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, 84);
+    // Cortina del comparador.
+    ctx.globalCompositeOperation = 'lighter';
+    glowDot(ctx, split, 140, 60, '#d400f0', 0.35);
+    ctx.globalCompositeOperation = 'source-over';
+    g = ctx.createLinearGradient(0, 46, 0, 236);
+    g.addColorStop(0, 'rgba(240,107,255,0)'); g.addColorStop(0.2, 'rgba(240,107,255,.95)'); g.addColorStop(0.8, 'rgba(240,107,255,.95)'); g.addColorStop(1, 'rgba(240,107,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(split - 0.75, 46, 1.5, 190);
+    ctx.fillStyle = '#14061f';
+    ctx.beginPath(); ctx.arc(split, 140, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f06bff'; ctx.lineWidth = 1.4; ctx.stroke();
+    label(ctx, '‹ ›', split, 143.5, 10, '#ffffff', 1, 'center', 600);
+    label(ctx, 'MODELO', split - 12, 64, 7.5, '#ffffff', 0.85 * smooth(70, 130, split), 'right', 600, 1.4);
+    label(ctx, 'RENDER', split + 12, 64, 7.5, '#ffffff', 0.85 * smooth(450, 390, split), 'left', 600, 1.4);
+    frame(ctx, '04 · STUDIO', 'CLOAKSTUDIOS.APP ↗', '#f06bff', false);
+    drawLogo(ctx, 28, 240, 46);
+    label(ctx, 'ESTUDIO DE DESARROLLO DIGITAL', 484, 266, 7.5, '#bfb4d8', 0.9, 'right', 400, 1.2);
+    tagline(ctx, 484, 282, 9.5);
+  };
+}
+
+/* C2 · La cima en líneas: el Cervino dibujado con perfiles apilados, sobre un mar de nubes que se mueve.
+   Un barrido de luz baja de la cumbre al valle, como el descenso de la web. */
+function c2() {
+  const N = 30;
+  return (ctx, t) => {
+    ctx.lineJoin = 'round';
+    const beam = (t * 0.2) % 1.3 - 0.05;
+    for (let j = 0; j < N; j++) {
+      const z = j / (N - 1);
+      const base = 98 + z * 172;
+      const px = 356 + (z - 0.5) * 26;
+      const A = 106 * Math.exp(-(((z - 0.4) / 0.25) ** 2));
+      const W = 70 + 150 * z;
+      const pts = [];
+      for (let x = -4; x <= 516; x += 4) {
+        const d = x - px;
+        const prof = Math.max(0, 1 - Math.abs(d) / (d < 0 ? W * 1.3 : W * 0.82)) ** 1.6;
+        const rough = prof * 5 * Math.sin(x * 0.33 + z * 21)
+          + (1 - prof) * (3.2 * Math.sin(x * 0.035 + z * 8 + t * 0.5) + 2 * Math.sin(x * 0.09 - z * 6 - t * 0.35));
+        pts.push([x, base - A * prof - rough]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(-4, 330);
+      pts.forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.lineTo(516, 330);
+      ctx.closePath();
+      ctx.fillStyle = '#000';
+      ctx.fill();
+      const glow = Math.exp(-(((z - beam) / 0.045) ** 2));
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+      ctx.strokeStyle = rgba(mix(mix('#d400f0', '#6f5cff', z), '#ffffff', glow * 0.8), 0.3 + 0.4 * (1 - z) + glow);
+      ctx.lineWidth = 1 + glow * 1.4;
+      ctx.stroke();
+    }
+    const g = ctx.createLinearGradient(0, 196, 0, 262);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.94)');
+    ctx.fillStyle = g; ctx.fillRect(0, 196, CW, 66);
+    ctx.fillStyle = 'rgba(0,0,0,.94)'; ctx.fillRect(0, 262, CW, 58);
+    frame(ctx, '04 · STUDIO', 'CLOAKSTUDIOS.APP ↗', '#f06bff');
+    drawLogo(ctx, 28, 240, 46);
+    label(ctx, 'ESTUDIO DE DESARROLLO DIGITAL', 484, 266, 7.5, '#bfb4d8', 0.9, 'right', 400, 1.2);
+    tagline(ctx, 484, 282, 9.5);
+  };
+}
+
+/* C3 · La capa: «cloak» es capa, así que el fondo es una tela de hilos magenta y violeta que cuelga y ondea.
+   El logo va grande y centrado de verdad, con el lema y los tres servicios debajo. */
+function c3() {
+  const K = 84;
+  return (ctx, t) => {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < K; k++) {
+      const x0 = -24 + (k / (K - 1)) * 560;
+      const fold = 0.5 + 0.5 * Math.sin(x0 * 0.045 + t * 0.55 + Math.sin(k * 0.4) * 1.2);
+      ctx.strokeStyle = rgba(mix('#d400f0', '#7c4dff', 0.5 + 0.5 * Math.sin(k * 0.3 + t * 0.2)), 0.1 + 0.5 * fold * fold);
+      ctx.beginPath();
+      for (let y = -8; y <= 328; y += 14) {
+        const sway = y / 320;
+        const x = x0 + 18 * Math.sin(y * 0.012 + t * 0.5 + k * 0.21) + 8 * Math.sin(y * 0.03 - t * 0.8 + k * 0.5)
+          + 26 * sway * Math.sin(x0 * 0.02 + t * 0.3);
+        ctx[y === -8 ? 'moveTo' : 'lineTo'](x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    let g = ctx.createRadialGradient(256, 160, 20, 256, 160, 210);
+    g.addColorStop(0, 'rgba(0,0,0,.72)'); g.addColorStop(0.5, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+    g = ctx.createLinearGradient(0, 0, 0, 70);
+    g.addColorStop(0, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, 70);
+    g = ctx.createLinearGradient(0, 250, 0, CH);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,.8)');
+    ctx.fillStyle = g; ctx.fillRect(0, 250, CW, 70);
+    ctx.globalCompositeOperation = 'lighter';
+    glowDot(ctx, 256, 146, 150, '#d400f0', 0.16 + 0.05 * Math.sin(t * 1.6));
+    ctx.globalCompositeOperation = 'source-over';
+    frame(ctx, '04 · STUDIO', 'CLOAKSTUDIOS.APP ↗', '#f06bff', false);
+    drawLogo(ctx, 256, 142, 62, 1, true);
+    tagline(ctx, 256, 208, 10.5, 'center');
+    label(ctx, 'ESTUDIO DE DESARROLLO DIGITAL', 256, 226, 7.5, '#bfb4d8', 0.9, 'center', 400, 1.6);
+    label(ctx, 'WEBS   ·   APPS DE GESTIÓN   ·   QR DE RESEÑAS', 256, 290, 7.5, '#e7c9ff', 0.8, 'center', 600, 1.2);
+  };
+}
+
+/* ═════════ LAS ACTUALES (copiadas de CardCovers.js, con su reencuadre) ═════════ */
+
+function nowExp() {
+  const st = JOBS.map((_, i) => [196 + (262 * i) / 2, 116 - (16 * i) / 2]);
+  const pts = [[st[0][0] - 34, st[0][1]]];
+  for (let i = 1; i < st.length; i++) {
+    const [ax, ay] = st[i - 1], [bx, by] = st[i];
+    const mx = (ax + bx) / 2, d = Math.abs(by - ay) / 2;
+    pts.push([ax, ay], [mx - d, ay], [mx + d, by]);
+  }
+  pts.push(st[2], [st[2][0] + 22, st[2][1]]);
+  const L = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+  const at = st.map(([sx]) => { for (let s = 0; s <= L; s += 1) if (along(pts, s)[0] >= sx - 0.5) return s; return L; });
+  return (ctx, t) => {
+    ctx.setTransform(ctx.getTransform().scale(1.42).translate(-151.7, 4.2));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const cycle = (t * 0.14) % 1.35;
+    const pos = ease(Math.min(cycle, 1)) * L;
+    ctx.strokeStyle = rgba('#6f86b8', 0.35);
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+    ctx.stroke();
+    const marks = [0, ...at, L];
+    for (let i = 0; i < marks.length - 1; i++) {
+      const a = marks[i], b = Math.min(marks[i + 1], pos);
+      if (b <= a) break;
+      ctx.strokeStyle = JOBS[Math.min(Math.max(i - 1, 0), 2)].col;
+      ctx.beginPath();
+      for (let s = a; s < b; s += 3) { const [x, y] = along(pts, s); ctx[s === a ? 'moveTo' : 'lineTo'](x, y); }
+      ctx.lineTo(...along(pts, b));
+      ctx.stroke();
+    }
+    st.forEach(([x, y], i) => {
+      const lit = clamp01((pos - at[i] + 4) / 10);
+      const job = JOBS[i];
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#05081c';
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(lit > 0.5 ? '#ffffff' : job.col, 0.55 + 0.45 * lit);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const last = i === 2;
+      label(ctx, job.n, last ? x + 22 : x, y - 26, 15, lit > 0.5 ? '#ffffff' : '#bfe3ff', 0.5 + 0.5 * lit, last ? 'right' : 'center', 700);
+      label(ctx, last ? `${job.y0} – HOY` : job.y0, last ? x + 22 : x, y - 13, 11, job.col, 0.55 + 0.45 * lit, last ? 'right' : 'center', 600);
+    });
+    ctx.strokeStyle = rgba(SIDE.col, 0.6 + 0.3 * Math.sin(t * 2.4));
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(318, 134); ctx.lineTo(480, 134); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#05081c';
+    ctx.beginPath(); ctx.arc(480, 134, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = SIDE.col; ctx.lineWidth = 2.5; ctx.stroke();
+    label(ctx, 'RFEF · 2021', 466, 127, 11, SIDE.col, 0.75, 'right', 600);
+    if (cycle < 1.05) {
+      ctx.globalCompositeOperation = 'lighter';
+      const [tx, ty] = along(pts, pos);
+      glowDot(ctx, tx, ty, 30, '#ffffff', 0.95);
+    }
+  };
+}
+function nowProj() {
+  const n = PROJ.length, w = 124, h = 78, gap = 14, span = (w + gap) * n, y = 56;
+  return (ctx, t) => {
+    ctx.setTransform(ctx.getTransform().scale(1.22).translate(-106.2, 36.1));
+    const shift = (t * 22) % span;
+    for (let c = 0; c < n + 3; c++) {
+      const x = 512 - shift + (c - 2) * (w + gap) - 40;
+      if (x > 512 || x + w < 120) continue;
+      const it = PROJ[((c % n) + n) % n];
+      const fade = clamp01((x - 120) / 120) * clamp01((512 - x - 10) / 40);
+      ctx.globalAlpha = fade;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.clip();
+      ctx.fillStyle = '#060b22';
+      ctx.fillRect(x, y, w, h);
+      ctx.filter = 'grayscale(1) contrast(1.1) brightness(0.9)';
+      shot(ctx, it, x, y + 16, w, w * 0.625);
+      ctx.filter = 'none';
+      ctx.globalCompositeOperation = 'color';
+      ctx.fillStyle = rgba(it.tint, 0.75);
+      ctx.fillRect(x, y, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(6,11,34,0.92)';
+      ctx.fillRect(x, y, w, 16);
+      ['#ff5f7a', '#ffd23f', '#2fd08a'].forEach((col, j) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + 9 + j * 8, y + 8, 2.4, 0, Math.PI * 2); ctx.fill(); });
+      ctx.restore();
+      ctx.strokeStyle = rgba(it.tint, 0.8);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.stroke();
+      label(ctx, it.t.length > 15 ? `${it.t.slice(0, 14)}…` : it.t, x + 33, y + 11.5, 8.5, '#e6f2ff', 0.95, 'left', 600);
+    }
+    ctx.globalAlpha = 1;
+  };
+}
+function nowCloak() {
+  return (ctx, t) => {
+    ctx.save();
+    ctx.setTransform(ctx.getTransform().scale(1.12).translate(-27.4, -0.2));
+    ctx.globalCompositeOperation = 'lighter';
+    glowDot(ctx, 256, 143, 200, '#d400f0', 0.24 + 0.07 * Math.sin(t * 1.6));
+    for (let k = 0; k < 26; k++) {
+      const a = t * (0.35 + 0.25 * hash(k)) + k * 2.4;
+      const rx = 185 + 30 * hash(k + 5);
+      const front = Math.sin(a) > 0;
+      ctx.fillStyle = rgba(k % 3 ? '#d400f0' : '#c4b5fd', front ? 0.9 : 0.35);
+      ctx.beginPath(); ctx.arc(256 + Math.cos(a) * rx, 143 + Math.sin(a) * rx * 0.3, front ? 2 : 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    drawLogo(ctx, 300, 138, 58, 1, true);
+  };
+}
+
+/* ═════════ página ═════════ */
+const SECTIONS = [
+  {
+    id: 'experiencia', name: 'Experiencia', meta: 'tarjeta 02', title: 'Experiencia',
+    now: { draw: nowExp, problems: ['El título tapa INDRA y PROEDUCA: ninguno de los dos se lee.', 'El metro ocupa una franja central y sobra media tarjeta.', 'Los rótulos se ven borrosos porque el dibujo se amplía un 40 %.'] },
+    options: [
+      { id: 'E1', name: 'Metro a toda tarjeta', draw: e1, idea: 'Se mantiene el metro, pero compuesto para la tarjeta entera: sube en escalera, cada estación lleva empresa y años, y el arbitraje es una segunda línea con transbordo en 2021.', how: 'El cambio más pequeño: mismo concepto que el detalle, solo se recoloca.' },
+      { id: 'E2', name: 'Cronograma', draw: e2, idea: 'Un carril por puesto sobre un eje de años a escala real. Un cursor recorre el tiempo, rellena las barras y va sumando meses hasta llegar a los años totales.', how: 'Se ve de un vistazo cuánto duró cada etapa y que dos siguen abiertas; pierde el guiño al metro.' },
+      { id: 'E3', name: 'Panel de salidas', draw: e3, idea: 'El tablero de la estación: una fila por puesto con línea, empresa, función, año y estado. Las letras entran girando, como un panel de lamas.', how: 'La más legible y la que más datos da; conserva el mundo del metro sin dibujar el plano.' },
+    ],
+  },
+  {
+    id: 'proyectos', name: 'Proyectos', meta: 'tarjeta 03', title: 'Proyectos',
+    now: { draw: nowProj, problems: ['El título cruza las capturas por la mitad.', 'Las ventanas son tan pequeñas que no se distingue qué proyecto es.', 'Los nombres se cortan con puntos suspensivos y media tarjeta queda vacía.'] },
+    options: [
+      { id: 'P1', name: 'Captura a sangre', draw: p1, idea: 'Cada proyecto llena la tarjeta unos segundos, a todo color, y da paso al siguiente con una cortina. Abajo van su número, nombre y tecnología; arriba, el progreso.', how: 'La de más impacto: las capturas son lo que vende. El vidrio pasa a ser casi una pantalla.' },
+      { id: 'P2', name: 'Baraja', draw: p2, idea: 'Las cuatro ventanas apiladas en profundidad. La de delante se ve entera y grande; cada pocos segundos pasa al fondo y avanza la siguiente.', how: 'Conserva las ventanitas de navegador actuales, pero a un tamaño que se entiende y sin título encima.' },
+      { id: 'P3', name: 'Acordeón', draw: p3, idea: 'Cuatro franjas, una por proyecto. La activa se abre en color con su nombre; las demás esperan estrechas, en gris y teñidas de su color.', how: 'Se ven los cuatro a la vez y queda claro cuántos hay. Es la que mejor encaja con el prisma del detalle.' },
+    ],
+  },
+  {
+    id: 'cloak', name: 'cLoak Studios', meta: 'tarjeta 04', title: null,
+    now: { draw: nowCloak, problems: ['El logo cae a la derecha del centro y el 80 % de la tarjeta está vacío.', 'Las motas sueltas no cuentan nada del estudio.', 'No se dice qué es: el subtítulo «Estudio de desarrollo digital» no aparece.'] },
+    options: [
+      { id: 'C1', name: 'Del modelo al render', draw: c1, idea: 'El plano del Cervino, mitad malla con curvas de nivel y mitad render final, con la cortina del comparador yendo y viniendo. El logo, abajo a la izquierda con el lema.', how: 'Enseña el trabajo de verdad y adelanta el comparador del detalle. Usa cloak-split.webp, que ya está en el proyecto.' },
+      { id: 'C2', name: 'La cima en líneas', draw: c2, idea: 'El Cervino dibujado con perfiles apilados sobre un mar de nubes que se mueve. Un barrido de luz baja de la cumbre al valle, como el descenso de la web.', how: 'Todo procedural, sin imágenes: lo más ligero y lo que mejor se funde con el vidrio.' },
+      { id: 'C3', name: 'La capa', draw: c3, idea: '«Cloak» es capa: el fondo es una tela de hilos magenta y violeta que cuelga y ondea. El logo va grande y centrado de verdad, con el lema y los tres servicios.', how: 'La más de marca: mantiene el logo como protagonista y explica qué ofrece el estudio.' },
+    ],
+  },
+];
+
+const root = document.getElementById('root');
+const items = [];
+const picks = {};
+function figure(sec, opt, isNow) {
+  const fig = document.createElement('figure');
+  if (isNow) fig.className = 'now';
+  const title = sec.title ? `<p class="ttl ${isNow ? 'c' : 'bl'}">${sec.title}</p>` : '';
+  const body = isNow
+    ? `<h3><i>AHORA</i>Como está hoy</h3><ul>${opt.problems.map((p) => `<li>${p}</li>`).join('')}</ul>`
+    : `<h3><i>${opt.id}</i>${opt.name}</h3><p>${opt.idea}</p><p class="how">${opt.how}</p><button type="button" aria-pressed="false">Me quedo con esta</button>`;
+  fig.innerHTML = `<div class="scene"><div class="card"><div class="glass"><canvas width="${CW * 2}" height="${CH * 2}" role="img" aria-label="${isNow ? `Tarjeta actual de ${sec.name}` : `${opt.id}: ${opt.name}`}"></canvas></div>${title}</div></div><div class="cap">${body}</div>`;
+  const card = fig.querySelector('.card');
+  const scene = fig.querySelector('.scene');
+  scene.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width) * 2 - 1) * 7}deg`);
+    card.style.setProperty('--rx', `${-(((e.clientY - r.top) / r.height) * 2 - 1) * 5}deg`);
+  });
+  scene.addEventListener('pointerleave', () => { card.style.setProperty('--ry', '0deg'); card.style.setProperty('--rx', '0deg'); });
+  const btn = fig.querySelector('button');
+  btn?.addEventListener('click', () => {
+    picks[sec.id] = picks[sec.id] === opt.id ? null : opt.id;
+    root.querySelectorAll(`#${sec.id} figure`).forEach((f) => {
+      const on = f.dataset.opt === picks[sec.id];
+      f.classList.toggle('picked', on);
+      const b = f.querySelector('button');
+      if (b) { b.setAttribute('aria-pressed', on); b.textContent = on ? 'Elegida' : 'Me quedo con esta'; }
+    });
+    const list = SECTIONS.map((s) => picks[s.id]).filter(Boolean);
+    document.getElementById('picks').textContent = list.length ? list.join(' · ') : 'ninguna todavía';
+  });
+  if (!isNow) fig.dataset.opt = opt.id;
+  items.push({ ctx: fig.querySelector('canvas').getContext('2d'), draw: opt.draw(), el: fig, visible: false });
+  return fig;
+}
+for (const sec of SECTIONS) {
+  const el = document.createElement('section');
+  el.id = sec.id;
+  el.innerHTML = `<h2>${sec.name}<small>${sec.meta}</small></h2><div class="grid"></div>`;
+  const grid = el.querySelector('.grid');
+  grid.append(figure(sec, sec.now, true), ...sec.options.map((o) => figure(sec, o, false)));
+  root.append(el);
+}
+
+/* Bucle: solo se pintan las tarjetas que están en pantalla, a 30 fotogramas por segundo. */
+const io = new IntersectionObserver((entries) => {
+  for (const en of entries) { const it = items.find((i) => i.el === en.target); if (it) it.visible = en.isIntersecting; }
+}, { rootMargin: '100px' });
+items.forEach((it) => io.observe(it.el));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paused = reduced, clock = 3.2, last = performance.now(), acc = 0;
+const pauseBtn = document.getElementById('pause');
+const syncPause = () => { pauseBtn.setAttribute('aria-pressed', paused); pauseBtn.textContent = paused ? 'Reproducir' : 'Pausar'; };
+pauseBtn.addEventListener('click', () => { paused = !paused; syncPause(); });
+syncPause();
+function tick(nowMs) {
+  const dt = Math.min((nowMs - last) / 1000, 0.1);
+  last = nowMs;
+  if (!paused) clock += dt;
+  acc += dt;
+  // En pausa se sigue pintando, despacio, para que entren las fuentes y las imágenes cuando carguen.
+  if (acc >= (paused ? 0.5 : 1 / 30)) {
+    acc = 0;
+    for (const it of items) {
+      if (!it.visible) continue;
+      const { ctx } = it;
+      ctx.save();
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, CW, CH);
+      try { it.draw(ctx, clock); } catch (err) { console.error(err); }
+      ctx.restore();
+      ctx.filter = 'none';
+      ctx.letterSpacing = '0px';
+    }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

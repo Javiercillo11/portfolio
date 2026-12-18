@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocetos · interior de cLoak Studios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kode+Mono:wght@400&family=Martian+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020306; --panel: #070b16; --line: rgba(191, 227, 255, .12); --line2: rgba(191, 227, 255, .22); --core: #bfe3ff; --soft: #8fb0e6;
+    --dim: #7f95bf; --accent: #35e0ff; --white: #e8f0fb; --mag: #e05cf5;
+    --title: 'Kode Mono', ui-monospace, monospace; --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--soft); font: 300 13px/1.65 var(--mono); padding-bottom: 76px; }
+  header.top { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: 20px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: rgba(2, 3, 6, .9); backdrop-filter: blur(10px); flex-wrap: wrap; }
+  h1 { margin: 0; font: 400 13px/1 var(--title); letter-spacing: .3em; text-transform: uppercase; color: var(--core); }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav a, .pick { font: 400 11px/1 var(--mono); letter-spacing: .06em; color: var(--dim); background: none; border: 1px solid var(--line); padding: 9px 12px; cursor: pointer; text-transform: uppercase; text-decoration: none; }
+  nav a:hover, .pick:hover { color: var(--core); border-color: var(--line2); }
+  a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  .intro { max-width: 84ch; padding: 34px 0 0; }
+  .intro p { margin: 0 0 10px; text-wrap: pretty; }
+  .intro b, .cap b { font-weight: 400; color: var(--core); }
+  section.sec { padding: 40px 0 0; border-top: 1px solid var(--line); margin-top: 40px; scroll-margin-top: 60px; }
+  h2 { margin: 0 0 8px; font: 400 28px/1.2 var(--title); letter-spacing: .14em; text-transform: uppercase; color: var(--core); }
+  .now { margin: 0 0 26px; max-width: 90ch; color: var(--dim); }
+  .now b { color: var(--soft); font-weight: 400; }
+  figure.opt { margin: 0 0 42px; }
+  .cap { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 18px; align-items: start; padding: 16px 2px 0; }
+  .cap h3 { margin: 0; font: 400 14px/1.3 var(--title); letter-spacing: .12em; text-transform: uppercase; color: var(--core); white-space: nowrap; display: flex; gap: 12px; align-items: baseline; }
+  .cap h3 i { font: 400 10px/1 var(--mono); font-style: normal; letter-spacing: .1em; color: var(--bg); background: var(--core); padding: 4px 6px; }
+  .cap p { margin: 0; text-wrap: pretty; }
+  .cap .how { grid-column: 2; color: var(--dim); font-size: 11.5px; }
+  .pick { grid-row: 1 / span 2; grid-column: 3; }
+  figure.picked .pick { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  figure.picked .stage { outline: 1px solid rgba(53, 224, 255, .6); outline-offset: 6px; }
+
+  /* Escenario: la pantalla del detalle (vidrio oscuro con esquinas achaflanadas) sobre la escena oscurecida. */
+  .stage { position: relative; padding: 34px; background: radial-gradient(80% 100% at 50% 50%, #141022 0, #05060c 70%); container-type: inline-size; }
+  .screen {
+    position: relative; aspect-ratio: 1016 / 636; min-height: 0; height: auto; color: var(--soft);
+    background: linear-gradient(180deg, #0b0d1d, #06060f);
+    clip-path: polygon(30px 0, calc(100% - 30px) 0, 100% 30px, 100% calc(100% - 30px), calc(100% - 30px) 100%, 30px 100%, 0 calc(100% - 30px), 0 30px);
+    padding: 5.4cqw 5.6cqw 4.6cqw; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .screen.cloak { background: radial-gradient(70% 80% at 80% 0, rgba(124, 0, 196, .18), transparent 60%), linear-gradient(180deg, #100816, #07040c); }
+  .eyebrow { font: 400 1.1cqw/1 var(--mono); letter-spacing: .2em; color: #4f8fff; text-transform: uppercase; }
+  .h { margin: .9cqw 0 0; font: 400 3.3cqw/1 var(--title); color: var(--white); letter-spacing: .02em; text-transform: uppercase; }
+  .lead { margin: 1.1cqw 0 0; font-size: 1.3cqw; color: #c8d6ee; max-width: 52ch; }
+  .tags { display: flex; flex-wrap: wrap; gap: .5cqw; margin: 0; padding: 0; list-style: none; }
+  .tags li { font: 600 .95cqw/1 var(--mono); color: #d8c8ff; border: 1px solid rgba(167, 123, 255, .4); padding: .55cqw .7cqw; }
+  .mut { color: var(--dim); }
+  .btn { display: inline-flex; align-items: center; gap: .6cqw; font: 600 1cqw/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--white); border: 1px solid var(--line2); padding: .9cqw 1.2cqw; text-decoration: none; background: rgba(255, 255, 255, .03); cursor: pointer; }
+  .btn.solid { background: var(--c, #55dfff); color: #05081c; border-color: transparent; }
+  .row { display: flex; gap: 2cqw; min-height: 0; }
+  .grow { flex: 1; min-width: 0; min-height: 0; }
+  button.reset { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  ul.bul { margin: 0; padding: 0; list-style: none; display: grid; gap: .7cqw; }
+  ul.bul li { position: relative; padding-left: 1.8cqw; font-size: 1.15cqw; line-height: 1.55; color: #c8d6ee; }
+  ul.bul li::before { content: ''; position: absolute; left: 0; top: .8cqw; width: 1cqw; height: 1px; background: var(--c, #55dfff); }
+  .fade { animation: fade .35s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .kick { font: 600 1cqw/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--c); }
+
+  /* ── cLoak Studios ── */
+  .cl-head { display: flex; align-items: center; gap: 1.6cqw; }
+  .cl-head img { width: 5.6cqw; filter: drop-shadow(0 0 1.4cqw rgba(212, 0, 240, .4)); }
+  .cl-head .h { margin: 0; text-transform: none; }
+  .tagline { font: 600 1.1cqw/1 var(--mono); color: #e98bff; margin-top: .6cqw; }
+  .cl-cta { margin-left: auto; align-self: flex-start; --c: #e05cf5; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; }
+  .metrics div { border-top: 2px solid rgba(224, 92, 245, .55); padding-top: .9cqw; }
+  .metrics b { display: block; font: 400 2.4cqw/1 var(--title); color: var(--white); font-weight: 400; }
+  .metrics span { display: block; margin-top: .5cqw; font-size: .9cqw; line-height: 1.45; color: var(--dim); }
+  .svc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; }
+  .svc div { padding: 1.1cqw 1.2cqw; border: 1px solid rgba(224, 92, 245, .25); background: rgba(124, 0, 196, .07); }
+  .svc small { font: 600 .9cqw/1 var(--mono); color: var(--mag); }
+  .svc b { display: block; margin: .5cqw 0 .4cqw; font: 700 1.15cqw/1.25 var(--mono); color: var(--white); }
+  .svc span { font-size: .95cqw; line-height: 1.5; color: var(--dim); }
+  .compare { position: relative; overflow: hidden; border: 1px solid rgba(224, 92, 245, .35); cursor: ew-resize; user-select: none; touch-action: none; }
+  .compare .a, .compare .b { position: absolute; inset: 0; background-image: url(public/cloak-split.webp); background-size: 100% 200%; }
+  .compare .a { background-position: 0 100%; }
+  .compare .b { background-position: 0 0; clip-path: inset(0 0 0 var(--x, 50%)); }
+  .compare .line { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; margin-left: -1px; background: #f06bff; box-shadow: 0 0 1.4cqw #d400f0; }
+  .compare .knob { position: absolute; top: 50%; left: var(--x, 50%); width: 3.4cqw; height: 3.4cqw; margin: -1.7cqw 0 0 -1.7cqw; border-radius: 50%; background: #14061f; border: 2px solid #f06bff; display: grid; place-items: center; color: #fff; font: 600 1.1cqw/1 var(--mono); }
+  .compare .tl, .compare .tr { position: absolute; top: 1.2cqw; font: 600 .9cqw/1 var(--mono); letter-spacing: .14em; color: #fff; background: rgba(6, 4, 12, .7); padding: .5cqw .7cqw; }
+  .compare .tl { left: 1.2cqw; } .compare .tr { right: 1.2cqw; }
+  .reel { position: relative; overflow: hidden; border: 1px solid rgba(224, 92, 245, .35); background: #0a0610; }
+  .reel video { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.15) brightness(.95); }
+  /* El descenso es casi todo nube blanca: se pasa a violeta oscuro para que no deslumbre en la pantalla oscura. */
+  .reel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #c48af0, #5a3aa8); mix-blend-mode: multiply; pointer-events: none; }
+  .reel .lbl { z-index: 1; }
+  .reel .lbl { position: absolute; left: 1.2cqw; bottom: 1.1cqw; font: 600 .95cqw/1 var(--mono); color: #fff; background: rgba(6, 4, 12, .7); padding: .5cqw .7cqw; letter-spacing: .06em; }
+  .stack { display: flex; flex-wrap: wrap; gap: .5cqw; }
+  .stack span { font: 600 .85cqw/1 var(--mono); color: #e7c9ff; border: 1px solid rgba(224, 92, 245, .3); padding: .45cqw .6cqw; }
+  .seg { display: flex; gap: 0; border-bottom: 1px solid var(--line); }
+  .seg button { font: 600 1cqw/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 1cqw 1.4cqw; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .seg button.on { color: var(--white); border-bottom-color: var(--mag); }
+  .z3-pane { flex: 1; min-height: 0; margin-top: 1.6cqw; }
+
+  .screen.bleed { padding: 0; }
+  .z4-bg { position: absolute; inset: 0; display: flex; }
+  .z4-bg .reel { flex: 1; border: 0; }
+  .z4-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 4, 16, .92) 0, rgba(10, 4, 16, .7) 45%, rgba(10, 4, 16, .2) 85%), linear-gradient(0deg, rgba(10, 4, 16, .95), transparent 30%), linear-gradient(180deg, rgba(10, 4, 16, .7), transparent 22%); }
+  .z4-top, .z4-mid, .z4-foot { position: relative; z-index: 1; }
+  .z4-top { display: flex; align-items: center; padding: 5.4cqw 5.6cqw 0; }
+  .z4-mid { flex: 1; display: flex; align-items: center; gap: 2.4cqw; padding: 0 5.6cqw; }
+  .z4-mid img { width: 9cqw; filter: drop-shadow(0 0 2cqw rgba(212, 0, 240, .5)); }
+  .z4-foot { display: flex; gap: 2.6cqw; align-items: baseline; padding: 0 5.6cqw 4.6cqw; font: 600 1cqw/1 var(--mono); color: #f1e6ff; letter-spacing: .04em; flex-wrap: wrap; }
+  .z4-foot b { color: var(--mag); font-weight: 600; margin-right: .4cqw; }
+  .z4-foot .mut { margin-left: auto; font-weight: 400; }
+  .z5 { display: flex; gap: 1cqw; margin-top: 2.2cqw; flex: 1; min-height: 0; }
+  .z5-step { position: relative; flex: 1; overflow: hidden; border: 1px solid rgba(224, 92, 245, .25); transition: flex .5s cubic-bezier(.16, 1, .3, 1), border-color .3s; display: flex; }
+  .z5-step.on { flex: 2.4; border-color: rgba(224, 92, 245, .7); }
+  .z5-step .reel { flex: 1; border: 0; }
+  .z5-img { flex: 1; background-image: url(public/cloak-split.webp); background-size: auto 200%; }
+  .z5-img.a { background-position: 50% 100%; }
+  .z5-img.b { background-position: 50% 0; filter: brightness(.8) saturate(.8) hue-rotate(15deg); }
+  .z5-step::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10, 4, 16, .95), rgba(10, 4, 16, .2) 55%, transparent); pointer-events: none; }
+  .z5-txt { position: absolute; left: 1.4cqw; right: 1.4cqw; bottom: 1.3cqw; z-index: 1; display: grid; gap: .35cqw; }
+  .z5-txt small { font: 600 .9cqw/1 var(--mono); color: var(--mag); }
+  .z5-txt b { font: 400 1.9cqw/1.1 var(--title); color: #fff; text-transform: uppercase; font-weight: 400; }
+  .z5-txt span { font-size: 1cqw; line-height: 1.5; color: #dccdf0; max-height: 0; opacity: 0; overflow: hidden; transition: opacity .4s, max-height .5s; }
+  .z5-step.on .z5-txt span { max-height: 6cqw; opacity: 1; }
+  footer.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid var(--line); background: rgba(7, 11, 22, .95); backdrop-filter: blur(10px); }
+  footer.bar span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  footer.bar output { font: 400 13px/1 var(--mono); color: var(--core); letter-spacing: .06em; }
+  .notes { max-width: 84ch; padding: 10px 0 40px; border-top: 1px solid var(--line); margin-top: 20px; }
+  .notes h2 { font-size: 15px; margin-top: 30px; }
+  .notes li { margin: 4px 0; }
+  code { font: inherit; color: var(--core); }
+  @media (prefers-reduced-motion: reduce) { .fade { animation: none; } .x3-card .live::before { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>cLoak Studios · interior</h1>
+  <nav aria-label="Secciones">
+    <a href="#Z1">Z1</a><a href="#Z2">Z2</a><a href="#Z3">Z3</a><a href="#Z4">Z4</a><a href="#Z5">Z5</a><a href="#notas">Notas</a>
+  </nav>
+</header>
+
+<main>
+  <div class="intro">
+    <p>Cinco formas de rehacer <b>lo que se ve al abrir la tarjeta de cLoak Studios</b>. Cada una está dibujada a la proporción real de la pantalla del detalle, con los textos de verdad del portafolio.</p>
+    <p><b>Lo que falla ahora:</b> un carrusel de cuatro fases con flechas en el que solo se ve una cosa cada vez. El vídeo va recortado en una mancha de nube blanca que deslumbra sobre el fondo oscuro y arranca con su pantalla de carga. El lema casi no se lee y los servicios del estudio no aparecen.</p>
+    <p>Son interactivas: pincha en las pestañas y arrastra los comparadores. Marca la que prefieras y queda apuntada abajo.</p>
+  </div>
+  <div id="root"></div>
+
+  <div class="notes" id="notas">
+    <h2>Notas para llevarlas a la escena</h2>
+    <ul>
+      <li>Todas mantienen el marco achaflanado de la pantalla del detalle; lo que cambia es lo de dentro.</li>
+      <li>Los textos salen de <code>index.html</code>, como ahora, así que siguen traducidos al inglés sin tocar nada más.</li>
+      <li>La vista actual son las fases de <code>DetailPanel.js</code> (<code>cloakVideo</code>, <code>cloakSplit</code>, <code>cloakMountainPhase</code> y <code>cloakFacts</code>); la elegida las sustituiría.</li>
+      <li>El vídeo se repite solo del segundo 12 al final (antes es la pantalla de carga y la bienvenida, todo blanco) y va teñido de violeta para que no deslumbre. El Cervino en 3D (<code>CloakMountain.js</code>) se puede meter en cualquiera de ellas en lugar de una imagen.</li>
+      <li>Aquí el vidrio, el agua y las transiciones de la escena no están: el boceto sirve para decidir la composición y qué información se enseña.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="bar"><span>Elegidas</span><output id="picks">ninguna todavía</output></footer>
+
+<script>
+/* ───────── datos (en la escena salen de index.html) ───────── */
+const METRICS = [['1.287', 'fotogramas trazados por rayos en Blender (Cycles)'], ['2,44 m', 'de resolución en el relieve real del Cervino (swisstopo)'], ['4,3 MB', 'de carga inicial en escritorio (2,8 MB en móvil)'], ['48', 'tests automáticos']];
+const SVC = [['01', 'Páginas web para negocios', 'Web profesional, adaptada a la identidad del negocio, responsive y preparada para SEO.'], ['02', 'Aplicaciones de gestión', 'Clientes, citas, empleados, inventario, pedidos, paneles y automatización.'], ['03', 'QR para conseguir reseñas', 'QR personalizado con acceso directo a la página de reseñas y material imprimible.']];
+const STACK = ['three.js · WebGPU', 'TSL', 'Svelte 5', 'TypeScript', 'Lenis', 'Vite', 'Blender · Cycles', 'glTF Transform · KTX2', 'Supabase', 'GitHub Actions'];
+
+/* ═════════ cLOAK STUDIOS ═════════ */
+const CL_HEAD = `<div class="eyebrow">04 / STUDIO</div>
+  <div class="cl-head" style="margin-top:1cqw"><img src="public/cloak-c.webp" alt=""><div><h3 class="h">cLoak Studios</h3><div class="tagline">Build beyond the visible.</div></div>
+  <a class="btn cl-cta" href="#" onclick="return false">cloakstudios.app ↗</a></div>`;
+const reel = (lbl = true) => `<div class="reel"><video autoplay muted playsinline src="public/cloak-descent.webm#t=12"></video>${lbl ? '<span class="lbl">EL DESCENSO DE CLOAKSTUDIOS.APP</span>' : ''}</div>`;
+const compare = (x = 50) => `<div class="compare" style="--x:${x}%"><div class="a"></div><div class="b"></div><span class="line"></span><span class="knob">‹ ›</span><span class="tl">MODELO</span><span class="tr">RESULTADO</span></div>`;
+function wireCompare(root) {
+  root.querySelectorAll('.compare').forEach((c) => {
+    const set = (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--x', `${Math.min(Math.max((e.clientX - r.left) / r.width, 0.02), 0.98) * 100}%`); };
+    c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); set(e); });
+    c.addEventListener('pointermove', (e) => { if (c.hasPointerCapture(e.pointerId)) set(e); });
+  });
+}
+const metrics = () => `<div class="metrics">${METRICS.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>`;
+const services = () => `<div class="svc">${SVC.map(([n, t, d]) => `<div><small>${n}</small><b>${t}</b><span>${d}</span></div>`).join('')}</div>`;
+
+/* Z1 · Ficha del estudio: el vídeo a la izquierda y qué es el estudio a la derecha; debajo, servicios. */
+function z1(el) {
+  el.innerHTML = `${CL_HEAD}
+    <div class="row" style="margin-top:2.2cqw;flex:1;min-height:0">
+      <div style="flex:1.25;min-width:0;display:flex">${reel()}</div>
+      <div class="grow" style="display:flex;flex-direction:column;gap:1.4cqw">
+        <p class="lead" style="margin:0;color:#fff">Mi proyecto más ambicioso hasta la fecha: mi propio estudio de desarrollo digital.</p>
+        <p style="margin:0;font-size:1.1cqw;line-height:1.6;color:var(--dim)">cLoak Studios es un estudio independiente: páginas web, aplicaciones de gestión y soluciones digitales para que los negocios trabajen mejor y crezcan. Llevo cada proyecto de principio a fin, con trato directo.</p>
+        <div class="metrics" style="grid-template-columns:repeat(2,1fr)">${METRICS.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>
+      </div>
+    </div>
+    <div style="margin-top:1.8cqw">${services()}</div>`;
+}
+
+/* Z2 · El comparador manda: ocupa media pantalla y se arrastra; las cifras y el stack van al lado. */
+function z2(el) {
+  el.innerHTML = `${CL_HEAD}
+    <div class="row" style="margin-top:2.2cqw;flex:1;min-height:0">
+      <div style="flex:1.5;min-width:0;display:flex;flex-direction:column">${compare(46).replace('class="compare"', 'class="compare" style="flex:1"')}
+        <div style="margin-top:.8cqw;font-size:.9cqw;color:var(--dim)">Arrastra para comparar · el mismo plano en Blender, del modelo al render final</div></div>
+      <div class="grow" style="display:flex;flex-direction:column;gap:1.6cqw">
+        <div class="metrics" style="grid-template-columns:1fr 1fr">${METRICS.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>
+        <div><div class="kick" style="--c:var(--mag);margin-bottom:.8cqw">Stack</div><div class="stack">${STACK.map((s) => `<span>${s}</span>`).join('')}</div></div>
+        <div style="margin-top:auto"><div class="kick" style="--c:var(--mag);margin-bottom:.6cqw">Servicios</div>
+          <div style="display:grid;gap:.5cqw;font-size:1.05cqw;color:#e8dcf5">${SVC.map(([n, t]) => `<span><b style="color:var(--mag);font-weight:600">${n}</b>&nbsp; ${t}</span>`).join('')}</div></div>
+      </div>
+    </div>`;
+  wireCompare(el);
+}
+
+/* Z3 · Caso de estudio con pestañas: cifras fijas arriba y, debajo, el descenso, cómo se hizo y los servicios. */
+function z3(el) {
+  const TABS = ['El descenso', 'Así se hizo', 'Servicios'];
+  let cur = 0;
+  el.innerHTML = `${CL_HEAD}<div style="margin-top:2cqw">${metrics()}</div><div class="seg" style="margin-top:2cqw"></div><div class="z3-pane"></div>`;
+  const seg = el.querySelector('.seg'), pane = el.querySelector('.z3-pane');
+  const render = () => {
+    seg.innerHTML = TABS.map((t, i) => `<button class="reset ${i === cur ? 'on' : ''}" data-i="${i}">0${i + 1} · ${t}</button>`).join('');
+    seg.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { cur = +b.dataset.i; render(); }));
+    if (cur === 0) pane.innerHTML = `<div class="row fade" style="height:100%"><div style="flex:1.4;display:flex">${reel()}</div><div class="grow" style="display:flex;flex-direction:column;gap:1cqw;justify-content:center"><p style="margin:0;font-size:1.15cqw;line-height:1.6;color:#e8dcf5">La portada de cloakstudios.app es un descenso en primera persona por la cara norte del Cervino hasta el mar de nubes.</p><p style="margin:0;font-size:1cqw;color:var(--dim)">Relieve de la cima: swissALTI3D © swisstopo</p></div></div>`;
+    if (cur === 1) { pane.innerHTML = `<div class="row fade" style="height:100%"><div style="flex:1.4;display:flex">${compare(50).replace('class="compare"', 'class="compare" style="flex:1"')}</div><div class="grow" style="display:flex;flex-direction:column;gap:1.2cqw;justify-content:center"><p style="margin:0;font-size:1.15cqw;line-height:1.6;color:#e8dcf5">El mismo plano en Blender, del modelo al render final.</p><div class="stack">${STACK.map((s) => `<span>${s}</span>`).join('')}</div></div></div>`; wireCompare(pane); }
+    if (cur === 2) pane.innerHTML = `<div class="fade" style="display:flex;flex-direction:column;gap:1.4cqw"><p style="margin:0;font-size:1.15cqw;line-height:1.6;color:#e8dcf5;max-width:70ch">cLoak Studios es un estudio independiente: páginas web, aplicaciones de gestión y soluciones digitales para que los negocios trabajen mejor y crezcan.</p>${services()}</div>`;
+  };
+  render();
+}
+
+/* Z4 · A sangre: el descenso llena la pantalla del detalle y el estudio se presenta encima, como el arranque de su web. */
+function z4(el) {
+  el.classList.add('bleed');
+  el.innerHTML = `<div class="z4-bg">${reel(false)}</div>
+    <div class="z4-top"><div class="eyebrow">04 / STUDIO</div><a class="btn cl-cta" href="#" onclick="return false">cloakstudios.app ↗</a></div>
+    <div class="z4-mid"><img src="public/cloak-c.webp" alt=""><div><h3 class="h" style="margin:0;text-transform:none;font-size:4.4cqw">cLoak Studios</h3><div class="tagline" style="font-size:1.4cqw;margin-top:1cqw">Build beyond the visible.</div>
+      <p class="lead" style="max-width:44ch">Mi proyecto más ambicioso hasta la fecha: mi propio estudio de desarrollo digital.</p></div></div>
+    <div class="z4-foot">${SVC.map(([n, t]) => `<span><b>${n}</b> ${t}</span>`).join('')}<span class="mut">${METRICS[0][0]} fotogramas · ${METRICS[3][0]} tests</span></div>`;
+}
+
+/* Z5 · El proceso en tres pasos: modelo, render y web, en tres paneles que se abren al pasar el ratón; debajo, el estudio y las cifras. */
+function z5(el) {
+  const STEPS = [
+    ['01', 'Modelo', 'El relieve real del Cervino (swisstopo), triangulado y con curvas de nivel en Blender.', 'a'],
+    ['02', 'Render', '1.287 fotogramas trazados por rayos con Cycles, con el mar de nubes.', 'b'],
+    ['03', 'Web', 'El descenso en la portada de cloakstudios.app, con three.js y WebGPU.', 'v'],
+  ];
+  el.innerHTML = `${CL_HEAD}
+    <div class="z5">${STEPS.map(([n, t, d, k], i) => `<div class="z5-step ${i === 2 ? 'on' : ''}">
+      ${k === 'v' ? reel(false) : `<div class="z5-img ${k}"></div>`}
+      <div class="z5-txt"><small>${n}</small><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>
+    <div class="row" style="margin-top:1.8cqw;align-items:flex-end">
+      <p class="grow" style="margin:0;font-size:1.1cqw;line-height:1.6;color:var(--dim);max-width:60ch">cLoak Studios es un estudio independiente: páginas web, aplicaciones de gestión y soluciones digitales para que los negocios trabajen mejor y crezcan.</p>
+      <div style="display:grid;gap:.4cqw;font-size:1cqw;color:#e8dcf5;text-align:right">${SVC.map(([n, t]) => `<span>${t} <b style="color:var(--mag);font-weight:600">${n}</b></span>`).join('')}</div>
+    </div>`;
+  el.querySelectorAll('.z5-step').forEach((st) => st.addEventListener('pointerenter', () => {
+    el.querySelectorAll('.z5-step').forEach((o) => o.classList.toggle('on', o === st));
+  }));
+}
+
+/* ═════════ página ═════════ */
+const SECTIONS = [
+  { id: 'cloak', name: 'cLoak Studios', now: '',
+    options: [
+      { id: 'Z1', name: 'Ficha del estudio', make: z1, idea: 'El vídeo del descenso a la izquierda; a la derecha, qué es el estudio y las cuatro cifras; debajo, los tres servicios.', how: 'Explica primero el negocio y luego enseña el trabajo. Sin carrusel: todo en una pantalla.' },
+      { id: 'Z2', name: 'Comparador protagonista', make: z2, idea: 'El comparador modelo/resultado ocupa media pantalla y se arrastra; al lado, las cifras, el stack y los servicios en lista.', how: 'Sigue a la portada nueva (la misma montaña partida) y es la más interactiva.' },
+      { id: 'Z3', name: 'Caso de estudio', make: z3, idea: 'Cifras fijas arriba y, debajo, tres pestañas: el descenso, así se hizo (con el comparador) y los servicios.', how: 'Mantiene el recorrido por fases de ahora, pero con pestañas con nombre en vez de flechas y con las cifras siempre a la vista.' },
+      { id: 'Z4', name: 'A sangre', make: z4, idea: 'El descenso llena la pantalla del detalle; encima, el logo grande, el lema y la entradilla, y abajo los tres servicios en una línea.', how: 'Igual que el interior nuevo de Proyectos: imagen a toda la tarjeta y texto encima. La más de marca, la que menos datos da.' },
+      { id: 'Z5', name: 'Del modelo a la web', make: z5, idea: 'Tres paneles en fila, modelo, render y web, que se abren al pasar el ratón y cuentan cada paso; debajo, qué es el estudio y sus servicios.', how: 'Cuenta cómo se hizo sin carrusel ni comparador: se entiende el trabajo en tres pasos de un vistazo.' },
+    ] },
+];
+
+const root = document.getElementById('root');
+/* El vídeo solo enseña la montaña a partir del segundo 12 (antes: pantalla de carga y bienvenida): se repite ese tramo. */
+const FROM = 12;
+document.addEventListener('timeupdate', (e) => { const v = e.target; if (v.currentTime < FROM - 0.5) v.currentTime = FROM; }, true);
+document.addEventListener('ended', (e) => { e.target.currentTime = FROM; e.target.play(); }, true);
+const picks = {};
+for (const sec of SECTIONS) {
+  const el = document.createElement('section');
+  el.className = 'sec';
+  el.id = sec.id;
+  el.innerHTML = `<h2>${sec.name}</h2>`;
+  for (const opt of sec.options) {
+    const fig = document.createElement('figure');
+    fig.className = 'opt';
+    fig.id = opt.id;
+    fig.innerHTML = `<div class="stage"><div class="screen ${sec.id === 'cloak' ? 'cloak' : ''}"></div></div>
+      <figcaption class="cap"><h3><i>${opt.id}</i>${opt.name}</h3><p>${opt.idea}</p><p class="how">${opt.how}</p><button class="pick" type="button" aria-pressed="false">Me quedo con esta</button></figcaption>`;
+    opt.make(fig.querySelector('.screen'));
+    fig.querySelector('.pick').addEventListener('click', () => {
+      picks[sec.id] = picks[sec.id] === opt.id ? null : opt.id;
+      el.querySelectorAll('figure.opt').forEach((f, i) => {
+        const on = sec.options[i].id === picks[sec.id];
+        f.classList.toggle('picked', on);
+        const b = f.querySelector('.pick');
+        b.setAttribute('aria-pressed', on);
+        b.textContent = on ? 'Elegida' : 'Me quedo con esta';
+      });
+      const list = SECTIONS.map((s) => picks[s.id]).filter(Boolean);
+      document.getElementById('picks').textContent = list.length ? list.join(' · ') : 'ninguna todavía';
+    });
+    el.append(fig);
+  }
+  root.append(el);
+}
+</script>
+</body>
+</html>
