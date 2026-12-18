@@ -121,7 +121,7 @@ class Ripples {
     const reach = Math.min(1, 0.07 / Math.max(moved, 1e-6));
     u.uA.value.set(x - (x - this.last.x) * reach, y - (y - this.last.y) * reach);
     u.uB.value.set(x, y);
-    u.uForce.value = active ? Math.min(moved * 3, 0.11) * (0.4 + 0.6 * reach) : 0;
+    u.uForce.value = active ? Math.min(moved * 4, 0.15) * (0.4 + 0.6 * reach) : 0;
     this.last.x = x; this.last.y = y;
     u.uState.value = this.a.texture;
     renderer.setRenderTarget(this.b);

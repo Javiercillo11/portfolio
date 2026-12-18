@@ -95,7 +95,14 @@ class WaterEffect extends Effect {
 const fogFrag = /* glsl */ `
 uniform vec3 uFogA, uFogB, uFogC, uFogBase;
 uniform float uDensity, uMax, uRays, uMotion, uBeam;
-float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Sin senos: sin(x) * 43758 amplifica el último bit de x, y según la tarjeta gráfica la misma esquina de la rejilla
+// da un valor distinto vista desde la celda de al lado. El ruido queda con una costura recta en cada línea de la
+// rejilla, que con la deriva del sedimento se ve como una raya que cruza la pantalla.
+float fh(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
 float fn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y);
