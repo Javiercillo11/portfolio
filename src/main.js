@@ -1,3 +1,11 @@
+// Inter servida desde el propio sitio (antes venía de Google Fonts y bloqueaba el primer pintado).
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+// Las monoespaciadas de la escena 3D: la página sin 3D usa las mismas en títulos y etiquetas.
+import '@fontsource/martian-mono/latin-300.css';
+import '@fontsource/martian-mono/latin-400.css';
+import '@fontsource/kode-mono/latin-400.css';
 import { initI18n } from './i18n.js';
 import { initPage } from './ui/page.js';
 
@@ -10,6 +18,7 @@ initPage();
 function fallback(error) {
   console.warn('[3D] No se pudo iniciar la escena; se muestra la página sin 3D.', error);
   root.classList.remove('is-3d');
+  root.classList.add('sin-3d');
 }
 
 if (root.classList.contains('is-3d')) {

@@ -51,6 +51,9 @@ void main() {
   float disc = mod(piece, 2.0) * uDiscs;
   float bone = uDiscs > 0.5 ? floor(piece * 0.5) : piece;
 
+  // DARK_ONLY (world/Spine.js): con la columna oscura fija, el holograma y el cristal no se ven y no se calculan.
+  vec3 col = vec3(0.0);
+#ifndef DARK_ONLY
   // ── Holograma ──
   float fres = pow(max(1.0 - abs(dot(N, V)), 0.0), 2.2);
   float alt = 1.0 - step(0.5, abs(mod(bone, 3.0) - 1.0));
@@ -95,7 +98,8 @@ void main() {
   // Los discos conservan un filo de luz azul para separar las vértebras.
   crystal += disc * (uCyan * 0.12 + iri2 * fc * 0.4);
 
-  vec3 col = mix(holo, crystal, uCrystal);
+  col = mix(holo, crystal, uCrystal);
+#endif
 
   // ── Metal oscuro erosionado ──
   // Superficie orgánica con relieve, poros y vetas, pero reflectante: no tiene color propio, lo toma del entorno.

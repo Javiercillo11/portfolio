@@ -147,6 +147,13 @@ const EN = {
   'hud.sections': 'Sections',
   'hud.open': 'Open',
   'hud.loading': 'Loading',
+  'loader.quality': 'Graphics quality adjusted to your device',
+  'loader.media': 'medium',
+  'loader.baja': 'low',
+  'loader.minima': 'minimum',
+  'loader.flat': 'This device can’t run the 3D scene · loading the version without 3D',
+  'flat.note': 'You’re viewing the version without 3D: the scene wasn’t running smoothly on this device.',
+  'flat.retry': 'Try the 3D version',
   'detail.close': 'Close',
   'detail.hint': 'Scroll to close',
   'detail.label': 'Section detail'

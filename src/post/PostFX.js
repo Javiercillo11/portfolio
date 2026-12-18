@@ -343,14 +343,15 @@ export class PostFX {
     renderer.toneMapping = THREE.NoToneMapping;
     this.composer = new EffectComposer(renderer, {
       frameBufferType: THREE.HalfFloatType,
-      multisampling: quality.low ? 0 : 4,
+      multisampling: quality.level.msaa,
     });
     this.composer.addPass(new RenderPass(scene, camera));
 
     // Profundidad de campo: nítida la tarjeta activa, desenfocado lo que queda delante y detrás.
     this.dof = null;
-    if (!quality.low) {
-      this.dof = new DepthOfFieldEffect(camera, { worldFocusRange: 6.5, bokehScale: 1.4, resolutionScale: 0.75 });
+    this.dofOn = quality.level.dof > 0;
+    if (this.dofOn) {
+      this.dof = new DepthOfFieldEffect(camera, { worldFocusRange: 6.5, bokehScale: 1.4, resolutionScale: quality.level.dof });
       this.dof.target = focusPoint;
       this.dofPass = new EffectPass(camera, this.dof);
       this.composer.addPass(this.dofPass);
@@ -391,6 +392,13 @@ export class PostFX {
     this.tint = this.grade.uniforms.get('uTint').value;
   }
 
+  /* Cambio de nivel en marcha (core/Quality.js): antialiasing y profundidad de campo. La resolución la pone resize(). */
+  setLevel(level) {
+    this.composer.multisampling = level.msaa;
+    this.dofOn = level.dof > 0;
+    if (this.dof && this.dofOn) this.dof.resolution.scale = level.dof;
+  }
+
   resize(width, height) {
     this.composer.setSize(width, height);
     this.water.uniforms.get('uAspect').value = width / height;
@@ -411,7 +419,7 @@ export class PostFX {
     this.grade.uniforms.get('uMix').value = s.detail;
     this.grade.uniforms.get('uGrain').value = s.browse;
     // Bajo la portada la escena ya va desenfocada por el agua.
-    if (this.dof) this.dofPass.enabled = s.browse > 0;
+    if (this.dof) this.dofPass.enabled = this.dofOn && s.browse > 0;
     // Portada: la línea del agua sube con el scroll; al final del recorrido vuelve desde abajo.
     // La portada nueva (params.cover) es la propia escena: no hay capa de agua.
     this.wipePass.enabled = s.browse < 1 && !params.cover.on;

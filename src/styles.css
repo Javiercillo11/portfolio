@@ -24,6 +24,11 @@
   --max: 1100px;
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Tipografías y colores de la escena 3D; la página sin 3D los comparte. */
+  --hud-mono: "Martian Mono", var(--mono);
+  --section-font: "Kode Mono", var(--hud-mono);
+  --core: #bfe3ff;
+  --cyan-400: #409efc;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
@@ -295,6 +300,116 @@ html.js .reveal.is-visible { opacity: 1; transform: none; }
   html.js .reveal { opacity: 1; transform: none; }
 }
 
+/* ───────── Página sin 3D: la misma identidad que la escena ─────────
+   Se ve sin WebGL 2 o cuando la escena se descarta por rendimiento (core/Quality.js). Mismo mundo que la versión 3D:
+   agua oscura con la luz violeta abajo a la izquierda y la petróleo a la derecha (los colores de la bruma, FogEffect),
+   títulos en Kode Mono y etiquetas en Martian Mono como en las tarjetas, paneles de vidrio ahumado y el tinte de
+   cada sección (cardTints en content/theme.js). Todo va bajo html:not(.is-3d): el panel de detalle de la versión 3D
+   reutiliza estas mismas clases y no debe heredar nada de aquí. */
+html:not(.is-3d):not([data-theme="light"]) {
+  --bg: #03060b;
+  --surface: rgba(11, 18, 30, .58);
+  --surface-2: rgba(40, 58, 86, .34);
+  --text: #c9d6ea;
+  --heading: #eaf2ff;
+  --muted: #8fa3c4;
+  --border: rgba(191, 227, 255, .11);
+  --accent: #7cc4ff;
+  --accent-2: #5fd6cf;
+  --on-accent: #03060b;
+  --tag-bg: rgba(191, 227, 255, .07);
+  --tag-text: #c4d8f2;
+  --tag-2-bg: rgba(95, 214, 207, .09);
+  --tag-2-text: #a6e6e0;
+  --shadow: 0 24px 60px -30px rgba(0, 0, 0, .8);
+  --code-bg: rgba(4, 8, 15, .72);
+  --header-bg: rgba(3, 6, 11, .62);
+}
+/* El agua: tres focos de luz fijos detrás de todo, como las esquinas de la bruma de la escena. */
+html:not(.is-3d):not([data-theme="light"]) body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(85% 75% at 0% 100%, rgba(72, 46, 138, .5), transparent 62%),
+    radial-gradient(75% 65% at 100% 0%, rgba(24, 74, 88, .46), transparent 64%),
+    radial-gradient(70% 60% at 100% 100%, rgba(22, 96, 104, .4), transparent 62%),
+    #03060b;
+}
+html:not(.is-3d) { --tint: #4a7aa4; }
+html:not(.is-3d) #sobre-mi { --tint: #96647e; }
+html:not(.is-3d) #experiencia { --tint: #a07c42; }
+html:not(.is-3d) #proyectos { --tint: #6c64a0; }
+html:not(.is-3d) #cloak-studios { --tint: #96505a; }
+html:not(.is-3d) #skills { --tint: #3f8588; }
+html:not(.is-3d) #formacion { --tint: #4a7aa4; }
+html:not(.is-3d) #contacto { --tint: #4f8e72; }
+
+/* Cabecera: como el HUD, etiquetas monoespaciadas y pequeñas. */
+html:not(.is-3d) .brand { font: 400 .85rem var(--hud-mono); letter-spacing: .08em; }
+html:not(.is-3d) .nav-list a { font: 400 .68rem var(--hud-mono); letter-spacing: .14em; text-transform: uppercase; border-radius: 999px; padding: .5rem .8rem; }
+html:not(.is-3d) .icon-btn { border-radius: 999px; font-family: var(--hud-mono); font-weight: 400; font-size: .7rem; letter-spacing: .1em; }
+
+/* Títulos y etiquetas: los de las tarjetas. */
+html:not(.is-3d) .eyebrow { font: 400 .7rem var(--hud-mono); letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--tint) 55%, var(--core)); margin-bottom: 14px; }
+html:not(.is-3d) .section-title { font: 400 clamp(1.7rem, 3.2vw, 2.4rem)/1.1 var(--section-font); letter-spacing: .01em; text-transform: uppercase; margin-bottom: 14px; }
+html:not(.is-3d) .cloak-head .section-title { text-transform: none; }
+html:not(.is-3d) .job-date, html:not(.is-3d) .project-kicker { font-family: var(--hud-mono); font-weight: 400; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; }
+html:not(.is-3d) :is(.job-date, .project-kicker, .timeline > li::before) { color: color-mix(in srgb, var(--tint) 55%, var(--core)); }
+html:not(.is-3d) .card h3, html:not(.is-3d) .edu h3 { font-weight: 600; letter-spacing: -.005em; }
+html:not(.is-3d) section + section { border-top-color: color-mix(in srgb, var(--tint) 28%, transparent); }
+
+/* Portada: el rótulo de bienvenida de la escena y la vértebra flotando junto al bloque de código. */
+html:not(.is-3d) .hero { padding: 104px 0 96px; }
+html:not(.is-3d) .hero h1 { font: 400 clamp(2rem, 5vw, 3.4rem)/1.08 var(--section-font); letter-spacing: .02em; text-transform: uppercase; margin-bottom: 18px; }
+html:not(.is-3d) .hero h1 .name { display: block; }
+html:not(.is-3d):not([data-theme="light"]) .hero h1 .name { color: var(--core); }
+html:not(.is-3d) .hero-role { font: 400 .78rem/1.6 var(--hud-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 20px; }
+html:not(.is-3d) .status { font: 300 .68rem var(--hud-mono); letter-spacing: .1em; text-transform: uppercase; }
+html:not(.is-3d) .avatar { box-shadow: 0 0 0 1px rgba(191, 227, 255, .35), 0 0 34px -6px rgba(95, 214, 207, .45); }
+.hero-side { position: relative; }
+.hero-bone { display: none; }
+html:not(.is-3d):not([data-theme="light"]) .hero-bone {
+  display: block; position: absolute; z-index: 0; right: -12%; top: -66%; width: 84%; height: auto; max-width: none;
+  pointer-events: none; mix-blend-mode: screen;
+  /* La captura trae un halo oscuro alrededor: se funde con el agua en lugar de recortarse. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 96%); mask-image: radial-gradient(closest-side, #000 58%, transparent 96%);
+  animation: bone-float 14s ease-in-out infinite alternate;
+}
+@keyframes bone-float { from { transform: translate3d(0, -8px, 0) rotate(-4deg); } to { transform: translate3d(-10px, 12px, 0) rotate(5deg); } }
+html:not(.is-3d) .code { position: relative; z-index: 1; }
+html:not(.is-3d) .code pre { font-family: var(--hud-mono); font-weight: 300; font-size: .76rem; line-height: 1.9; }
+.flat-note { display: none; }
+html.sin-3d .flat-note { display: block; margin-bottom: 28px; font: 300 .66rem/1.7 var(--hud-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+html.sin-3d .flat-note a { color: var(--accent-2); white-space: nowrap; }
+
+/* Botones: píldoras, como los del HUD. */
+html:not(.is-3d) .btn { border-radius: 999px; font: 400 .72rem var(--hud-mono); letter-spacing: .12em; text-transform: uppercase; padding: .95rem 1.4rem; }
+html:not(.is-3d):not([data-theme="light"]) .btn-primary { background: var(--core); color: #03060b; }
+html:not(.is-3d) .links { font: 400 .72rem var(--hud-mono); letter-spacing: .1em; text-transform: uppercase; }
+
+/* Paneles: vidrio ahumado con un filo de luz arriba, teñido por la sección. */
+html:not(.is-3d) .card { border-radius: 18px; }
+html:not(.is-3d):not([data-theme="light"]) :is(.card, .code, .icon-btn, .btn-ghost) {
+  -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
+}
+html:not(.is-3d):not([data-theme="light"]) .card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 13%, transparent), transparent 46%), var(--surface);
+  border-color: color-mix(in srgb, var(--tint) 30%, rgba(191, 227, 255, .1));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tint) 45%, rgba(191, 227, 255, .18)), var(--shadow);
+}
+html:not(.is-3d) .tags li { font: 400 .64rem var(--hud-mono); letter-spacing: .08em; text-transform: uppercase; padding: .38rem .7rem; }
+html:not(.is-3d):not([data-theme="light"]) .tags li { border: 1px solid rgba(191, 227, 255, .1); }
+html:not(.is-3d) .skill-icon { border-radius: 50%; color: color-mix(in srgb, var(--tint) 45%, var(--core)); background: color-mix(in srgb, var(--tint) 22%, transparent); }
+html:not(.is-3d) .timeline::before { background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 70%, transparent), transparent); }
+html:not(.is-3d) .timeline > li::before, html:not(.is-3d) .timeline > li:first-child::before { border-color: color-mix(in srgb, var(--tint) 60%, var(--core)); background: var(--bg); }
+html:not(.is-3d) .timeline > li:first-child::before { background: color-mix(in srgb, var(--tint) 60%, var(--core)); }
+html:not(.is-3d) .bullets li::marker { color: color-mix(in srgb, var(--tint) 60%, var(--core)); }
+html:not(.is-3d) .facts span:first-child { font: 300 .68rem var(--hud-mono); letter-spacing: .1em; text-transform: uppercase; align-self: center; }
+html:not(.is-3d) .site-footer { font: 300 .66rem/1.8 var(--hud-mono); letter-spacing: .06em; }
+html:not(.is-3d) .site-footer .credits { font-size: .6rem; }
+@media (max-width: 860px) {
+  html:not(.is-3d):not([data-theme="light"]) .hero-bone { display: none; }
+}
+
 /* ───────── Versión 3D ───────── */
 .credits { margin-top: 6px; font-size: .8rem; }
 [hidden] { display: none !important; }
@@ -557,7 +672,10 @@ html.is-3d .loader { display: block; }
 .loader-mid { position: absolute; left: 50%; top: calc(50% + 19vh); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; }
 .loader-bar { position: relative; width: min(16vw, 220px); min-width: 120px; height: 1px; background: rgba(191, 227, 255, .14); }
 .loader-bar i { position: absolute; inset: 0; background: #bfe3ff; transform-origin: left; transform: scaleX(var(--p)); transition: transform .12s linear; }
-#loader-pct { min-width: 3ch; font: 400 .62rem/1 var(--mono); letter-spacing: .2em; color: #8fa6cf; }
+#loader-pct { min-width: 4ch; font: 400 .62rem/1 var(--mono); letter-spacing: .2em; color: #8fa6cf; }
+/* Aviso bajo la línea: calidad reducida o paso a la versión sin 3D (lo escribe Experience.js). */
+.loader-note { position: absolute; left: 50%; top: calc(50% + 19vh + 26px); transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; font: 400 .6rem/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #6f84ab; }
+.loader-note:empty { display: none; }
 
 @media (max-width: 900px) {
   .hud-top { padding: 14px 16px; }

@@ -193,6 +193,8 @@ export class Spine {
     // Superficie holográfica (opaca: escribe profundidad y tapa lo que queda detrás).
     this.holo = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       vertexShader: spineVert, fragmentShader: spineFrag, uniforms: this.uniforms,
+      // La variante oscura no se mezcla con las otras: el shader se compila sin ellas.
+      defines: this.uniforms.uDark.value === 1 ? { DARK_ONLY: 1 } : {},
       polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
     }));
     this.holo.frustumCulled = false;   // sueltas, las piezas se salen de la caja de la columna montada
@@ -267,6 +269,7 @@ export class Spine {
     // La variante oscura no lleva contornos ni destellos: el color está solo en los reflejos.
     const dark = u.uDark.value;
     this.edgeUniforms.uOpacity.value = this.edgeOpacity * (1 - 0.75 * crystal) * (1 - dark);
+    this.edges.visible = this.edgeUniforms.uOpacity.value > 0;   // con opacidad cero no se mandan a pintar
     this.sparkUniforms.uSize.value = this.sparkSize * (1 - 0.45 * crystal) * (1 - 0.9 * dark);
     if (!this.dragging) {
       if (!s.reducedMotion) this.spinAngle += dt * params.spin * 0.3;

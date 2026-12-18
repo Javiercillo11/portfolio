@@ -55,13 +55,14 @@ function coralAround(slot) {
 /* Tarjetas en hélice alrededor de la columna. Cada tarjeta sigue a su hueco (slot) del anillo
    y, en el detalle, se interpola hacia una posición fija respecto a la cámara. */
 export class CardRing {
-  constructor(store, count) {
+  constructor(store, count, low = false) {
     this.store = store;
     this.ring = new THREE.Group();     // gira con el scroll; contiene los huecos
     this.group = new THREE.Group();    // tarjetas, en coordenadas de mundo
     this.hovered = -1;
     this.raycaster = new THREE.Raycaster();
     this.shared = {
+      low,   // calidad baja: el vidrio desenfoca con menos muestras
       uTime: { value: 0 },
       uScene: { value: null },
       uRes: { value: new THREE.Vector2(1, 1) },

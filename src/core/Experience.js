@@ -20,6 +20,8 @@ import { DetailPanel } from '../ui/DetailPanel.js';
 import { Hero } from '../world/Hero.js';
 import { initFlags } from '../ui/Flag.js';
 import { palette, params } from '../content/theme.js';
+import { createQuality, Governor } from './Quality.js';
+import { t } from '../i18n.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const tanBrowse = Math.tan(THREE.MathUtils.degToRad(params.browseFov / 2));
@@ -39,8 +41,6 @@ export async function start() {
   const sections = [...document.querySelectorAll('main section[data-card-meta]')];
   const ids = sections.map((s) => s.id);
   const store = new Store();
-  const quality = { low: matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 };
-
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
 
@@ -49,23 +49,27 @@ export async function start() {
     canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance',
   });
   renderer.setClearColor(palette.void, 1);
+  // El nivel de calidad sale de la gráfica que pinta de verdad: hace falta el contexto ya creado.
+  const quality = createQuality(renderer.getContext());
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(params.browseFov, 1, 0.1, 200);
   const look = new THREE.Vector3(0, 4.4, 0);
 
+  const loaderNote = document.getElementById('loader-note');
   /* Contador de carga: sube de uno en uno. Mientras la escena no está lista se queda en 60; desde ahí hasta 100 va
-     más despacio, que es cuando ya se ve la vértebra de la entrada girando. No se salta ningún número. */
+     más despacio, que es cuando ya se ve la vértebra de la entrada girando. No se salta ningún número.
+     Con estos pasos (60 × 20 ms + 40 × 26 ms) la pantalla de carga dura al menos 2,2 s aunque todo esté en caché. */
   let ready = false;
   const counted = new Promise((done) => {
     let n = 0;
     const step = () => {
       if (n < (ready ? 100 : 60)) {
         n += 1;
-        loaderPct.textContent = String(n).padStart(3, '0');
+        loaderPct.textContent = `${String(n).padStart(3, '0')}%`;
         loaderEl.style.setProperty('--p', (n / 100).toFixed(2));
       }
       if (n >= 100) done();
-      else setTimeout(step, ready ? 26 : 12);
+      else setTimeout(step, ready ? 26 : 20);
     };
     step();
   });
@@ -78,7 +82,7 @@ export async function start() {
   const particles = new Particles(store, quality);
   const plankton = new Plankton(store, quality);
   const background = new Background(store, quality);
-  const ring = new CardRing(store, sections.length);
+  const ring = new CardRing(store, sections.length, quality.low);
   // Coral de las tarjetas: racimos agarrados a sus bordes, dentro del anillo para girar con ellas.
   const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 30 : 50 });
   ring.ring.add(coral.group);
@@ -110,20 +114,36 @@ export async function start() {
 
   /* Reflejos de la columna oscura: una cámara de 360° en el eje de la columna, a la altura de la vista,
      fotografía lo que la rodea (racimos, tarjetas, fondo) unas cuantas veces por segundo. */
-  const envRT = new THREE.WebGLCubeRenderTarget(quality.low ? 64 : 128, {
+  const envRT = new THREE.WebGLCubeRenderTarget(quality.level.envSize, {
     type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
   });
   const envCam = new THREE.CubeCamera(0.3, 150, envRT);
   spine.uniforms.uEnv.value = envRT.texture;
-  const envEvery = quality.low ? 18 : 6;
-  function updateEnv() {
+  /* Las seis caras no se pintan a la vez (seis escenas en un fotograma dan un tirón periódico): una por turno, cada
+     level.envEvery fotogramas. face = 0…5: solo esa cara; sin argumento, las seis (primera captura).
+     Los niveles de detalle del cubemap se regeneran al cerrar cada vuelta, con las seis caras ya al día. */
+  let envFace = 0;
+  function updateEnv(face) {
     spine.group.visible = false;
-    envCam.position.set(0, baseY, 0);
     // El compositor de postproceso deja el borrado automático apagado: sin borrar cada cara antes de pintarla, lo
     // semitransparente (motas, polvo, estrellas) se suma captura tras captura y a los pocos minutos el reflejo se quema.
     const autoClear = renderer.autoClear;
     renderer.autoClear = true;
-    envCam.update(renderer, scene);
+    if (face === undefined) {
+      envCam.position.set(0, baseY, 0);
+      envCam.update(renderer, scene);
+    } else {
+      // La cámara solo se recoloca al empezar la vuelta: las seis caras se toman desde el mismo punto.
+      if (face === 0) { envCam.position.set(0, baseY, 0); envCam.updateMatrixWorld(); }
+      const xr = renderer.xr.enabled;
+      renderer.xr.enabled = false;
+      envRT.texture.mipmapsAutoUpdate = face === 5;
+      renderer.setRenderTarget(envRT, face);
+      renderer.render(scene, envCam.children[face]);
+      renderer.setRenderTarget(null);
+      envRT.texture.mipmapsAutoUpdate = true;
+      renderer.xr.enabled = xr;
+    }
     renderer.autoClear = autoClear;
     spine.group.visible = true;
     spine.uniforms.uEnvOn.value = 1;
@@ -133,6 +153,14 @@ export async function start() {
      y el vidrio la muestrea borrosa y ondulada. */
   const glassRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   ring.shared.uScene.value = glassRT.texture;
+  const frustum = new THREE.Frustum();
+  const viewProj = new THREE.Matrix4();
+  const cardSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(params.card.width, params.card.height) * 0.75);
+  /* ¿Hay alguna tarjeta a la vista? Si no (portada, entrada), nadie mira a través del vidrio y la pasada sobra. */
+  function cardsOnScreen() {
+    frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    return ring.cards.some((c) => c.group.visible && c.uniforms.uOpacity.value > 0.001 && frustum.intersectsSphere(cardSphere.set(c.group.position, cardSphere.radius)));
+  }
   function renderBehindGlass() {
     ring.group.visible = false;
     renderer.setRenderTarget(glassRT);
@@ -296,14 +324,14 @@ export async function start() {
   function resize() {
     const w = innerWidth;
     const h = innerHeight;
-    const pr = Math.min(devicePixelRatio, quality.low ? 1.5 : 1.75);
+    const L = quality.level;
+    const pr = quality.pixelRatio(w, h);
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     post.resize(w, h);
     hero.resize(w, h, pr);
     if (cover) { cover.resize(w / h); placeTools(); }
-    const div = quality.low ? 5 : 4;
-    glassRT.setSize(Math.ceil((w * pr) / div), Math.ceil((h * pr) / div));
+    glassRT.setSize(Math.ceil((w * pr) / L.glassDiv), Math.ceil((h * pr) / L.glassDiv));
     ring.shared.uRes.value.set(w * pr, h * pr);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -391,7 +419,46 @@ export async function start() {
     if (spine.uniforms.uDark.value > 0) updateEnv();
     post.composer.render(0);
     for (const [pass, enabled] of passes) pass.enabled = enabled;
+    const usable = benchmark();
     for (const [o, visible, culled] of forced) { o.visible = visible; o.frustumCulled = culled; }
+    return usable;
+  }
+
+  /* Leer un píxel obliga a esperar a que la gráfica termine lo pendiente: el tiempo medido es el de pintar de verdad. */
+  const pixel = new Uint8Array(4);
+  function waitForGpu() {
+    const gl = renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  }
+
+  /* Prueba de velocidad, detrás de la pantalla de carga y con todo a la vista: se pintan unos fotogramas completos
+     esperando a que la gráfica los termine (readPixels) y, mientras tarden más de SLOW ms, se baja un escalón. Así el
+     nivel de partida sale de lo que rinde este equipo ahora, no de su nombre. Devuelve false si ni en el último nivel
+     baja de DEAD ms: la escena no se va a mover (navegador sin aceleración) y toca la página sin 3D. */
+  function benchmark() {
+    if (quality.forced) return true;
+    const SLOW = 40, DEAD = 90;
+    post.wipePass.enabled = !CV.on;
+    post.fallPass.enabled = false;
+    if (post.dof) post.dofPass.enabled = post.dofOn;
+    const paint = () => {
+      renderBehindGlass();
+      post.composer.render(1 / 60);
+      waitForGpu();
+    };
+    const measure = () => {
+      paint();   // el primero tras un cambio de tamaño crea las texturas nuevas: no cuenta
+      const t = performance.now();
+      for (let k = 0; k < 3; k++) paint();
+      return (performance.now() - t) / 3;
+    };
+    let ms = measure();
+    while (ms > SLOW && quality.lower()) {
+      applyLevel();
+      ms = measure();
+    }
+    quality.benchMs = ms;
+    return ms < DEAD;
   }
 
   /* Portada nueva: los botones de pantalla completa e idioma (HTML) van centrados justo debajo de la frase. */
@@ -420,12 +487,35 @@ export async function start() {
   /* Bucle */
   const clock = { last: performance.now(), elapsed: 0 };
   let frames = 0;
+  let stopped = false;
+  /* Calidad en marcha: si los fotogramas no llegan, un escalón menos (resolución, antialiasing, profundidad de campo,
+     ritmo de los reflejos). */
+  const applyLevel = () => { post.setLevel(quality.level); resize(); };
+  /* La escena no se mueve en este equipo: se deja la marca que lee el script de index.html para que, al recargar,
+     salga la página sin 3D. Devuelve false si no se puede (sin almacenamiento): entonces se sigue en 3D, aunque vaya lento. */
+  function markFlat() {
+    try { sessionStorage.setItem('sin3d', '1'); } catch { return false; }
+    return true;
+  }
+  /* Lo que tarda un fotograma tal como está la escena ahora, en ms: el primero vacía lo pendiente, el segundo se mide. */
+  function probe() {
+    frame(1 / 60);
+    waitForGpu();
+    const t = performance.now();
+    frame(1 / 60);
+    waitForGpu();
+    return performance.now() - t;
+  }
+  const governor = new Governor(quality, { probe, onLower: applyLevel });
   function tick(now) {
+    if (stopped) return;
     requestAnimationFrame(tick);
-    if (document.hidden) { clock.last = now; return; }
-    const dt = Math.min((now - clock.last) / 1000, 0.05);
+    if (document.hidden) { clock.last = now; governor.reset(); return; }
+    const real = (now - clock.last) / 1000;
     clock.last = now;
-    frame(dt);
+    // No se mide durante la entrada ni las transiciones del detalle: son tramos cortos y más cargados que el resto.
+    governor.tick(real, store.state === State.BROWSE || store.state === State.DETAIL);
+    frame(Math.min(real, 0.05));
   }
 
   function frame(dt) {
@@ -469,10 +559,13 @@ export async function start() {
     coral.update(time);
     background.update(time);
     hud.update();
-    // La escena se ve también bajo la portada, a través del agua.
-    renderBehindGlass();
+    // Con la portada de agua (params.cover.on = false) la escena se ve también bajo ella: ahí se pinta siempre.
+    if (!cover || cardsOnScreen()) renderBehindGlass();
     // Solo con la columna oscura y sin un detalle abierto.
-    if (spine.uniforms.uDark.value > 0 && store.detail < 0.9 && frames % envEvery === 0) updateEnv();
+    if (spine.uniforms.uDark.value > 0 && store.detail < 0.9 && frames % quality.level.envEvery === 0) {
+      updateEnv(envFace);
+      envFace = (envFace + 1) % 6;
+    }
     // Agua bajo el ratón: en la portada siempre; en la escena, mientras el ratón está sobre una tarjeta.
     // Las ondas ya levantadas siguen su curso aunque el ratón salga.
     const stirring = !store.reducedMotion && store.state === State.BROWSE && (store.browse < 1 || ring.hovered >= 0);
@@ -490,7 +583,16 @@ export async function start() {
   resize();
   await Promise.all([ring.setContent(cardItems()), hero.ready(), cover?.ready(), covers.logo?.loaded]);
   updateCamera(0);
-  await warmUp();
+  if (!(await warmUp()) && markFlat()) {
+    // La escena no se va a mover: se avisa en la propia pantalla de carga y se pasa a la página sin 3D.
+    loaderNote.textContent = t('loader.flat');
+    await new Promise((done) => setTimeout(done, 2200));
+    stopped = true;
+    location.reload();
+    return;
+  }
+  // Calidad por debajo de la alta: se dice bajo la línea de carga.
+  if (quality.index > 0) loaderNote.textContent = `${t('loader.quality')}: ${t(`loader.${quality.level.name}`)}`;
 
   /* Intro */
   const finish = () => {
@@ -556,10 +658,19 @@ export async function start() {
   if (import.meta.env.DEV) {
     // advance(n): n fotogramas a 60 fps, para pruebas en ventanas donde el navegador limita rAF.
     const advance = (n = 60) => { for (let k = 0; k < n; k++) frame(1 / 60); };
-    window.__exp = { plunge, envRT, panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, ring, background, particles, plankton, gsap, advance };
+    window.__exp = { quality, governor, plunge, envRT, panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, ring, background, particles, plankton, gsap, advance };
     if (new URLSearchParams(location.search).has('gui')) {
       const { setupDevTools } = await import('../ui/DevTools.js');
       setupDevTools({ post, spine });
+    }
+    if (new URLSearchParams(location.search).has('fps')) {
+      // Medidor: fotogramas por segundo reales, nivel de calidad y tamaño del lienzo.
+      const meter = document.createElement('div');
+      meter.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;padding:4px 8px;background:#000a;color:#9fe;font:12px monospace;pointer-events:none';
+      document.body.append(meter);
+      setInterval(() => {
+        meter.textContent = `${governor.fps.toFixed(0)} fps · ${quality.level.name} · ${canvas.width}×${canvas.height} · ${quality.renderer}`;
+      }, 500);
     }
   }
 }

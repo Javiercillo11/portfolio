@@ -32,6 +32,8 @@ void main() {
   gl_FragColor = vec4(clamp(h, -2.0, 2.0), mix(c.r, c.g, uHold), 0.0, 1.0);
 }`;
 
+const CALM = 300;
+
 class Ripples {
   constructor() {
     const opts = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
@@ -49,6 +51,7 @@ class Ripples {
     this.scene.add(quad);
     this.camera = new THREE.Camera();
     this.last = null;
+    this.idle = 0;      // fotogramas seguidos sin que nada toque el agua
     this.stir = null;   // { ax, ay, bx, by, force } en uv: remueve el agua a lo largo de un segmento durante un fotograma
     this.pokes = [];    // { x, y, radius, force } en uv: golpes puntuales (salpicaduras de la entrada); caben varios por fotograma
   }
@@ -63,6 +66,7 @@ class Ripples {
     this.uniforms.uTexel.value.set(1 / sw, 1 / sh);
     this.uniforms.uAspect.value = w / h;
     this.fresh = true;   // texturas nuevas: hay que dejarlas a cero antes de usarlas
+    this.idle = 0;
   }
 
   /* pointer: ratón en NDC. La fuerza sale de lo que se ha movido desde el fotograma anterior. */
@@ -78,6 +82,7 @@ class Ripples {
     }
     // Golpes puntuales: cada uno hunde (o levanta, con fuerza negativa) su punto sin avanzar la onda.
     if (this.pokes.length) {
+      this.idle = 0;
       const r0 = u.uRadius.value;
       u.uHold.value = 1;
       for (const p of this.pokes) {
@@ -99,6 +104,7 @@ class Ripples {
     if (this.stir) {
       const { ax, ay, bx, by, force, radius = 0.05 } = this.stir;
       this.stir = null;
+      this.idle = 0;
       const r0 = u.uRadius.value;
       u.uRadius.value = radius;
       u.uA.value.set(ax, ay);
@@ -123,6 +129,10 @@ class Ripples {
     u.uB.value.set(x, y);
     u.uForce.value = active ? Math.min(moved * 4, 0.15) * (0.4 + 0.6 * reach) : 0;
     this.last.x = x; this.last.y = y;
+    // Agua en calma: cada paso amortigua las ondas un 2,8 %; tras CALM fotogramas sin tocarla queda menos de una
+    // milésima de la última onda y seguir simulando no cambia la imagen.
+    this.idle = u.uForce.value > 0 ? 0 : this.idle + 1;
+    if (this.idle > CALM) return;
     u.uState.value = this.a.texture;
     renderer.setRenderTarget(this.b);
     renderer.render(this.scene, this.camera);

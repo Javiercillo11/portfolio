@@ -117,13 +117,14 @@ void main() {
   bend += normalize(dm + 1e-4) * sin(dd * 24.0 - t * 7.0) * exp(-dd * 3.2) * 0.022 * uHover;
   float asp = uRes.x / uRes.y;
   vec3 behind = vec3(0.0);
-  for (int i = 0; i < 16; i++) {
+  // GLASS_TAPS: muestras del desenfoque de lo que hay tras el vidrio (16; 8 en calidad baja, ver world/Card.js).
+  for (int i = 0; i < GLASS_TAPS; i++) {
     float a = float(i) * 2.39996;
-    float rr = sqrt((float(i) + 0.5) / 16.0) * 0.012;
+    float rr = sqrt((float(i) + 0.5) / float(GLASS_TAPS)) * 0.012;
     // Se recortan los brillos (destellos, bordes) para que no quemen el vidrio.
     behind += min(texture2D(uScene, suv + bend + vec2(cos(a), sin(a) * asp) * rr).rgb, vec3(0.5));
   }
-  behind /= 16.0;
+  behind /= float(GLASS_TAPS);
   // Cáusticas suaves: la luz se mueve por dentro del vidrio.
   float caustic = 0.8 + 0.4 * noise(p * 3.5 + vec2(t * 0.22, -t * 0.18));
 

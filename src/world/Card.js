@@ -55,6 +55,7 @@ export class Card {
     };
     this.face = new THREE.Mesh(shared.faceGeo, new THREE.ShaderMaterial({
       vertexShader: cardVert, fragmentShader: cardFrag, uniforms: this.uniforms, transparent: true, side: THREE.DoubleSide,
+      defines: { GLASS_TAPS: shared.low ? 8 : 16 },
     }));
     this.face.renderOrder = 2;
     this.face.userData.card = index;
