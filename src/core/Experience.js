@@ -703,8 +703,9 @@ export async function start() {
       .set(i, { speed: 0, shake: 0, falling: false }, IN.stop)
       .to(i, { hud: 1, duration: 1.4, ease: 'none' }, IN.text)
       .to(i, { sub: 1, duration: 0.8, ease: 'none' }, IN.text + 1.1)
-      .add(finish, IN.text)
+      // El recorrido (scroll, teclado, botones) se abre cuando el rótulo y la frase ya están enteros.
       .add(() => hud.ready(), IN.text + 1.6)
+      .add(finish, IN.text + 1.9)
       .add(() => plunge.end(), IN.total);
     if (import.meta.env.DEV) window.__intro = tl;
   }
