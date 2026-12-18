@@ -42,11 +42,20 @@ vec2 rippleSlope(vec2 uv) {
     texture2D(uRipple, uv + vec2(uRippleTexel.x, 0.0)).r - texture2D(uRipple, uv - vec2(uRippleTexel.x, 0.0)).r,
     texture2D(uRipple, uv + vec2(0.0, uRippleTexel.y)).r - texture2D(uRipple, uv - vec2(0.0, uRippleTexel.y)).r);
 }
-// Brillo en las crestas que miran a la luz y sombra en las que no, igual que en la portada.
+// La misma pendiente medida en un tramo más ancho: el brillo de una onda larga sale como un degradado, sin escalón.
+vec2 rippleSlopeWide(vec2 uv) {
+  vec2 d = uRippleTexel * 4.0;
+  return vec2(
+    texture2D(uRipple, uv + vec2(d.x, 0.0)).r - texture2D(uRipple, uv - vec2(d.x, 0.0)).r,
+    texture2D(uRipple, uv + vec2(0.0, d.y)).r - texture2D(uRipple, uv - vec2(0.0, d.y)).r) * 0.25;
+}
+// Brillo en las crestas que miran a la luz y sombra en las que no, igual que en la portada. Crece poco a poco desde
+// cero (sin umbral): una onda floja apenas tiñe el agua, y nunca dibuja un borde.
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  float glint = dot(rippleSlope(uv), vec2(-0.6, 0.8));
-  vec3 c = inputColor.rgb + vec3(0.14, 0.3, 0.42) * smoothstep(0.004, 0.2, glint) * 0.22;
-  c *= 1.0 - 0.22 * smoothstep(0.004, 0.2, -glint);
+  float glint = dot(mix(rippleSlopeWide(uv), rippleSlope(uv), 0.35), vec2(-0.6, 0.8));
+  float lit = smoothstep(0.0, 0.3, glint), dark = smoothstep(0.0, 0.3, -glint);
+  vec3 c = inputColor.rgb + vec3(0.14, 0.3, 0.42) * lit * lit * 0.3;
+  c *= 1.0 - 0.26 * dark * dark;
   outputColor = vec4(c, inputColor.a);
 }
 void mainUv(inout vec2 uv) {
