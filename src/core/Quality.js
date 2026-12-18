@@ -59,11 +59,13 @@ export function createQuality(gl) {
     low: index >= 2,
     get level() { return LEVELS[this.index]; },
     get floor() { return this.index >= LEVELS.length - 1; },
-    /* Baja un escalón. Devuelve false si ya está en el último. */
-    lower() {
+    /* Baja un escalón. Devuelve false si ya está en el último. remember: guardarlo para las recargas de esta pestaña.
+       Solo lo guarda Governor, que baja tras ver la escena lenta un buen rato; la prueba de la carga mide unos pocos
+       fotogramas y un mal arranque (caché vacía, shaders compilándose) no debe dejar la calidad baja toda la sesión. */
+    lower(remember = true) {
       if (this.floor) return false;
       this.index += 1;
-      try { sessionStorage.setItem(KEY, String(this.index)); } catch { /* da igual */ }
+      if (remember) try { sessionStorage.setItem(KEY, String(this.index)); } catch { /* da igual */ }
       document.documentElement.dataset.quality = this.level.name;
       return true;
     },

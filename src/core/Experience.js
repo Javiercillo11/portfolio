@@ -462,10 +462,12 @@ export async function start() {
       for (let k = 0; k < 3; k++) paint();
       return (performance.now() - t) / 3;
     };
-    let ms = measure();
-    while (ms > SLOW && quality.lower()) {
+    // Una medida lenta se repite antes de bajar: un tirón suelto (un shader que se compila tarde) no cuenta.
+    const settle = () => { const ms = measure(); return ms > SLOW ? Math.min(ms, measure()) : ms; };
+    let ms = settle();
+    while (ms > SLOW && quality.lower(false)) {
       applyLevel();
-      ms = measure();
+      ms = settle();
     }
     quality.benchMs = ms;
     return ms < DEAD;
