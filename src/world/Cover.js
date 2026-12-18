@@ -40,6 +40,10 @@ export class Cover {
     this.word = makeText(cardFonts.text, ACCENT, 0.06);
     this.lead.anchorX = this.word.anchorX = 'left';
     this.texts = [this.line1, this.line2, this.lead, this.word];
+    // Sondas sin escena: miden la palabra más ancha para que el arranque de la frase no se mueva al cambiar de palabra.
+    this.probe = makeText(cardFonts.text, SOFT, 0.06);
+    this.probe.anchorX = 'left';
+    this.wordWidth = 0;
     this.group.add(...this.texts);
     this.words = [];
     this.wordIndex = -1;
@@ -81,6 +85,26 @@ export class Cover {
     this.line1.fontSize = this.line2.fontSize = this.size;
     this.lead.fontSize = this.word.fontSize = this.small;
     for (const t of this.texts) t.sync();
+    this.measureWords();
+  }
+
+  /* Ancho de la palabra más larga, medido de una en una con una sonda. */
+  measureWords() {
+    const probe = this.probe;
+    const token = (this.measureToken = (this.measureToken ?? 0) + 1);
+    const words = [...this.words];
+    let widest = 0;
+    const next = () => {
+      if (token !== this.measureToken) return;
+      if (!words.length) { this.wordWidth = widest; return; }
+      probe.text = words.shift();
+      probe.fontSize = this.small;
+      probe.sync(() => {
+        widest = Math.max(widest, probe.textRenderInfo?.blockBounds[2] ?? 0);
+        next();
+      });
+    };
+    next();
   }
 
   /* Resuelve cuando cada texto tiene su fuente cargada y su geometría hecha. */
@@ -128,7 +152,8 @@ export class Cover {
     const width = (t) => t.textRenderInfo?.blockBounds[2] ?? 0;
     // Frase centrada bajo el título: la palabra empieza donde acaba el arranque.
     const gap = small * 0.7;
-    const total = width(this.lead) + gap + (this.word.textRenderInfo ? this.word.textRenderInfo.blockBounds[2] : 0);
+    // El ancho total es el de la palabra más larga, así el arranque ("Desarrollo") queda fijo en las tres frases.
+    const total = width(this.lead) + gap + Math.max(this.wordWidth, width(this.word));
     const y = this.subY + bob(1.8);
     this.lead.position.set(-total / 2, y, 0);
     this.lead.fillOpacity = s.intro.sub;
