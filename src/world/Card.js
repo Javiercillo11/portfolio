@@ -116,10 +116,12 @@ export class Card {
     this.layers.forEach((t, k) => { t.fillOpacity = layerAlpha * LAYERS[k].a * (0.04 + 0.55 * side); });
     for (const t of this.texts) t.visible = t.fillOpacity > 0.01;
 
-    // La tarjeta se inclina hacia el ratón y avanza un poco.
+    // Paralaje: la tarjeta centrada sigue al ratón con una inclinación leve aunque no esté encima; con el ratón
+    // encima se inclina más y avanza un poco. (pointer ya llega suavizado y a cero con movimiento reducido.)
     const still = 1 - screen;   // como pantalla del detalle no se inclina
-    this.tilt.rotation.y = pointer.x * 0.14 * this.hover * still;
-    this.tilt.rotation.x = -pointer.y * 0.1 * this.hover * still;
+    const lean = (0.07 * focus * focus + 0.1 * this.hover) * still;
+    this.tilt.rotation.y = pointer.x * lean * 1.4;
+    this.tilt.rotation.x = -pointer.y * lean;
     this.tilt.position.z = 0.15 * this.hover * still;
   }
 }

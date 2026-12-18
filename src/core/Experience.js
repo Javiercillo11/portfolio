@@ -16,7 +16,7 @@ import { ParticleIcons, contactIcons } from '../world/ParticleIcons.js';
 import { CardCovers } from '../world/CardCovers.js';
 import { PostFX } from '../post/PostFX.js';
 import { Hud } from '../ui/Hud.js';
-import { DetailPanel } from '../ui/DetailPanel.js';
+import { Corner } from '../ui/Corner.js';
 import { Hero } from '../world/Hero.js';
 import { initFlags } from '../ui/Flag.js';
 import { palette, params } from '../content/theme.js';
@@ -41,6 +41,8 @@ export async function start() {
   const sections = [...document.querySelectorAll('main section[data-card-meta]')];
   const ids = sections.map((s) => s.id);
   const store = new Store();
+  // Sonido (música suave y detalles): activo por defecto; empieza a sonar cuando aparece su botón (corner.ready).
+  const corner = new Corner();
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
 
@@ -196,9 +198,22 @@ export async function start() {
   /* Scroll, panel, rutas e interfaz */
   const scroll = new Scroll(store, sections.length);
   scroll.stop();
-  const panel = new DetailPanel({
-    onClose: () => requestClose(),
-    onContact: (i, dir) => icons?.show(i, dir, store.reducedMotion),
+  /* El panel de detalle y sus vistas (terminal, metro, proyectos, pipeline…) van en un trozo aparte: no hacen falta
+     para pintar la portada, así que bajan mientras se prepara la escena y dura la entrada. Hasta entonces, panel es
+     null; quien lo necesite antes (un enlace directo) espera a panelReady. */
+  let panel = null;
+  const panelReady = import('../ui/DetailPanel.js').then(({ DetailPanel }) => {
+    panel = new DetailPanel({
+      onClose: () => requestClose(),
+      onContact: (i, dir) => icons?.show(i, dir, store.reducedMotion),
+    });
+    if (import.meta.env.DEV && window.__exp) window.__exp.panel = panel;
+    return panel;
+  });
+  // El sonido acompaña al abrir y cerrar tarjetas.
+  store.on('state', ({ state }) => {
+    if (state === State.OPENING) corner.play('open');
+    else if (state === State.CLOSING) corner.play('close');
   });
   const router = new Router(ids, {
     onOpen: (i) => { if (store.state === State.BROWSE) { goTo(i); openDetail(i); } },
@@ -222,6 +237,7 @@ export async function start() {
   const hud = new Hud(store, sections, {
     onFocusCard: (i) => { if (store.state === State.BROWSE) scroll.toCard(i); },
     onOpenCard: (i) => { if (store.state === State.BROWSE) { goTo(i); openDetail(i); } },
+    onJump: (i) => { if (store.state === State.BROWSE) scroll.toCard(i); },
   });
 
   document.addEventListener('langchange', () => {
@@ -229,7 +245,7 @@ export async function start() {
     if (cover) { cover.setContent(); placeTools(); }
     ring.setContent(cardItems());
     hud.label();
-    panel.refresh();
+    panel?.refresh();
   });
 
   /* Salta sin animación a una tarjeta (URL directa, teclado). */
@@ -262,7 +278,10 @@ export async function start() {
       detail: 1, duration: fast ? 0.4 : 1.5, ease: fast ? 'none' : 'power3.inOut',
       onComplete: () => store.set(State.DETAIL),
     });
-    gsap.delayedCall(fast ? 0 : 0.8, () => panel.open(sections[i], metaText(i)));
+    gsap.delayedCall(fast ? 0 : 0.8, () => panelReady.then((p) => {
+      // Si el panel tardó en llegar, puede que la tarjeta ya se esté cerrando.
+      if (store.detailIndex === i && (store.state === State.OPENING || store.state === State.DETAIL)) p.open(sections[i], metaText(i));
+    }));
   }
 
   /* El cierre puede llegar por popstate (asíncrono): se pide una sola vez. */
@@ -277,7 +296,7 @@ export async function start() {
     if (store.state !== State.DETAIL && store.state !== State.OPENING) return;
     gsap.killTweensOf(store, 'detail');
     store.set(State.CLOSING);
-    panel.close();
+    panel?.close();
     const fast = store.reducedMotion;
     gsap.to(store, {
       detail: 0, duration: fast ? 0.4 : 1.3, ease: fast ? 'none' : 'power3.inOut',
@@ -304,6 +323,7 @@ export async function start() {
   const lastPointer = new THREE.Vector2();
   let pointerSpeed = 0;
   let pointerMoved = false;
+  let hoverMiss = 0;   // comprobaciones seguidas sin tarjeta bajo el ratón (ver el hover en frame)
   addEventListener('pointermove', (e) => {
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     pointerMoved = e.pointerType === 'mouse';
@@ -592,14 +612,19 @@ export async function start() {
     if (pointerMoved && (browsing || store.state === State.DETAIL) && frames % 3 === 0) {
       // En el detalle la tarjeta abierta sigue reaccionando al ratón (ondas y estela).
       const hit = ring.pick(pointer, camera);
-      if (hit !== ring.hovered) {
+      // Margen al salir: con el ratón encima la tarjeta se inclina y avanza hacia él, y en el borde puede escaparse
+      // de debajo del puntero y volver en unos pocos fotogramas. Solo se da por abandonada tras varios fallos
+      // seguidos; si no, el hover (y el cursor) se encendería y apagaría sin parar.
+      if (hit !== ring.hovered && (hit >= 0 || ring.hovered < 0 || ++hoverMiss >= 4)) {
+        hoverMiss = 0;
         ring.hovered = hit;
         document.body.classList.toggle('is-card-hover', hit >= 0 && browsing);
-      }
+      } else if (hit === ring.hovered) hoverMiss = 0;
     }
     ring.update(time, dt, camera, pointerSmooth);
     covers.update(time, dt);
     icons?.update(time, store, pointer, camera);
+    if (icons) corner.foam(icons.stir, dt);
     spine.update(time, dt, ring.ring.rotation.y);
     // Los racimos y el polvo están anclados a la columna: giran con ella.
     particles.group.rotation.y = plankton.group.rotation.y = spine.group.rotation.y;
@@ -648,6 +673,26 @@ export async function start() {
   // Calidad por debajo de la alta: se dice bajo la línea de carga.
   if (quality.index > 0) loaderNote.textContent = `${t('loader.quality')}: ${t(`loader.${quality.level.name}`)}`;
 
+  /* Interfaz lista (al acabar la entrada): HUD, esquina, cursor propio y, cuando el navegador esté desocupado, las
+     imágenes que solo se ven al abrir una tarjeta, para que estén en caché al llegar. */
+  let uiShown = false;
+  const uiReady = () => {
+    if (uiShown) return;
+    uiShown = true;
+    hud.ready();
+    // El botón del sonido, cuando ya han salido las letras y los botones de la portada (se funden en 0,5 s).
+    setTimeout(() => corner.ready(), store.reducedMotion ? 0 : 900);
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
+    idle(() => {
+      const shots = [...document.querySelectorAll('.project[data-shot]')].map((p) => p.dataset.shot);
+      for (const src of [...shots, 'cloak-split.webp']) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = `${import.meta.env.BASE_URL}${src}`;
+      }
+    }, { timeout: 4000 });
+  };
+
   /* Intro */
   const finish = () => {
     store.set(State.BROWSE);
@@ -675,7 +720,7 @@ export async function start() {
   setTimeout(() => loaderEl.remove(), 600);
 
   if (!ceremony) {
-    hud.ready();
+    uiReady();
     finish();
   } else {
     /* Entrada en primera persona (world/Plunge.js mueve las vértebras, las gotas y las ondas; aquí va el ritmo).
@@ -704,7 +749,7 @@ export async function start() {
       .to(i, { hud: 1, duration: 1.4, ease: 'none' }, IN.text)
       .to(i, { sub: 1, duration: 0.8, ease: 'none' }, IN.text + 1.1)
       // El recorrido (scroll, teclado, botones) se abre cuando el rótulo y la frase ya están enteros.
-      .add(() => hud.ready(), IN.text + 1.6)
+      .add(uiReady, IN.text + 1.6)
       .add(finish, IN.text + 1.9)
       .add(() => plunge.end(), IN.total);
     if (import.meta.env.DEV) window.__intro = tl;

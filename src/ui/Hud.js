@@ -2,9 +2,10 @@ import { params } from '../content/theme.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-/* Interfaz DOM sobre el lienzo: botones de la portada, aviso de scroll y acceso por teclado a las tarjetas. */
+/* Interfaz DOM sobre el lienzo: botones de la portada, aviso de scroll, acceso por teclado a las tarjetas e índice
+   del recorrido (a la izquierda, para el ratón: una marca por sección que lleva a su tarjeta). */
 export class Hud {
-  constructor(store, sections, { onFocusCard, onOpenCard }) {
+  constructor(store, sections, { onFocusCard, onOpenCard, onJump }) {
     this.store = store;
     this.sections = sections;
     this.el = document.getElementById('hud');
@@ -21,6 +22,19 @@ export class Hud {
       nav.append(b);
       return b;
     });
+
+    this.indexCur = document.getElementById('hud-index-cur');
+    document.getElementById('hud-index-total').textContent = ` / ${pad(sections.length)}`;
+    const ticks = document.getElementById('hud-index-ticks');
+    this.ticks = sections.map((_, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = -1;   // el teclado ya tiene #hud-cards
+      b.append(document.createElement('i'), document.createElement('span'));
+      b.addEventListener('click', () => onJump(i));
+      ticks.append(b);
+      return b;
+    });
     this.label();
   }
 
@@ -29,6 +43,7 @@ export class Hud {
     this.buttons.forEach((b, i) => {
       const title = this.sections[i].querySelector('.section-title').textContent;
       b.textContent = `${pad(i + 1)} · ${this.openLabel.textContent} ${title}`;
+      this.ticks[i].querySelector('span').textContent = title;
     });
   }
 
@@ -36,6 +51,17 @@ export class Hud {
 
   update() {
     const s = this.store;
+    // Índice: se ve mientras se recorren las tarjetas, no en la portada ni con un detalle abierto.
+    const browsing = s.browse > 0.85 && s.detail < 0.05;
+    if (browsing !== this.last.browsing) {
+      this.last.browsing = browsing;
+      this.el.classList.toggle('is-browsing', browsing);
+    }
+    if (browsing && s.active !== this.last.active) {
+      this.last.active = s.active;
+      this.indexCur.textContent = pad(s.active + 1);
+      this.ticks.forEach((b, i) => b.classList.toggle('is-on', i === s.active));
+    }
     // Los botones de la portada solo existen mientras se ve algo de ella: fuera no se ven ni reciben foco.
     const onHero = s.browse < 1 && s.detail < 0.05;
     if (onHero !== this.last.onHero) {

@@ -194,103 +194,115 @@ function label(ctx, text, x, y, size, color, a, align = 'left', weight = 600, sp
 
 const smooth = (a, b, x) => ease(clamp01((x - a) / (b - a)));
 
-/* Experiencia: el plano de metro del detalle en pequeño, con sus estaciones de verdad (año y empresa).
-   El tren recorre la línea principal y enciende cada tramo con el color del puesto; la línea del
-   arbitraje va aparte, en amarillo. */
+/* Experiencia: el metro del detalle, muy apagado y sin rótulos, cruza la tarjeta de lado a lado. Encima, como
+   recuerdos sueltos, aparecen fragmentos del recorrido (empresa y años, tecnologías) en las franjas de arriba y de
+   abajo, nunca en la del título: entran con un parpadeo y la imagen desdoblada en color, se quedan un momento y se
+   desvanecen. Dos turnos desfasados (arriba y abajo), así que casi siempre hay uno o dos a la vista. */
+const FLASH = {
+  period: 2.7,   // s entre dos fragmentos del mismo turno
+  life: 2.0,     // s que dura cada uno
+  // Franjas libres (el título ocupa la banda central, más o menos de 112 a 208 en alto).
+  top: [[64, 58, 'left'], [256, 50, 'center'], [448, 58, 'right'], [120, 88, 'left'], [392, 88, 'right']],
+  bottom: [[64, 248, 'left'], [256, 270, 'center'], [448, 248, 'right'], [140, 278, 'left'], [372, 278, 'right']],
+};
 function experience(section) {
   const all = [...section.querySelectorAll('.timeline > li')];
-  const info = (li) => ({
-    year: (li.dataset.from ?? '').slice(0, 4),
-    name: (li.querySelector('h3')?.textContent.split('·').pop() ?? '').trim().toUpperCase(),
-    now: !li.dataset.to,
-  });
-  const jobs = all.filter((j) => !j.dataset.line).reverse().map(info);   // de la más antigua a la actual
-  const sideJob = all.find((j) => j.dataset.line);
-  const side = sideJob ? info(sideJob) : null;
-  const n = Math.max(jobs.length, 2);
-  // Estaciones en escalera: de abajo a la izquierda a arriba a la derecha.
-  const st = jobs.map((_, i) => [196 + (262 * i) / (n - 1), 116 - (16 * i) / (n - 1)]);
-  const pts = [[st[0][0] - 34, st[0][1]]];
-  for (let i = 1; i < st.length; i++) {
-    const [ax, ay] = st[i - 1];
-    const [bx, by] = st[i];
-    const mx = (ax + bx) / 2;
-    const d = Math.abs(by - ay) / 2;
-    pts.push([ax, ay], [mx - d, ay], [mx + d, by]);
+  const lang = () => (document.documentElement.lang === 'en' ? 'NOW' : 'HOY');
+  const main = all.filter((j) => !j.dataset.line).reverse();   // de la más antigua a la actual
+  const colorOf = (li) => (li.dataset.line ? SIDE : METRO[Math.min(main.indexOf(li), METRO.length - 1)]);
+  const frags = [];
+  const seen = new Set();
+  for (const li of all) {
+    const col = colorOf(li);
+    const from = (li.dataset.from ?? '').slice(0, 4);
+    const to = li.dataset.to ? li.dataset.to.slice(0, 4) : null;
+    frags.push({
+      kind: 'station', col,
+      name: (li.querySelector('h3')?.textContent.split('·').pop() ?? '').trim().toUpperCase(),
+      years: () => (to ? (to === from ? from : `${from} – ${to}`) : `${from} – ${lang()}`),
+    });
+    for (const tag of [...li.querySelectorAll('.tags li')].slice(0, 4)) {
+      const text = tag.textContent.trim().toUpperCase();
+      if (!text || seen.has(text) || text.length > 22) continue;
+      seen.add(text);
+      frags.push({ kind: 'tag', col, text });
+    }
   }
-  pts.push(st[st.length - 1], [st[st.length - 1][0] + 22, st[st.length - 1][1]]);
-  const L = lengthOf(pts);
-  const at = st.map(([sx]) => {   // distancia de cada estación a lo largo de la línea
-    for (let s = 0; s <= L; s += 1) if (along(pts, s)[0] >= sx - 0.5) return s;
-    return L;
+  // Las estaciones salen más a menudo que las tecnologías: cada una cuenta dos veces en el sorteo.
+  const pool = frags.flatMap((f) => (f.kind === 'station' ? [f, f] : [f]));
+
+  // Metro de fondo: tres líneas a lo ancho, con un escalón suave, y la del arbitraje más abajo.
+  const lines = main.map((_, i) => {
+    const y = 150 + i * 9;
+    return [[-10, y + 8], [150 + i * 30, y + 8], [176 + i * 30, y], [530, y]];
   });
-  const sideY = 134;
-  return (ctx, t) => {
+  const sideLine = [[200, 196], [530, 196]];
+
+  const drawFrag = (ctx, f, [x, y, align], k) => {
+    // k: 0…1 a lo largo de su vida. Entrada con parpadeo y desdoble; salida con fundido y un leve ascenso.
+    const inK = clamp01(k / 0.14);
+    const outK = clamp01((1 - k) / 0.3);
+    const flick = k < 0.14 ? (hash(Math.floor(k * 120) + x) > 0.35 ? 1 : 0.25) : 1;
+    const a = Math.min(inK, outK) * flick;
+    if (a <= 0.01) return;
+    const split = 7 * (1 - inK) + 3 * (1 - outK);
+    const dy = -6 * (1 - outK);
+    const ghost = (dx, color, alpha) => {
+      ctx.save();
+      ctx.translate(dx, dy);
+      if (f.kind === 'station') {
+        const tx = align === 'left' ? x + 20 : align === 'right' ? x - 20 : x;
+        const cx = align === 'left' ? x + 5 : align === 'right' ? x - 5 : x;
+        const cy = align === 'center' ? y - 26 : y - 4;
+        ctx.strokeStyle = rgba(color ?? f.col, alpha);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.stroke();
+        label(ctx, f.name, tx, y, 15, color ?? '#ffffff', alpha, align, 700, 1);
+        label(ctx, f.years(), tx, y + 15, 11, color ?? f.col, alpha * 0.9, align, 600, 0.5);
+      } else {
+        label(ctx, f.text, x, y + 6, 12, color ?? f.col, alpha * 0.85, align, 600, 2);
+      }
+      ctx.restore();
+    };
+    if (split > 0.3) {
+      ghost(-split, '#ff3b6b', a * 0.55);
+      ghost(split, '#35e0ff', a * 0.55);
+    }
+    ghost(0, null, a);
+  };
+
+  const draw = (ctx, t) => {
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = ctx.lineJoin = 'round';
-    const cycle = (t * 0.14) % 1.35;
-    const pos = ease(Math.min(cycle, 1)) * L;
-    // Vía apagada y tramos encendidos por el tren.
-    ctx.strokeStyle = rgba('#6f86b8', 0.35);
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
-    ctx.stroke();
-    const marks = [0, ...at, L];
-    for (let i = 0; i < marks.length - 1; i++) {
-      const a = marks[i];
-      const b = Math.min(marks[i + 1], pos);
-      if (b <= a) break;
-      ctx.strokeStyle = rgba(METRO[Math.min(Math.max(i - 1, 0), METRO.length - 1)], 1);
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      for (let s = a; s < b; s += 3) { const [x, y] = along(pts, s); ctx[s === a ? 'moveTo' : 'lineTo'](x, y); }
-      const [ex, ey] = along(pts, b);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-    }
-    // Estaciones con su rótulo: se encienden al paso del tren.
-    st.forEach(([x, y], i) => {
-      const lit = clamp01((pos - at[i] + 4) / 10);
-      const pulse = Math.exp(-Math.abs(pos - at[i]) / 14);
-      const col = METRO[Math.min(i, METRO.length - 1)];
-      if (pulse > 0.05) glowDot(ctx, x, y, 34, col, 0.7 * pulse);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#05081c';
-      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = rgba(lit > 0.5 ? '#ffffff' : col, 0.55 + 0.45 * lit);
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      const job = jobs[i];
-      const align = i === st.length - 1 ? 'right' : 'center';
-      const lx = i === st.length - 1 ? x + 22 : x;
-      label(ctx, job.name, lx, y - 26, 15, lit > 0.5 ? '#ffffff' : '#bfe3ff', 0.5 + 0.5 * lit, align, 700);
-      label(ctx, job.now ? `${job.year} – ${document.documentElement.lang === 'en' ? 'NOW' : 'HOY'}` : job.year, lx, y - 13, 11, col, 0.55 + 0.45 * lit, align, 600);
-    });
-    // Línea aparte, en amarillo, con su estación y un latido constante.
-    if (side) {
-      const beat = 0.6 + 0.3 * Math.sin(t * 2.4);
-      ctx.strokeStyle = rgba(SIDE, beat);
+    // Metro de fondo, muy apagado, y un tren tenue que lo recorre.
+    lines.forEach((pts, i) => {
+      ctx.strokeStyle = rgba(METRO[Math.min(i, METRO.length - 1)], 0.2);
       ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(318, sideY); ctx.lineTo(480, sideY); ctx.stroke();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#05081c';
-      ctx.beginPath(); ctx.arc(480, sideY, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = rgba(SIDE, 1);
-      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      pts.forEach(([x, y], j) => ctx[j ? 'lineTo' : 'moveTo'](x, y));
       ctx.stroke();
-      label(ctx, `${side.name} · ${side.year}`, 466, sideY - 7, 11, SIDE, 0.75, 'right', 600);
-    }
-    // Tren.
-    if (cycle < 1.05) {
-      const [tx, ty] = along(pts, pos);
-      glowDot(ctx, tx, ty, 30, '#ffffff', 0.95);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(tx, ty, 5, 0, Math.PI * 2); ctx.fill();
-    }
+      const L = lengthOf(pts);
+      const pos = (((t * 0.06 + i * 0.37) % 1.3) / 1.3) * L * 1.3;
+      if (pos < L) { const [tx, ty] = along(pts, pos); glowDot(ctx, tx, ty, 18, '#ffffff', 0.18); }
+    });
+    ctx.strokeStyle = rgba(SIDE, 0.1);
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(...sideLine[0]); ctx.lineTo(...sideLine[1]); ctx.stroke();
+
+    // Fragmentos: dos turnos, arriba y abajo, desfasados medio periodo.
+    [['top', 0], ['bottom', 0.5]].forEach(([band, phase], track) => {
+      const zones = FLASH[band];
+      const u = t / FLASH.period + phase;
+      const slot = Math.floor(u);
+      const k = ((u - slot) * FLASH.period) / FLASH.life;
+      if (k >= 1) return;
+      const f = pool[Math.floor(hash(slot * 13.7 + track * 5.1) * pool.length)];
+      const zone = zones[Math.floor(hash(slot * 7.3 + track * 2.9) * zones.length)];
+      drawFrag(ctx, f, zone, k);
+    });
   };
+  draw.still = 0.8;   // fotograma fijo (movimiento reducido): un fragmento arriba, entero
+  return draw;
 }
 
 /* Proyectos: cada proyecto llena la tarjeta unos segundos con su captura, a todo color, y da paso al
@@ -492,7 +504,7 @@ function cloak() {
 
 /* Portadas compuestas para la tarjeta entera: no se reencuadran.
    band: conservan la banda oscura del vidrio detrás del título centrado (sin ella, la portada va sin banda). */
-const FULL = { proyectos: { band: true }, 'cloak-studios': {} };
+const FULL = { proyectos: { band: true }, 'cloak-studios': {}, experiencia: {} };
 
 /* Recuadro que ocupa el dibujo de una portada (unión de varios momentos de su animación) y la escala
    y el desplazamiento para que llene el lienzo con un pequeño margen. */

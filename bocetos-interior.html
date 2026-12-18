@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocetos · interior genérico de las tarjetas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kode+Mono:wght@400&family=Martian+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020306; --panel: #070b16; --line: rgba(191, 227, 255, .12); --core: #bfe3ff; --soft: #8fb0e6;
+    --dim: #7f95bf; --accent: #35e0ff; --title: 'Kode Mono', ui-monospace, monospace; --mono: 'Martian Mono', ui-monospace, monospace;
+    /* Lo cambia el selector de sección: --tint es el vidrio de la tarjeta y --tone la luz que refleja la columna
+       (mitad tinte, mitad acento, como sectionColors en Spine.js). */
+    --tint: #a07c42; --tone: #a86e3e; --w: 72%;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--soft); font: 300 13px/1.65 var(--mono); }
+  header.top { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: 14px 22px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: rgba(2, 3, 6, .9); backdrop-filter: blur(10px); flex-wrap: wrap; }
+  h1 { margin: 0; font: 400 13px/1 var(--title); letter-spacing: .3em; text-transform: uppercase; color: var(--core); white-space: nowrap; }
+  .ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctl > span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
+  .chip, button {
+    font: 400 11px/1 var(--mono); letter-spacing: .06em; color: var(--dim); background: none; border: 1px solid var(--line);
+    padding: 8px 11px; cursor: pointer; text-transform: uppercase; transition: color .2s, border-color .2s, background .2s;
+  }
+  .chip { display: inline-flex; align-items: center; gap: 7px; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .chip:hover, button:hover { color: var(--core); border-color: rgba(191, 227, 255, .35); }
+  .chip[aria-pressed="true"] { color: var(--core); border-color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, transparent); }
+  button:focus-visible, .chip:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 0 24px 60px; }
+  .intro { max-width: 86ch; padding: 30px 0 4px; }
+  .intro p { margin: 0 0 10px; text-wrap: pretty; }
+  b { font-weight: 400; color: var(--core); }
+  section.sk { padding: 30px 0 8px; border-top: 1px solid var(--line); margin-top: 26px; }
+  h2 { margin: 0 0 14px; font: 400 22px/1.2 var(--title); letter-spacing: .12em; text-transform: uppercase; color: var(--core); display: flex; align-items: baseline; gap: 14px; }
+  h2 i { font: 400 10px/1 var(--mono); font-style: normal; letter-spacing: .1em; color: var(--bg); background: var(--core); padding: 4px 6px; }
+  .cap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; padding: 16px 2px 0; }
+  .cap div h3 { margin: 0 0 6px; font: 400 10px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+  .cap p, .cap ul { margin: 0; text-wrap: pretty; }
+  .cap ul { padding-left: 16px; }
+  @media (max-width: 900px) { .cap { grid-template-columns: 1fr; } }
+
+  /* ───────── Escena de fondo: el agua turbia y la columna desenfocada detrás del panel ───────── */
+  .scene {
+    position: relative; overflow: hidden; aspect-ratio: 16 / 9; display: grid; place-items: center;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(60% 80% at 6% 85%, #2c2160 0, transparent 70%),
+      radial-gradient(60% 80% at 96% 20%, #173f3e 0, transparent 70%), #080c18;
+  }
+  .scene .col {
+    position: absolute; left: 45%; top: -10%; width: 11%; height: 120%; border-radius: 40%; filter: blur(10px); opacity: .55;
+    background: repeating-linear-gradient(176deg, #5a4a9a 0 18px, #121c30 18px 25px, #356f7c 25px 37px, #0b111d 37px 44px);
+    transition: box-shadow .6s, opacity .6s;
+  }
+  /* La columna recoge la luz de la sección (uSection en el shader). Con .is-pulse, el elemento señalado la aviva. */
+  .scene .col::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--tone); mix-blend-mode: color; opacity: .55; transition: opacity .5s; }
+  .scene.is-pulse .col { opacity: .8; box-shadow: 0 0 60px color-mix(in srgb, var(--tone) 60%, transparent); }
+
+  /* ───────── Panel: la tarjeta abierta. Todo se mide en cqw para que escale con el tamaño ───────── */
+  .panel {
+    --edge: var(--tone);
+    position: relative; width: var(--w); aspect-ratio: 1.6; container-type: inline-size; transition: width .6s cubic-bezier(.16, 1, .3, 1), transform .3s ease-out, --edge .6s;
+    border-radius: 1.4cqw; color: #e8eefb;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 10%, #050a1c) 0%, rgba(3, 6, 18, .94) 55%);
+    border: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
+    box-shadow: 0 0 0 .6cqw color-mix(in srgb, var(--tint) 14%, transparent), 0 40px 80px -30px #000;
+  }
+  @property --edge { syntax: '<color>'; inherits: true; initial-value: #a86e3e; }
+  .panel * { margin: 0; }
+  .meta { font: 400 max(8px, 1.05cqw)/1 var(--mono); letter-spacing: .22em; color: color-mix(in srgb, var(--tone) 55%, #9fd8ff); }
+  .ttl { font: 400 max(16px, 3.7cqw)/1.05 var(--title); text-transform: uppercase; letter-spacing: .02em; margin-top: 1.1cqw; }
+  .lead { font: 300 max(9px, 1.32cqw)/1.6 var(--mono); color: #b9c8e6; margin-top: 1.2cqw; max-width: 40cqw; text-wrap: pretty; }
+  .head { position: absolute; left: 5.5%; top: 8%; }
+
+  /* Escenario: la pieza propia de cada sección (Metro, Prisma, Pipeline…). Aquí un recorrido genérico de nodos. */
+  .stage { position: absolute; left: 4%; top: 40%; width: 50%; height: 50%; }
+  .stage svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .stage .tag { position: absolute; left: 1.5%; top: -2cqw; font: 400 max(7px, .8cqw)/1 var(--mono); letter-spacing: .2em; color: rgba(191, 227, 255, .32); text-transform: uppercase; }
+  .route { fill: none; stroke: var(--tone); stroke-width: .9; stroke-linecap: round; opacity: .85; }
+  .route.ghost { stroke: rgba(191, 227, 255, .16); stroke-dasharray: 1 2.4; opacity: 1; }
+  .node { cursor: pointer; }
+  .node circle.dot { fill: #050a1c; stroke: var(--tone); stroke-width: .9; transition: r .3s, fill .3s; }
+  .node circle.halo { fill: none; stroke: color-mix(in srgb, var(--tone) 40%, transparent); stroke-width: .5; opacity: 0; transition: opacity .3s, r .4s; }
+  .node text { font: 400 2.5px var(--mono); fill: #cfdaf0; letter-spacing: .08em; text-anchor: middle; text-transform: uppercase; }
+  .node.on circle.dot { fill: var(--tone); }
+  .node.on circle.halo, .node:hover circle.halo { opacity: 1; }
+
+  /* Ficha: el detalle del elemento activo, siempre en el mismo sitio. */
+  .ficha { position: absolute; right: 5.5%; top: 12%; width: 36%; }
+  .ficha .k { display: flex; align-items: center; gap: .8cqw; font: 400 max(7px, .9cqw)/1 var(--mono); letter-spacing: .2em; color: color-mix(in srgb, var(--tone) 70%, #fff); text-transform: uppercase; }
+  .ficha .k b { color: #8fb0e6; }
+  .ficha .k::before { content: ''; width: .7cqw; height: .7cqw; border-radius: 50%; background: var(--tone); box-shadow: 0 0 1cqw var(--tone); }
+  .ficha h4 { font: 400 max(12px, 2.1cqw)/1.15 var(--title); margin-top: 1.2cqw; text-transform: uppercase; }
+  .ficha .d { font: 300 max(8px, 1.05cqw)/1 var(--mono); color: #8fa6cf; margin-top: .9cqw; }
+  .ficha p.x { font: 300 max(9px, 1.25cqw)/1.65 var(--mono); color: #b9c8e6; margin-top: 1.6cqw; text-wrap: pretty; }
+  .ficha .chips { display: flex; flex-wrap: wrap; gap: .6cqw; margin-top: 1.8cqw; }
+  .ficha .chips span { font: 400 max(7px, .85cqw)/1 var(--mono); letter-spacing: .08em; padding: .6cqw .9cqw; border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent); color: #cfdaf0; transition: background .25s, border-color .25s; }
+  .ficha .chips span:hover { background: color-mix(in srgb, var(--tone) 22%, transparent); border-color: var(--tone); }
+  .ficha.swap > * { animation: swap .7s cubic-bezier(.16, 1, .3, 1) both; }
+  .ficha.swap > :nth-child(2) { animation-delay: .04s; } .ficha.swap > :nth-child(3) { animation-delay: .08s; } .ficha.swap > :nth-child(n+4) { animation-delay: .12s; }
+  @keyframes swap { from { opacity: 0; transform: translateY(.8cqw); filter: blur(4px); } }
+
+  /* Selector: flechas y rayas, abajo a la derecha. */
+  .sel { position: absolute; right: 5.5%; bottom: 7%; display: flex; align-items: center; gap: 1.4cqw; }
+  .sel button { border: 0; padding: .6cqw; color: #9fb4d8; background: none; font-size: max(10px, 1.3cqw); line-height: 1; transition: color .2s, transform .3s; }
+  .sel button:hover { color: #fff; }
+  .sel button.prev:hover { transform: translateX(-.4cqw); } .sel button.next:hover { transform: translateX(.4cqw); }
+  .sel .bars { display: flex; gap: .5cqw; }
+  .sel .bars i { width: 1.3cqw; height: 2px; background: rgba(195, 215, 240, .25); transition: width .3s, background .3s; }
+  .sel .bars i.on { width: 2.6cqw; background: var(--tone); }
+  .hint { position: absolute; left: 0; right: 0; bottom: -3.6cqw; text-align: center; font: 400 max(7px, .8cqw)/1 var(--mono); letter-spacing: .2em; color: #8fb0e6; text-transform: uppercase; }
+
+  /* ───────── A · Anatomía: zonas numeradas ───────── */
+  .zones .z { outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1cqw; }
+  .zones .z::after { content: attr(data-z); position: absolute; left: -1cqw; top: -1cqw; transform: translate(-50%, -50%); width: 2.4cqw; height: 2.4cqw; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #020306; font: 600 max(8px, 1.1cqw)/1 var(--mono); }
+  .zones .z.head, .zones .z.ficha, .zones .z.stage, .zones .z.sel { position: absolute; }
+
+  /* ───────── B · Linterna: luz que sigue al ratón y borde que se enciende hacia él ───────── */
+  .lamp { overflow: hidden; transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .lamp::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--lit, 0); transition: opacity .4s;
+    background: radial-gradient(circle 26cqw at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--tone) 26%, transparent), transparent 70%); }
+  .lamp::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: var(--lit, 0); transition: opacity .4s;
+    background: radial-gradient(circle 20cqw at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--tone) 85%, #fff), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  /* Partículas en suspensión iluminadas por la linterna (el plancton de la escena). */
+  .lamp .motes { position: absolute; inset: 0; pointer-events: none; opacity: var(--lit, 0); transition: opacity .5s;
+    background-image: radial-gradient(circle, rgba(220, 235, 255, .5) .5px, transparent 1px); background-size: 3.1cqw 3.7cqw;
+    -webkit-mask: radial-gradient(circle 16cqw at var(--mx, 50%) var(--my, 50%), #000, transparent 75%); mask: radial-gradient(circle 16cqw at var(--mx, 50%) var(--my, 50%), #000, transparent 75%); }
+
+  /* ───────── C · Raíl de vértebras: la columna en miniatura en el borde izquierdo ───────── */
+  .rail-p .head { left: 10.5%; } .rail-p .stage { left: 9%; width: 46%; }
+  .rail { position: absolute; left: 2.6%; top: 9%; bottom: 9%; width: 3.2cqw; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+  .rail::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(transparent, rgba(191, 227, 255, .18) 10%, rgba(191, 227, 255, .18) 90%, transparent); }
+  .vert { position: relative; width: 2.2cqw; height: 4.4cqw; border: 0; padding: 0; cursor: pointer; border-radius: 1cqw / 1.4cqw;
+    background: color-mix(in srgb, var(--c) 28%, #0b1226); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); transition: transform .35s cubic-bezier(.16, 1, .3, 1), background .3s, box-shadow .3s, width .35s; }
+  .vert::before, .vert::after { content: ''; position: absolute; top: 50%; width: .9cqw; height: 1px; background: color-mix(in srgb, var(--c) 50%, transparent); }
+  .vert::before { right: 100%; } .vert::after { left: 100%; }
+  .vert:hover { transform: scale(1.12); background: color-mix(in srgb, var(--c) 55%, #0b1226); }
+  .vert.on { width: 2.8cqw; background: var(--c); box-shadow: 0 0 1.6cqw color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 0 1px #fff4; }
+  /* Dentro de la vértebra activa, el avance por los elementos de la sección. */
+  .vert.on b { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill, 0%); border-radius: inherit; background: #ffffff55; transition: height .5s; }
+  .vert span { position: absolute; left: calc(100% + 1.4cqw); top: 50%; transform: translate(-.6cqw, -50%); white-space: nowrap; opacity: 0; pointer-events: none;
+    font: 400 max(7px, .9cqw)/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #fff; background: rgba(3, 6, 18, .9); border: 1px solid var(--c); padding: .6cqw .9cqw; transition: opacity .25s, transform .3s; z-index: 3; }
+  .vert:hover span, .vert:focus-visible span { opacity: 1; transform: translate(0, -50%); }
+  .rail-p .count { position: absolute; left: 2.6%; bottom: 3%; width: 3.2cqw; text-align: center; font: 400 max(7px, .8cqw)/1 var(--mono); color: #8fa6cf; letter-spacing: .1em; }
+
+  /* ───────── D · Recorrido: la hélice desenrollada abajo, con las secciones vecinas ───────── */
+  .trip .stage { height: 40%; top: 38%; }
+  .trip .sel { bottom: 19%; }
+  .helix { position: absolute; left: 5.5%; right: 5.5%; bottom: 4.5%; height: 9%; }
+  .helix svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .helix .seg { fill: none; stroke-width: 1.5; stroke-linecap: round; opacity: .35; vector-effect: non-scaling-stroke; transition: opacity .4s; }
+  .helix .seg.on { opacity: 1; stroke-width: 3; }
+  .hn { position: absolute; transform: translate(-50%, -50%); width: 1.4cqw; height: 1.4cqw; padding: 0; border-radius: 50%; border: 1px solid var(--c); background: #050a1c; cursor: pointer; transition: transform .3s; }
+  .hn.on { background: var(--c); transform: translate(-50%, -50%) scale(1.4); }
+  .hn:hover { transform: translate(-50%, -50%) scale(1.3); }
+  .hn span { position: absolute; left: 50%; bottom: 170%; transform: translateX(-50%); white-space: nowrap; font: 400 max(7px, .8cqw)/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #9fb4d8; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .hn.low span { bottom: auto; top: 170%; }
+  .hn:hover span, .hn.on span, .hn.near span { opacity: 1; }
+  .hn.on span { color: #fff; }
+  .nb { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: .5cqw; border: 0; background: none; padding: 1cqw; cursor: pointer; text-align: left; color: #8fa6cf; opacity: .8; transition: opacity .3s, transform .4s cubic-bezier(.16, 1, .3, 1); }
+  .nb small { font: 400 max(7px, .8cqw)/1 var(--mono); letter-spacing: .2em; }
+  .nb strong { font: 400 max(9px, 1.3cqw)/1 var(--title); text-transform: uppercase; color: var(--c); font-weight: 400; }
+  .nb.l { left: -12%; } .nb.r { right: -12%; text-align: right; align-items: flex-end; }
+  .nb:hover { opacity: 1; }
+  .nb.l:hover { transform: translate(-.8cqw, -50%); } .nb.r:hover { transform: translate(.8cqw, -50%); }
+
+  /* ───────── E · Pantalla grande: módulos con la película irisada de la columna ───────── */
+  .big { --w: 92% !important; aspect-ratio: 16 / 8.6; display: grid; gap: 1.4cqw; padding: 2.4cqw;
+    grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: 'h h f' 's s f' 's s m'; }
+  .big .mod { position: relative; border-radius: .9cqw; padding: 1.8cqw; background: rgba(8, 14, 34, .62); border: 1px solid rgba(191, 227, 255, .08); transition: transform .35s cubic-bezier(.16, 1, .3, 1), background .3s; }
+  .big .mod::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; opacity: 0; transition: opacity .35s; pointer-events: none;
+    background: conic-gradient(from var(--a, 0deg), #3fb6c4, #4a6fb0, #b0608f, #7d62b8, #3fb6c4);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .big .mod:hover { transform: translateY(-.3cqw); background: rgba(10, 18, 42, .75); }
+  .big .mod:hover::before { opacity: .9; }
+  .big .head, .big .stage, .big .ficha, .big .sel { position: relative; inset: auto; width: auto; height: auto; }
+  .big .m-h { grid-area: h; } .big .m-s { grid-area: s; } .big .m-f { grid-area: f; } .big .m-m { grid-area: m; display: flex; align-items: center; justify-content: space-between; }
+  .big .lead { max-width: 54cqw; }
+  .big .stage { height: 100%; } .big .stage svg { height: 100%; }
+  .big .ficha .k { margin-top: 0; }
+  .big .stat { display: grid; gap: .5cqw; }
+  .big .stat b { font: 400 max(14px, 2.6cqw)/1 var(--title); color: #fff; }
+  .big .stat small { font: 400 max(7px, .8cqw)/1 var(--mono); letter-spacing: .18em; color: #8fa6cf; text-transform: uppercase; }
+
+  /* Tamaños de referencia en el boceto F. */
+  .sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .sizes figure { margin: 0; }
+  .sizes figcaption { padding: 8px 2px 0; font-size: 11.5px; color: var(--dim); }
+  .sizes figcaption b { display: block; }
+  .sizes .scene .panel .lead, .sizes .scene .panel .ficha p.x, .sizes .scene .panel .chips { display: none; }
+  @media (max-width: 900px) { .sizes { grid-template-columns: 1fr; } }
+
+  .notes { max-width: 86ch; padding: 28px 0 10px; border-top: 1px solid var(--line); margin-top: 30px; }
+  .notes h2 { font-size: 16px; }
+  .notes h3 { font: 400 11px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--core); margin: 22px 0 8px; }
+  .notes ul { margin: 0; padding-left: 18px; } .notes li { margin: 5px 0; text-wrap: pretty; }
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .ficha.swap > *, .vert, .nb, .big .mod { transition: none !important; animation: none !important; }
+    .lamp { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Interior · estructura común</h1>
+  <div class="ctl" id="secs"><span>Sección</span></div>
+  <div class="ctl" id="size"><span>Tamaño</span></div>
+  <button id="zones" type="button" aria-pressed="false">Ver zonas</button>
+</header>
+
+<main>
+  <div class="intro">
+    <p><b>Partida:</b> el interior de <b>Experiencia</b>. Hoy cada sección monta su propia maqueta (Metro, Prisma, Pipeline, Contacto…) dentro de un recuadro del 72 % del ancho, y lo único que comparten es la cabecera arriba a la izquierda.</p>
+    <p><b>Propuesta:</b> un armazón fijo con cinco zonas que todas las secciones rellenan: <b>1</b> cabecera (número · meta, título, entradilla), <b>2</b> escenario (la pieza propia de cada sección, lo único que cambia), <b>3</b> ficha del elemento activo, <b>4</b> selector anterior/siguiente y <b>5</b> la orientación respecto a la columna (en los bocetos C y D).</p>
+    <p>Cambia de <b>sección</b> arriba: todos los bocetos toman su color (el mismo que refleja la columna) y sus elementos. Cambia el <b>tamaño</b> para comparar el 72 % actual con paneles más grandes. Pasa el ratón por todo: cada boceto tiene su propio efecto.</p>
+  </div>
+  <div id="root"></div>
+
+  <section class="sk" id="tamanos">
+    <h2><i>F</i>Tamaños comparados</h2>
+    <div class="sizes" id="sizes"></div>
+  </section>
+
+  <div class="notes" id="notas">
+    <h2>Lo que haría</h2>
+    <h3>Estructura</h3>
+    <ul>
+      <li>Fijar las cinco zonas (A) para todas las secciones. Cada una solo aporta su escenario y sus datos; cabecera, ficha, selector, aviso de cierre, animación de entrada y teclado (← →) salen del mismo código. Hoy Metro, Prism y Pipeline repiten esa parte cada uno a su manera.</li>
+      <li>La ficha siempre a la derecha y a la misma altura: quien abre la segunda tarjeta ya sabe dónde leer.</li>
+    </ul>
+    <h3>Al pasar el ratón</h3>
+    <ul>
+      <li><b>Sí, la linterna (B)</b>, pero suave: la luz tintada que sigue al cursor y el borde que se enciende hacia él. Encaja con la escena (bajo el agua, a media luz) y no cambia la maqueta. La inclinación 3D la dejaría en ±1,5° o la quitaría: el panel ya llega girando desde la tarjeta y moverlo otra vez cansa.</li>
+      <li>En los elementos del escenario: halo en el nodo, la ficha cambia con un fundido corto, y <b>la columna del fondo se aviva con el color de la sección</b> mientras señalas algo (el borde de la escena lo simula aquí). Es el enlace más directo entre el interior y la columna, y en el shader ya existe <code>uSection</code> para hacerlo.</li>
+      <li>Las etiquetas (stack, tecnologías) se rellenan con el color al pasar por encima.</li>
+      <li>La película irisada de E (los cuatro colores <code>spinePearl</code> de la columna oscura) la reservaría para lo pulsable que lleva fuera: enlaces a proyectos, CV, contacto.</li>
+    </ul>
+    <h3>Color y recorrido</h3>
+    <ul>
+      <li>Usar un solo color por sección dentro del interior: el que refleja la columna (tinte de la tarjeta mezclado con su acento). Hoy Experiencia mezcla amarillo, rosa, violeta y cian en las líneas: lo dejaría para los nodos y el resto en el tono de la sección.</li>
+      <li>El recorrido lo pondría con el <b>raíl de vértebras (C)</b>: dice «estás en la 2 de 7», la vértebra se llena según avanzas por los elementos y deja saltar a otra sección sin cerrar. Es la columna en pequeño, así que no necesita explicación. La hélice de D cuenta lo mismo pero quita altura al escenario.</li>
+    </ul>
+    <h3>Tamaño</h3>
+    <ul>
+      <li><b>Más grande, sí: 84 % del ancho</b> (y hasta el 84 % del alto). Con el 72 % en un portátil de 1440 px el texto de la ficha baja a 12–13 px y sobra marco oscuro alrededor. Al 92 % se pierde la columna y las tarjetas vecinas, que son lo que te sitúa en la escena; al 84 % aún asoman.</li>
+      <li>Con el raíl de C el panel puede ir al 84 % sin perder orientación, porque el raíl hace de columna.</li>
+      <li>En móvil (vertical) no cambia: ya va al 92 %.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+/* Datos de las siete secciones, en el orden de la columna. tint = vidrio de la tarjeta (cardTints),
+   acc = acento (sectionAccents); el tono que refleja la columna es la mezcla de los dos. */
+const SECTIONS = [
+  { id: 'sobre-mi', name: 'Sobre mí', meta: 'ABOUT', tint: '#96647e', acc: '#5a4aa8', lead: 'Desarrollador full-stack en Madrid. Me gusta llevar los proyectos de punta a punta.', tag: 'Ficha',
+    items: [{ t: 'Madrid', s: 'Ubicación', d: 'España · GMT+1', x: 'Trabajo en remoto o híbrido; disponible para proyectos en Madrid.', c: ['Remoto', 'Híbrido'] },
+            { t: 'Full-stack', s: 'Perfil', d: 'Desde 2021', x: 'Del diseño de la base de datos a la interfaz, con el despliegue incluido.', c: ['Java', 'Angular', 'Node'] },
+            { t: 'Idiomas', s: 'Comunicación', d: 'ES · EN', x: 'Español nativo, inglés técnico de trabajo diario.', c: ['ES', 'EN'] }] },
+  { id: 'experiencia', name: 'Experiencia', meta: 'EXPERIENCE', tint: '#a07c42', acc: '#b0603a', lead: 'Proyectos de empresa en energía, educación e industria, siempre de punta a punta.', tag: 'Metro',
+    items: [{ t: 'Indra', s: 'Full-stack Developer', d: 'sep. 2021 – ago. 2022', x: 'Aplicaciones internas del sector energético, del back al front.', c: ['Java', 'Angular', 'Oracle'] },
+            { t: 'Proeduca', s: 'Full-stack Developer', d: 'ene. 2024 – ene. 2026', x: 'Plataformas educativas con miles de alumnos al día.', c: ['Node', 'React', 'AWS'] },
+            { t: 'Clauger', s: 'Software Developer', d: 'may. 2026 – actualidad', x: 'Herramientas para equipos de ingeniería industrial e IA aplicada.', c: ['TypeScript', 'IA', 'Azure'] },
+            { t: 'RFEF', s: 'Árbitro de fútbol', d: 'ago. 2021 – actualidad', x: 'Decidir rápido y bajo presión, cada fin de semana.', c: ['Liderazgo', 'Presión'] }] },
+  { id: 'proyectos', name: 'Proyectos', meta: 'PROJECTS', tint: '#6c64a0', acc: '#4a6ab0', lead: 'Lo que construyo por mi cuenta, fuera del trabajo.', tag: 'Prisma',
+    items: [{ t: 'Salón recreativo 3D', s: 'Three.js', d: '2025', x: 'Un salón de máquinas navegable en el navegador.', c: ['Three.js', 'GLSL'] },
+            { t: 'Mini app full-stack', s: 'API + front', d: '2024', x: 'Una aplicación pequeña hecha entera, de la API al despliegue.', c: ['Node', 'Postgres'] },
+            { t: 'cLoak Studios App', s: 'Gestión', d: '2025', x: 'La aplicación interna del estudio.', c: ['React', 'Supabase'] },
+            { t: 'Workspace IA', s: 'Agentes', d: '2026', x: 'Un espacio de trabajo con agentes que ejecutan tareas.', c: ['LLM', 'MCP'] }] },
+  { id: 'cloak', name: 'cLoak Studios', meta: 'STUDIO', tint: '#96505a', acc: '#6a3aa0', lead: 'Mi proyecto más ambicioso hasta la fecha: mi propio estudio de desarrollo digital.', tag: 'Descenso', keep: true,
+    items: [{ t: 'Webs para negocios', s: 'Servicio', d: 'Desde 2025', x: 'Páginas rápidas, a medida y fáciles de mantener.', c: ['Astro', 'SEO'] },
+            { t: 'Apps de gestión', s: 'Servicio', d: 'Desde 2025', x: 'Paneles y herramientas para el día a día del negocio.', c: ['React', 'Node'] },
+            { t: 'QR de reseñas', s: 'Producto', d: '2026', x: 'Un QR que lleva al cliente a dejar su reseña en un paso.', c: ['QR', 'Google'] }] },
+  { id: 'skills', name: 'Skills', meta: 'SKILLS', tint: '#3f8588', acc: '#3a78b0', lead: 'Tecnologías con las que trabajo a diario, agrupadas por área.', tag: 'Panal',
+    items: [{ t: 'Frontend', s: 'Área', d: '6 herramientas', x: 'Interfaces cuidadas, accesibles y rápidas.', c: ['Angular', 'React', 'Three.js'] },
+            { t: 'Backend', s: 'Área', d: '5 herramientas', x: 'APIs y servicios que aguantan carga.', c: ['Java', 'Node', 'Spring'] },
+            { t: 'IA generativa', s: 'Área', d: '4 herramientas', x: 'Agentes y automatización con modelos de lenguaje.', c: ['LLM', 'MCP'] },
+            { t: 'DevOps', s: 'Área', d: '4 herramientas', x: 'Contenedores, CI y despliegue continuo.', c: ['Docker', 'CI'] }] },
+  { id: 'formacion', name: 'Formación', meta: 'EDUCATION', tint: '#4a7aa4', acc: '#4aa0a0', lead: 'Formación técnica continua en frontend, backend y desarrollo de aplicaciones.', tag: 'Pipeline',
+    items: [{ t: 'SMR', s: 'CFGM', d: '2017 – 2019', x: 'Sistemas microinformáticos y redes.', c: ['Redes'] },
+            { t: 'DAM', s: 'CFGS', d: '2019 – 2021', x: 'Desarrollo de aplicaciones multiplataforma.', c: ['Java', 'Android'] },
+            { t: 'DAW', s: 'CFGS', d: '2022 – 2023', x: 'Desarrollo de aplicaciones web.', c: ['PHP', 'JS'] },
+            { t: 'Bootcamp Backend', s: 'UNIR', d: '2025', x: 'Especialidad Java.', c: ['Java', 'Spring'] }] },
+  { id: 'contacto', name: 'Contacto', meta: 'CONTACT', tint: '#4f8e72', acc: '#2f8a8a', lead: '¿Tienes un proyecto o una oferta? Escríbeme y hablamos.', tag: 'Partículas',
+    items: [{ t: 'Correo', s: 'Directo', d: 'Respuesta en 24 h', x: 'La forma más rápida de hablar de un proyecto.', c: ['Email'] },
+            { t: 'LinkedIn', s: 'Perfil', d: 'Trayectoria', x: 'Experiencia y recomendaciones.', c: ['LinkedIn'] },
+            { t: 'GitHub', s: 'Código', d: 'Repositorios', x: 'Lo que publico y en lo que estoy.', c: ['GitHub'] },
+            { t: 'CV', s: 'PDF', d: 'Descargar', x: 'El currículum completo en una página.', c: ['PDF'] }] },
+];
+const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+SECTIONS.forEach((s) => { s.tone = mix(s.tint, s.acc, 0.5); });
+
+let cur = 1;                 // sección elegida (Experiencia)
+let width = '72%';
+const active = {};           // elemento activo de cada boceto
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ── Piezas comunes ── */
+const head = (s) => `<div class="head z" data-z="1"><p class="meta">${String(SECTIONS.indexOf(s) + 1).padStart(2, '0')} / ${s.meta}</p><h3 class="ttl" style="${s.keep ? 'text-transform:none' : ''}">${esc(s.name)}</h3><p class="lead">${esc(s.lead)}</p></div>`;
+function stage(s, a) {
+  const n = s.items.length;
+  const pts = s.items.map((_, i) => [8 + (i * 84) / Math.max(1, n - 1), 30 + Math.sin(i * 1.7 + 0.6) * 15]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const done = pts.slice(0, a + 1).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return `<div class="stage z" data-z="2"><span class="tag">Escenario · ${s.tag}</span><svg viewBox="0 0 100 60" aria-hidden="true">
+    <path class="route ghost" d="${d}"/><path class="route" d="${done}"/>
+    ${pts.map((p, i) => `<g class="node${i === a ? ' on' : ''}" data-i="${i}"><circle class="halo" cx="${p[0]}" cy="${p[1]}" r="${i === a ? 6 : 5}"/><circle class="dot" cx="${p[0]}" cy="${p[1]}" r="${i === a ? 2.6 : 1.9}"/><text x="${p[0]}" y="${p[1] + (i % 2 ? 8 : -5.5)}">${esc(s.items[i].t)}</text></g>`).join('')}
+  </svg></div>`;
+}
+function ficha(s, a) {
+  const it = s.items[a];
+  return `<div class="ficha z" data-z="3"><p class="k">${esc(it.s)} <b>· ${a + 1}/${s.items.length}</b></p><h4>${esc(it.t)}</h4><p class="d">${esc(it.d)}</p><p class="x">${esc(it.x)}</p><div class="chips">${it.c.map((c) => `<span>${esc(c)}</span>`).join('')}</div></div>`;
+}
+const sel = (s, a) => `<div class="sel z" data-z="4"><button class="prev" type="button" aria-label="Anterior">←</button><div class="bars">${s.items.map((_, i) => `<i class="${i === a ? 'on' : ''}"></i>`).join('')}</div><button class="next" type="button" aria-label="Siguiente">→</button></div>`;
+const hint = '<p class="hint">Scroll para cerrar</p>';
+
+/* ── Bocetos ── */
+const SKETCHES = [
+  { id: 'A', name: 'Anatomía', cls: '',
+    body: (s, a) => head(s) + stage(s, a) + ficha(s, a) + sel(s, a) + hint,
+    what: 'La maqueta de Experiencia hecha plantilla: cabecera arriba a la izquierda, escenario debajo, ficha a la derecha y selector abajo. Pulsa «Ver zonas» arriba para ver las cinco piezas.',
+    hover: 'Lo mínimo: halo en el nodo, la ficha cambia con un fundido corto y las etiquetas se rellenan con el color de la sección.',
+    col: 'Solo el color: borde, nodos y ruta en el tono que refleja la columna para esa sección.' },
+  { id: 'B', name: 'Linterna', cls: 'lamp',
+    body: (s, a) => '<div class="motes"></div>' + head(s) + stage(s, a) + ficha(s, a) + sel(s, a) + hint,
+    what: 'La misma plantilla, pero el panel está a oscuras y el ratón lo ilumina como una linterna bajo el agua: luz tintada, borde que se enciende hacia el cursor y motas en suspensión.',
+    hover: 'Luz radial con el tono de la sección, borde encendido hacia el cursor, plancton visible solo dentro del haz y una inclinación leve (±1,5°).',
+    col: 'Mientras señalas un nodo, la columna del fondo se aviva con el mismo color (aquí, el resplandor de la franja de detrás).' },
+  { id: 'C', name: 'Raíl de vértebras', cls: 'rail-p',
+    body: (s, a) => railHtml(s, a) + head(s) + stage(s, a) + ficha(s, a) + sel(s, a) + hint,
+    what: 'Una columna en miniatura en el borde izquierdo: siete vértebras con el color de su tarjeta. La de la sección abierta brilla y se va llenando a medida que recorres sus elementos.',
+    hover: 'Las vértebras crecen y muestran el nombre de su sección; pulsando se salta a ella sin cerrar el panel (aquí cambia la sección de toda la página).',
+    col: 'Es la columna misma: mismo orden, mismos colores. Dice «estás en la 2 de 7» sin texto.' },
+  { id: 'D', name: 'Recorrido', cls: 'trip',
+    body: (s, a) => helixHtml(s) + head(s) + stage(s, a) + ficha(s, a) + sel(s, a) + hint,
+    what: 'La hélice por la que baja la cámara, desenrollada en una franja abajo: cada tramo con el color de su tarjeta. A los lados, fuera del panel, las secciones vecinas.',
+    hover: 'Los nodos de la hélice muestran su nombre; al acercarse a la sección siguiente o anterior, el borde del panel vira hacia su color antes de cambiar.',
+    col: 'Cuenta el recorrido entero (de dónde vienes y a dónde vas) y conecta con el scroll de fuera.' },
+  { id: 'E', name: 'Pantalla grande', cls: 'big',
+    body: (s, a) => `<div class="mod m-h">${head(s)}</div><div class="mod m-s">${stage(s, a)}</div><div class="mod m-f">${ficha(s, a)}</div><div class="mod m-m"><div class="stat"><b>${s.items.length}</b><small>elementos</small></div>${sel(s, a)}</div>`,
+    what: 'El panel casi a pantalla completa (92 %) y partido en módulos: cabecera, escenario, ficha y pie con el recuento y el selector. Cabe más texto y el escenario gana sitio.',
+    hover: 'Cada módulo sube un poco y su borde toma la película irisada de la columna oscura (turquesa, azul, rosa, violeta), girando con el cursor.',
+    col: 'Los colores de la película son los de la columna (spinePearl); a cambio la columna real queda tapada casi entera.' },
+];
+function railHtml(s, a) {
+  const k = SECTIONS.indexOf(s);
+  return `<div class="rail z" data-z="5">${SECTIONS.map((x, i) => `<button type="button" class="vert${i === k ? ' on' : ''}" data-sec="${i}" style="--c:${x.tone};${i === k ? `--fill:${((a + 1) / s.items.length) * 100}%` : ''}" aria-label="${esc(x.name)}"><b></b><span>${String(i + 1).padStart(2, '0')} · ${esc(x.name)}</span></button>`).join('')}</div><p class="count">${String(k + 1).padStart(2, '0')}/07</p>`;
+}
+function helixHtml(s) {
+  const k = SECTIONS.indexOf(s);
+  const x = (i) => 4 + i * 15.33;
+  const y = (i) => 5 + Math.sin(i * 1.25) * 3.2;
+  let segs = '';
+  for (let i = 0; i < 6; i++) {
+    const mx = (x(i) + x(i + 1)) / 2, my = (y(i) + y(i + 1)) / 2 + (i % 2 ? 2.5 : -2.5);
+    segs += `<path class="seg${i === k || i + 1 === k ? ' on' : ''}" stroke="${SECTIONS[i].tone}" d="M${x(i)} ${y(i)} Q${mx} ${my} ${x(i + 1)} ${y(i + 1)}"/>`;
+  }
+  const nodes = SECTIONS.map((t, i) => `<button type="button" class="hn${i === k ? ' on' : ''}${Math.abs(i - k) === 1 ? ' near' : ''}${i % 2 ? '' : ' low'}" data-sec="${i}" style="--c:${t.tone};left:${x(i)}%;top:${y(i) * 10}%" aria-label="${esc(t.name)}"><span>${esc(t.name)}</span></button>`).join('');
+  const prev = SECTIONS[k - 1], next = SECTIONS[k + 1];
+  return `<div class="helix z" data-z="5"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">${segs}</svg>${nodes}</div>`
+    + (prev ? `<button type="button" class="nb l" data-sec="${k - 1}" style="--c:${prev.tone}"><small>← ${String(k).padStart(2, '0')}</small><strong>${esc(prev.name)}</strong></button>` : '')
+    + (next ? `<button type="button" class="nb r" data-sec="${k + 1}" style="--c:${next.tone}"><small>${String(k + 2).padStart(2, '0')} →</small><strong>${esc(next.name)}</strong></button>` : '');
+}
+
+/* ── Montaje ── */
+const root = document.getElementById('root');
+const figs = [];
+for (const sk of SKETCHES) {
+  const sec = document.createElement('section');
+  sec.className = 'sk';
+  sec.innerHTML = `<h2><i>${sk.id}</i>${sk.name}</h2><div class="scene"><div class="col"></div><div class="panel ${sk.cls}"></div></div>
+    <div class="cap"><div><h3>Qué es</h3><p>${sk.what}</p></div><div><h3>Al pasar el ratón</h3><p>${sk.hover}</p></div><div><h3>Relación con la columna</h3><p>${sk.col}</p></div></div>`;
+  root.append(sec);
+  const panel = sec.querySelector('.panel'), scene = sec.querySelector('.scene');
+  active[sk.id] = 0;
+  figs.push({ sk, panel, scene });
+  // Clics: nodos, flechas y saltos de sección.
+  panel.addEventListener('click', (e) => {
+    const s = SECTIONS[cur], n = s.items.length;
+    const node = e.target.closest('.node');
+    if (node) return setItem(sk.id, +node.dataset.i);
+    if (e.target.closest('.prev')) return setItem(sk.id, (active[sk.id] - 1 + n) % n);
+    if (e.target.closest('.next')) return setItem(sk.id, (active[sk.id] + 1) % n);
+    const jump = e.target.closest('[data-sec]');
+    if (jump) setSection(+jump.dataset.sec);
+  });
+  // Señalar un nodo aviva la columna del fondo.
+  panel.addEventListener('pointerover', (e) => scene.classList.toggle('is-pulse', !!e.target.closest('.node, .chips span, .vert, .hn')));
+  panel.addEventListener('pointerleave', () => scene.classList.remove('is-pulse'));
+  // D: al acercarse a una vecina, el borde vira hacia su color.
+  if (sk.id === 'D') {
+    panel.addEventListener('pointerover', (e) => { const b = e.target.closest('.nb, .hn'); panel.style.setProperty('--edge', b ? SECTIONS[+b.dataset.sec].tone : SECTIONS[cur].tone); });
+  }
+  // B: linterna e inclinación.
+  if (sk.id === 'B') {
+    panel.addEventListener('pointermove', (e) => {
+      const r = panel.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+      panel.style.setProperty('--mx', `${u * 100}%`); panel.style.setProperty('--my', `${v * 100}%`);
+      panel.style.setProperty('--ry', `${(u - 0.5) * 3}deg`); panel.style.setProperty('--rx', `${(0.5 - v) * 3}deg`);
+      panel.style.setProperty('--lit', 1);
+    });
+    panel.addEventListener('pointerleave', () => { panel.style.setProperty('--lit', 0); panel.style.setProperty('--rx', '0deg'); panel.style.setProperty('--ry', '0deg'); });
+  }
+  // E: el brillo irisado gira con el cursor alrededor de cada módulo.
+  if (sk.id === 'E') {
+    panel.addEventListener('pointermove', (e) => {
+      const m = e.target.closest('.mod'); if (!m) return;
+      const r = m.getBoundingClientRect();
+      m.style.setProperty('--a', `${Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 57.3 + 90}deg`);
+    });
+  }
+}
+function paint(f, swap = false) {
+  const s = SECTIONS[cur];
+  f.panel.innerHTML = f.sk.body(s, active[f.sk.id]);
+  if (f.sk.id === 'D') f.panel.style.setProperty('--edge', s.tone);
+  if (swap) f.panel.querySelector('.ficha')?.classList.add('swap');
+}
+function setItem(id, i) { active[id] = i; paint(figs.find((f) => f.sk.id === id), true); }
+function setSection(i) {
+  cur = i;
+  const s = SECTIONS[i];
+  document.documentElement.style.setProperty('--tint', s.tint);
+  document.documentElement.style.setProperty('--tone', s.tone);
+  for (const k in active) active[k] = 0;
+  figs.forEach((f) => paint(f, true));
+  paintSizes();
+  document.querySelectorAll('#secs .chip').forEach((c, k) => c.setAttribute('aria-pressed', k === i));
+}
+
+/* Controles de arriba. */
+const secs = document.getElementById('secs');
+SECTIONS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.style.setProperty('--c', s.tone);
+  b.innerHTML = `<i></i>${esc(s.name)}`;
+  b.addEventListener('click', () => setSection(i));
+  secs.append(b);
+});
+const size = document.getElementById('size');
+[['72%', 'Actual 72 %'], ['84%', '84 %'], ['92%', '92 %']].forEach(([w, label]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', w === width);
+  b.addEventListener('click', () => { width = w; document.documentElement.style.setProperty('--w', w); size.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === b)); });
+  size.append(b);
+});
+const zb = document.getElementById('zones');
+zb.addEventListener('click', () => { const on = !document.body.classList.contains('zones'); document.body.classList.toggle('zones', on); zb.setAttribute('aria-pressed', on); zb.textContent = on ? 'Ocultar zonas' : 'Ver zonas'; });
+
+/* F: los tres tamaños uno al lado del otro, con la plantilla A. */
+function paintSizes() {
+  const s = SECTIONS[cur];
+  document.getElementById('sizes').innerHTML = [['72%', 'Actual · 72 %', 'Sobra marco oscuro; la ficha se lee pequeña en portátil.'], ['84%', 'Propuesta · 84 %', 'El texto gana un 17 % y aún asoman la columna y las vecinas.'], ['92%', 'Máximo · 92 %', 'Más sitio, pero la escena desaparece detrás.']]
+    .map(([w, t, d]) => `<figure><div class="scene"><div class="col"></div><div class="panel" style="--w:${w}">${head(s)}${stage(s, 0)}${ficha(s, 0)}${sel(s, 0)}</div></div><figcaption><b>${t}</b>${d}</figcaption></figure>`).join('');
+}
+setSection(cur);
+</script>
+</body>
+</html>

@@ -413,7 +413,7 @@ html:not(.is-3d) .site-footer .credits { font-size: .6rem; }
 /* ───────── Versión 3D ───────── */
 .credits { margin-top: 6px; font-size: .8rem; }
 [hidden] { display: none !important; }
-#scene, #scroll-track, .hud, .detail, .loader { display: none; }
+#scene, #scroll-track, .hud, .detail, .loader, .hud-corner { display: none; }
 
 html.is-3d {
   scroll-behavior: auto;
@@ -510,6 +510,119 @@ canvas.flag { display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
 }
 .hud-scroll i { width: 1px; height: 20px; background: linear-gradient(var(--core), transparent); animation: hud-drop 2.2s ease-in-out infinite; transform-origin: top; }
 @keyframes hud-drop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* Índice del recorrido, a la izquierda y discreto: el número de la tarjeta y una marca por sección. La actual es más
+   larga y clara; al pasar el ratón por una marca asoma su nombre. Solo se ve mientras se recorren las tarjetas
+   (.hud.is-browsing, Hud.js). */
+.hud-index {
+  position: absolute; left: clamp(14px, 2vw, 28px); top: 50%; translate: 0 -50%;
+  display: flex; flex-direction: column; gap: 14px;
+  opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s;
+}
+.hud.is-browsing .hud-index { opacity: .78; visibility: visible; transition: opacity .6s ease, visibility 0s; }
+.hud.is-browsing .hud-index:hover { opacity: 1; }
+.hud-index-num { margin: 0; font: 400 .62rem/1 var(--hud-mono); letter-spacing: .16em; color: rgba(191, 227, 255, .6); white-space: nowrap; }
+.hud-index-num b { font-weight: 400; color: #dbe9ff; }
+.hud-index-ticks { display: flex; flex-direction: column; }
+.hud-index-ticks button {
+  position: relative; display: flex; align-items: center; gap: 10px; height: 14px; padding: 0; border: 0; background: none;
+  cursor: pointer; color: rgba(191, 227, 255, .75); font: 400 .6rem/1 var(--hud-mono); letter-spacing: .14em; text-transform: uppercase;
+}
+.hud-index-ticks i { display: block; width: 10px; height: 1px; background: rgba(191, 227, 255, .55); transition: width .45s cubic-bezier(.16, 1, .3, 1), background .3s; }
+.hud-index-ticks button.is-on i { width: 22px; background: #eef5ff; }
+.hud-index-ticks button:hover i { width: 14px; background: rgba(219, 233, 255, .8); }
+.hud-index-ticks button.is-on:hover i { width: 22px; }
+.hud-index-ticks span { opacity: 0; translate: -4px 0; white-space: nowrap; transition: opacity .25s, translate .35s cubic-bezier(.16, 1, .3, 1); }
+.hud-index-ticks button:hover span { opacity: 1; translate: 0 0; }
+
+/* Esquina de arriba a la derecha: el botón del sonido. Fuera de .hud para quedar por encima del detalle abierto;
+   aparece con el resto de la interfaz al acabar la entrada. */
+html.is-3d .hud-corner {
+  display: flex; position: fixed; top: clamp(12px, 2vw, 22px); right: clamp(12px, 2vw, 24px); z-index: 30;
+  transition: opacity .8s ease;
+}
+.hud-corner.is-intro { opacity: 0; pointer-events: none; }
+/* «SONIDO ≈ ON»: cápsula de vidrio tintado del agua de la escena (deja ver lo de detrás), con el filo más claro arriba.
+   Activo: varios hilos que se trenzan y ondulan (ui/Corner.js) y luz que sube desde el borde de abajo y se derrama
+   por debajo, como la que entra por la superficie. En silencio, un solo hilo plano y la cápsula apagada. */
+.hud-sound {
+  --glow: 128, 232, 214;
+  position: relative; display: inline-flex; align-items: center; gap: 12px; height: 38px; padding: 0 18px;
+  border-radius: 999px; cursor: pointer; isolation: isolate;
+  font: 400 .62rem/1 var(--hud-mono); letter-spacing: .2em; text-transform: uppercase; color: rgba(214, 236, 232, .72);
+  background: linear-gradient(180deg, rgba(22, 46, 58, .2), rgba(6, 16, 26, .34));
+  border: 1px solid rgba(170, 222, 226, .2); border-top-color: rgba(210, 240, 240, .32);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 8px 24px rgba(0, 4, 14, .2);
+  transition: color .5s, border-color .5s;
+}
+/* Luz interior que sube desde abajo. */
+.hud-sound::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(70% 90% at 50% 130%, rgba(var(--glow), .42), rgba(var(--glow), .08) 55%, transparent 75%);
+  opacity: 0; transition: opacity .8s ease;
+}
+/* Derrame por debajo: un óvalo de luz difusa; las partículas que caen dentro las pinta ui/Corner.js en .snd-rain. */
+.hud-sound::after {
+  content: ""; position: absolute; left: 14%; right: 14%; top: calc(100% + 1px); height: 22px; pointer-events: none;
+  background: radial-gradient(50% 70% at 50% 0, rgba(var(--glow), .26), transparent 72%);
+  opacity: 0; transition: opacity .8s ease;
+}
+.snd-rain { position: absolute; left: 8%; top: calc(100% + 1px); width: 84%; height: 40px; pointer-events: none; }
+.hud-sound[aria-pressed="true"] { color: #e9f7f3; border-color: rgba(170, 232, 222, .3); border-bottom-color: rgba(var(--glow), .7); }
+.hud-sound[aria-pressed="true"]::before, .hud-sound[aria-pressed="true"]::after { opacity: 1; }
+.hud-sound:hover { color: #fff; border-top-color: rgba(230, 250, 248, .5); }
+.hud-sound:focus-visible { outline: 2px solid var(--core); outline-offset: 3px; }
+.snd-threads { width: 48px; height: 18px; overflow: visible; }
+.snd-threads path { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; }
+.snd-threads path:nth-child(2) { opacity: .75; }
+.snd-threads path:nth-child(3) { opacity: .55; }
+.snd-threads path:nth-child(4) { opacity: .4; }
+.snd-state { min-width: 3ch; text-align: left; }
+.hud-sound[aria-pressed="true"] .snd-state { color: rgb(var(--glow)); }
+
+/* Cursor propio (solo con ratón): un aro pequeño pegado al puntero que suelta burbujas al moverse, más cuanto más
+   rápido. Sobre una tarjeta se rellena y crece, y aparece «Abrir →» a su lado; sobre un botón o un enlace crece un
+   poco. El mismo en toda la web, con y sin 3D y también dentro del detalle. Lo mueve ui/Cursor.js;
+   html.has-cursor esconde el del sistema en todas partes. */
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+html.has-cursor .mouse, html.has-cursor .mouse-bubbles { display: block; }
+.mouse, .mouse-bubbles { display: none; position: fixed; left: 0; top: 0; pointer-events: none; }
+.mouse { z-index: 60; width: 0; height: 0; opacity: 0; transition: opacity .25s; }
+.mouse.is-on { opacity: 1; }
+.mouse-ring {
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  border: 1.5px solid #fff; background: rgba(255, 255, 255, 0);
+  box-shadow: 0 0 0 1px rgba(0, 6, 20, .35), inset 0 0 0 1px rgba(0, 6, 20, .25);
+  transition: scale .35s cubic-bezier(.16, 1, .3, 1), background .3s;
+}
+.mouse.is-link .mouse-ring { scale: 1.6; }
+.mouse.is-card .mouse-ring { scale: 1.8; background: rgba(255, 255, 255, .28); }
+.mouse-label {
+  position: absolute; left: 0; top: 0; translate: 14px -50%; white-space: nowrap;
+  font: 400 .7rem/1 var(--hud-mono); letter-spacing: .22em; text-transform: uppercase; color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 4, 18, .8);
+  opacity: 0; transition: opacity .2s, translate .35s cubic-bezier(.16, 1, .3, 1);
+}
+.mouse-label::after { content: " →"; }
+.mouse.is-card .mouse-label { opacity: 1; translate: 20px -50%; }
+.mouse-bubbles { z-index: 59; inset: 0; overflow: hidden; }
+.mouse-bubbles i {
+  position: absolute; left: 0; top: 0; border-radius: 50%; border: 1px solid rgba(225, 242, 255, .65);
+  animation:
+    mouse-rise 1.9s cubic-bezier(.3, .1, .6, 1) forwards,
+    mouse-sway .8s ease-in-out infinite alternate,
+    mouse-fade 1.9s linear forwards;
+}
+/* Tres animaciones independientes, cada una con su propiedad, para que el movimiento sea continuo: la subida hacia la
+   superficie (translate, un solo tramo), el vaivén a un lado y al otro (transform) y el fundido del final (opacity). */
+@keyframes mouse-rise { to { translate: 0 -210px; scale: .8; } }
+@keyframes mouse-sway { from { transform: translateX(calc(var(--dx) * -1)); } to { transform: translateX(var(--dx)); } }
+@keyframes mouse-fade { 0%, 60% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hud-index, .hud-index-ticks i, .hud-index-ticks span, .mouse-ring, .mouse-label { transition: none; }
+  .mouse-bubbles { display: none !important; }
+}
 
 /* ── Portada: terminal de vidrio ──
    Una ventana como las tarjetas (vidrio esmerilado que deja ver el fondo, filo claro, etiqueta «00 / TERMINAL»)
@@ -681,6 +794,10 @@ html.is-3d .loader { display: block; }
 
 @media (max-width: 900px) {
   .hud-top { padding: 14px 16px; }
+  /* En estrecho el índice estorbaría a la tarjeta, que ocupa casi todo el ancho. */
+  .hud-index { display: none; }
+  .hud-sound { height: 34px; padding: 0 14px; gap: 10px; }
+  .snd-threads { width: 38px; }
   .hud-scroll { bottom: 44px; }
   .hud-scroll i { height: 16px; }
   html.is-3d .detail { background: linear-gradient(180deg, rgba(0, 2, 10, 0) 26%, rgba(0, 2, 10, .7) 44%, rgba(0, 2, 10, .86) 100%); }
@@ -1169,21 +1286,31 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
     linear-gradient(to top, color-mix(in srgb, var(--tint) 16%, transparent), transparent 40%);
 }
 .prj-slide:hover img, .prj-slide:focus-visible img { filter: brightness(.95); }
-.prj-cta {
-  position: absolute; right: 6.5%; top: 9%; z-index: 2; padding: .5rem 1rem; border-radius: 999px;
-  font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: #fff; white-space: nowrap;
-  background: rgba(0, 4, 20, .78); border: 1px solid var(--tint); box-shadow: 0 0 22px color-mix(in srgb, var(--tint) 45%, transparent);
-  opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .45s cubic-bezier(.16, 1, .3, 1);
-}
-.prj-slide:is(:hover, :focus-visible) .prj-cta { opacity: 1; transform: none; }
 .prj-slide:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
-@media (hover: none) { .prj-cta { opacity: 1; transform: none; } }
+/* Cambio de proyecto (Prism.wipe): la saliente se queda debajo, entera, y la entrante se recorta con un borde
+   ondulado que la va destapando. Mientras tanto, sin fundidos de CSS. */
+.prj-slide.is-leaving { opacity: 1; visibility: visible; transition: none; }
+.prj-slide.is-wiping { z-index: 1; transition: none; }
+.prj-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* Ficha del proyecto, abajo a la izquierda. */
 .prj-info { position: absolute; left: 6.5%; bottom: 9%; max-width: 54%; pointer-events: none; }
 .prj-kicker { font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--tint); margin-bottom: 10px; transition: color .6s; }
 .prj-title { font: 400 clamp(1.4rem, 2.6vw, 2.3rem)/1.05 var(--section-font); text-transform: uppercase; color: #fff; margin-bottom: 10px; }
 .prj-text { font-size: clamp(.74rem, .95vw, .88rem); line-height: 1.6; color: #c9d7ee; text-wrap: pretty; }
+/* Enlaces del proyecto, a la vista: la demo rellena del color del proyecto y el código con borde. */
+.prj-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto; }
+.prj-links:empty { display: none; }
+.prj-link {
+  display: inline-flex; align-items: center; min-height: 36px; padding: .55rem 1rem; border-radius: 999px;
+  font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+  color: #eaf2ff; background: rgba(2, 6, 24, .6); border: 1px solid color-mix(in srgb, var(--tint) 55%, transparent);
+  transition: background .25s, border-color .25s, color .25s;
+}
+.prj-link:hover { border-color: var(--tint); background: color-mix(in srgb, var(--tint) 16%, rgba(2, 6, 24, .6)); }
+.prj-link.is-main { color: #02040f; background: var(--tint); border-color: var(--tint); }
+.prj-link.is-main:hover { background: color-mix(in srgb, var(--tint) 82%, #fff); }
+.prj-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .prj-info.is-swap > * { animation: prj-swap .7s cubic-bezier(.16, 1, .3, 1) both; }
 .prj-info.is-swap > :nth-child(2) { animation-delay: .05s; }
 .prj-info.is-swap > :nth-child(3) { animation-delay: .1s; }
@@ -1225,7 +1352,6 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   .prj-nav { left: 0; right: 0; bottom: auto; top: 100%; margin-top: 12px; justify-content: space-between; }
   .prj-bars { order: -1; }
   .prj-info { left: 0; right: 0; bottom: auto; top: 100%; max-width: none; margin-top: 72px; }
-  .prj-cta { opacity: 1; transform: none; top: auto; bottom: 9%; }
   .detail.is-proj .detail-body { transform: translateY(-12vh); }
 }
 @media (prefers-reduced-motion: reduce) {

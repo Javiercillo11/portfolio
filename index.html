@@ -9,6 +9,45 @@
 <meta name="theme-color" content="#000008">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Vista previa al compartir el enlace (LinkedIn, WhatsApp, Slack, X…). Las URL de la imagen tienen que ser absolutas. -->
+<link rel="canonical" href="https://javiercillo11.github.io/portfolio/">
+<link rel="alternate" hreflang="es" href="https://javiercillo11.github.io/portfolio/">
+<link rel="alternate" hreflang="en" href="https://javiercillo11.github.io/portfolio/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://javiercillo11.github.io/portfolio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Javier Sánchez">
+<meta property="og:title" content="Javier Sánchez · Software Developer">
+<meta property="og:description" content="Portafolio de Javier Sánchez: aplicaciones web, experiencias 3D e IA generativa.">
+<meta property="og:url" content="https://javiercillo11.github.io/portfolio/">
+<meta property="og:image" content="https://javiercillo11.github.io/portfolio/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Portada del portafolio: vértebras de vidrio flotando bajo el agua y el rótulo «Bienvenido a mi portfolio».">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Javier Sánchez · Software Developer">
+<meta name="twitter:description" content="Portafolio de Javier Sánchez: aplicaciones web, experiencias 3D e IA generativa.">
+<meta name="twitter:image" content="https://javiercillo11.github.io/portfolio/og.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Francisco Javier Sánchez Vargas",
+  "alternateName": "Javier Sánchez",
+  "jobTitle": "Software Developer",
+  "url": "https://javiercillo11.github.io/portfolio/",
+  "image": "https://javiercillo11.github.io/portfolio/og.jpg",
+  "worksFor": { "@type": "Organization", "name": "CLAUGER" },
+  "address": { "@type": "PostalAddress", "addressLocality": "Madrid", "addressCountry": "ES" },
+  "knowsAbout": ["Angular", "React", "NestJS", "Spring Boot", "Docker", "CI/CD", "Three.js", "IA generativa", "LLMs"],
+  "sameAs": [
+    "https://github.com/Javiercillo11",
+    "https://www.linkedin.com/in/francisco-javier-sanchez-vargas-12507a22b",
+    "https://www.cloakstudios.app"
+  ]
+}
+</script>
 <script>
   /* Tema, idioma y modo antes del primer pintado: sin parpadeo. */
   (function () {
@@ -84,7 +123,28 @@
   <span id="hud-open" hidden data-i18n="hud.open">Abrir</span>
   <nav class="hud-cards" id="hud-cards" aria-label="Secciones" data-i18n-attr="aria-label:hud.sections"></nav>
 
+  <!-- Índice del recorrido, a la izquierda: solo para el ratón (con teclado ya están los botones de #hud-cards). -->
+  <div class="hud-index" id="hud-index" aria-hidden="true">
+    <p class="hud-index-num"><b id="hud-index-cur">01</b><span id="hud-index-total"> / 07</span></p>
+    <div class="hud-index-ticks" id="hud-index-ticks"></div>
+  </div>
+
 </div>
+
+<!-- Arriba a la derecha, siempre a mano y también con un detalle abierto (por eso fuera de .hud, que queda debajo):
+     el sonido ambiente, activo por defecto. Aparece cuando la portada ya ha sacado sus letras y botones. -->
+<div class="hud-corner is-intro" id="hud-corner">
+  <button class="hud-sound" id="hud-sound" type="button" aria-pressed="true">
+    <span class="snd-word" data-i18n="hud.sound">Sonido</span>
+    <svg class="snd-threads" viewBox="0 0 48 18" aria-hidden="true"><path d="M2 9H46"/><path d="M2 9H46"/><path d="M2 9H46"/><path d="M2 9H46"/></svg>
+    <span class="snd-state" id="hud-sound-state">On</span>
+  </button>
+</div>
+
+<!-- Cursor propio en escritorio (ui/Cursor.js): un aro que suelta burbujas al moverse; sobre una tarjeta se rellena
+     y aparece «Abrir →» al lado. -->
+<div class="mouse" id="cursor" aria-hidden="true"><i class="mouse-ring"></i><span class="mouse-label" id="cursor-label">Abrir</span></div>
+<div class="mouse-bubbles" id="cursor-bubbles" aria-hidden="true"></div>
 
 <aside class="detail" id="detail" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Detalle de la sección" data-i18n-attr="aria-label:detail.label" hidden>
   <button class="detail-close" id="detail-close" type="button"><span data-i18n="detail.close">Cerrar</span></button>
@@ -315,6 +375,9 @@
       <a class="cloak-reel" href="https://www.cloakstudios.app" target="_blank" rel="noopener">
         <span class="cloak-reel-frame">
           <video muted loop playsinline preload="none" poster="/cloak-descent.jpg" aria-hidden="true">
+            <!-- En pantallas estrechas el vídeo se ve pequeño: basta la versión de 480p (la mitad de peso). -->
+            <source src="/cloak-descent-480.webm" type="video/webm" media="(max-width: 900px)">
+            <source src="/cloak-descent-480.mp4" type="video/mp4" media="(max-width: 900px)">
             <source src="/cloak-descent.webm" type="video/webm">
             <source src="/cloak-descent.mp4" type="video/mp4">
           </video>
@@ -432,6 +495,10 @@
         <a class="card contact-card" href="mailto:fjsanchezv2001@gmail.com">
           <span class="skill-icon"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg></span>
           <span><strong>Email</strong><span class="val">fjsanchezv2001@gmail.com</span></span>
+        </a>
+        <a class="card contact-card" href="cv.pdf" download="Fco_Javier_Sanchez_CV_FullStack_Developer.pdf">
+          <span class="skill-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+          <span><strong>CV</strong><span class="val" data-i18n="contact.cv">Descargar en PDF</span><span class="sr-only" data-i18n="contact.cvInfo">(PDF, 34 KB)</span></span>
         </a>
       </div>
       <p class="contact-credits" data-i18n="credits.model">Modelo 3D: «Spine (collection of thunthu)» de thunthu en Sketchfab, licencia Creative Commons Atribución. Modificado.</p>

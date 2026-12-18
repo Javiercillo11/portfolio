@@ -456,7 +456,7 @@ export class DetailPanel {
       { phase: this.cloakSplit(calm, h), n: '01', title: t('cloak.how.t') || 'Modelo y render',
         text: t('cloak.how.d') || 'El mismo plano en Blender: el relieve real del Cervino (swisstopo) y 1.287 fotogramas trazados por rayos con Cycles.' },
       { phase: this.cloakVideo(reelSrc, calm, h), n: '02', title: t('cloak.web.t') || 'Web',
-        text: t('cloak.web.d') || 'El descenso en la portada de cloakstudios.app, con three.js y WebGPU.' },
+        text: t('cloak.web.d') || 'Un preview de la web inmersiva cloakstudios.app' },
     ];
     const phases = items.map((it, i) => {
       const pane = h('div', 'cloak-pane');
@@ -636,7 +636,7 @@ export class DetailPanel {
     };
     const sec = this.section;
     this.links = [...sec.querySelectorAll('.contact-card')].map((a) => ({
-      href: a.getAttribute('href'), blank: a.target === '_blank',
+      href: a.getAttribute('href'), blank: a.target === '_blank', download: a.getAttribute('download'),
       name: a.querySelector('strong').textContent, value: a.querySelector('.val').textContent,
       note: a.querySelector('.sr-only')?.textContent ?? '',
     }));
@@ -678,6 +678,8 @@ export class DetailPanel {
     this.cLink.href = link.href;
     this.cLink.target = link.blank ? '_blank' : '';
     this.cLink.rel = link.blank ? 'noopener' : '';
+    if (link.download) this.cLink.setAttribute('download', link.download);
+    else this.cLink.removeAttribute('download');
     this.cLink.setAttribute('aria-label', `${link.name}: ${link.value} ${link.note}`.trim());
     this.cName.textContent = link.name;
     this.cValue.textContent = link.value;

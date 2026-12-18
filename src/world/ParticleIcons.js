@@ -17,7 +17,22 @@ export function mask(icon) {
   ctx.scale(k, k);
   ctx.translate(-12, -12);
   ctx.fillStyle = '#fff';
-  if (icon === 'mail') {
+  if (icon === 'cv') {
+    // Hoja con la esquina doblada y «CV» recortado en ella.
+    ctx.beginPath();
+    ctx.moveTo(4.2, 1.4); ctx.lineTo(14.6, 1.4); ctx.lineTo(19.8, 6.6); ctx.lineTo(19.8, 22.6); ctx.lineTo(4.2, 22.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.moveTo(14.6, 1.4); ctx.lineTo(14.6, 6.6); ctx.lineTo(19.8, 6.6);
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.font = '600 7.6px "Martian Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('CV', 12, 15.4);
+  } else if (icon === 'mail') {
     // Sobre: cuerpo relleno y la solapa recortada como un surco.
     ctx.beginPath();
     ctx.roundRect(0.6, 3.6, 22.8, 16.8, 2.4);
@@ -123,7 +138,7 @@ void main() {
 const REACH = 0.19;   // radio de influencia del ratón, en unidades de la tarjeta
 
 /* En el mismo orden que los enlaces de la sección Contacto del documento. */
-export const contactIcons = [{ d: LINKEDIN, evenodd: true }, { d: GITHUB, evenodd: true }, 'mail'];
+export const contactIcons = [{ d: LINKEDIN, evenodd: true }, { d: GITHUB, evenodd: true }, 'mail', 'cv'];
 
 export class ParticleIcons {
   /* icons: 'mail', { d } (relleno), { d, stroke } (línea) o { text }. height: alto en unidades de la tarjeta. */
@@ -164,6 +179,7 @@ export class ParticleIcons {
     this.dir = 0;
     this.last = 0;
     this.wasOn = false;
+    this.stir = 0;         // 0…1: cuánto está removiendo el ratón las partículas (para el sonido)
     this.mouse = new THREE.Vector3(9, 9, 0);
     this.prev = new THREE.Vector3(9, 9, 0);
     this.raycaster = new THREE.Raycaster();
@@ -214,7 +230,7 @@ export class ParticleIcons {
     this.points.visible = on;
     const dt = Math.min(time - this.last, 0.05);
     this.last = time;
-    if (!on) { this.wasOn = false; return; }
+    if (!on) { this.wasOn = false; this.stir = 0; return; }
     const u = this.uniforms;
     u.uShow.value = THREE.MathUtils.smoothstep(store.detail, 0.62, 1);
     if (store.reducedMotion) {
@@ -251,6 +267,7 @@ export class ParticleIcons {
     const R2 = REACH * REACH;
     const damp = Math.exp(-dt * 4.2);
     let normalsDirty = false;
+    let stirred = 0;
     for (let i = 0; i < this.n; i++) {
       const i3 = i * 3, i4 = i * 4;
       let x = state[i4], y = state[i4 + 1], z = state[i4 + 2], heat = state[i4 + 3];
@@ -282,6 +299,7 @@ export class ParticleIcons {
         ax += c * fx - s * fz;
         az += s * fx + c * fz;
         heat = Math.max(heat, Math.min(1, f * (0.35 + speed * 0.5)));
+        stirred += f * speed;
       }
       if (heat > 0.01) {
         // Agitada: deriva en una corriente turbulenta antes de volver.
@@ -301,5 +319,8 @@ export class ParticleIcons {
     }
     this.aState.needsUpdate = true;
     if (normalsDirty) this.aN.needsUpdate = true;
+    // Removido: partículas tocadas por su velocidad, en proporción a la nube; sube rápido y se apaga algo más lento.
+    const raw = Math.min(stirred / (this.n * 0.012), 1);
+    this.stir = THREE.MathUtils.damp(this.stir, raw, raw > this.stir ? 18 : 7, dt);
   }
 }

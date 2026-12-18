@@ -1,5 +1,6 @@
-/* «Proyectos»: las capturas de los proyectos llenan la tarjeta entera, una cada vez, y se funden de una a otra.
-   Abajo a la izquierda, el número, el nombre y la descripción del proyecto; abajo a la derecha, las flechas y
+/* «Proyectos»: las capturas de los proyectos llenan la tarjeta entera, una cada vez. La siguiente entra con un
+   barrido de borde ondulado y la imagen ondeando como bajo el agua (wipe()). Abajo a la izquierda, el número, el
+   nombre, la descripción y los enlaces del proyecto (demo y código, a la vista); abajo a la derecha, las flechas y
    el progreso. Cada AUTO ms pasa solo al siguiente (se para con el ratón encima o con el foco dentro), y se
    puede arrastrar con el dedo. Pulsar la captura abre el proyecto: la demo si está publicada (a[data-live]) y
    si no el repositorio. Todo sale del HTML de la sección, así que se traduce con el resto.
@@ -40,10 +41,19 @@ export class Prism {
         tint: card.dataset.tint || '#55dfff',
         url: (live ?? repo)?.href ?? '',
         live: Boolean(live),
+        // Enlaces visibles bajo la descripción, con el texto ya traducido del HTML (sin el aviso de pestaña nueva).
+        links: [live, repo].filter(Boolean).map((a) => ({
+          href: a.href,
+          text: a.querySelector('span:not(.sr-only)')?.textContent.trim() || a.textContent.trim(),
+          main: a === live,
+        })),
       };
     });
     this.n = this.items.length;
     this.cur = mod(start, this.n);
+    // La distorsión de agua es un filtro SVG: en táctil (móviles, tabletas) solo queda el barrido, que es barato.
+    this.wavy = matchMedia('(pointer: fine)').matches;
+    this.fid = `prj-water-${Math.random().toString(36).slice(2, 8)}`;
     this.el = this.build(section, meta);
   }
 
@@ -63,9 +73,7 @@ export class Prism {
       img.src = it.shot;
       img.alt = '';
       img.decoding = 'async';
-      const cta = h('span', 'prj-cta', `↗ ${it.live ? t.demo : t.code}`);
-      cta.setAttribute('aria-hidden', 'true');
-      b.append(img, cta);
+      b.append(img);
       b.setAttribute('aria-label', `${it.live ? t.demo : t.code}: ${it.title} ${t.newTab}`);
       b.addEventListener('click', () => { if (!this.dragged && it.url) window.open(it.url, '_blank', 'noopener'); });
       stage.append(b);
@@ -81,7 +89,19 @@ export class Prism {
     this.kicker = h('p', 'prj-kicker');
     this.title = h('h3', 'prj-title');
     this.text = h('p', 'prj-text');
-    info.append(this.kicker, this.title, this.text);
+    this.links = h('div', 'prj-links');
+    info.append(this.kicker, this.title, this.text, this.links);
+
+    // Filtro de agua para el cambio de proyecto: ruido que desplaza los píxeles (la escala la anima wipe()).
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'prj-defs');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<filter id="${this.fid}" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.022" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+    this.turb = svg.querySelector('feTurbulence');
+    this.disp = svg.querySelector('feDisplacementMap');
 
     const arrow = (cls, label, dir) => {
       const b = h('button', `prj-arrow ${cls}`);
@@ -128,7 +148,7 @@ export class Prism {
     addEventListener('pointermove', this.onMove);
     addEventListener('pointerup', this.onUp);
 
-    wrap.append(stage, head, info, nav);
+    wrap.append(svg, stage, head, info, nav);
     return wrap;
   }
 
@@ -148,15 +168,67 @@ export class Prism {
     this.timer = setTimeout(() => this.step(1), AUTO);
   }
 
-  step(dir) { this.goTo(this.cur + dir); }
+  step(dir) { this.goTo(this.cur + dir, dir); }
 
-  goTo(i) {
+  goTo(i, dir) {
     const next = mod(i, this.n);
-    if (next !== this.cur) { this.cur = next; this.update(); }
+    if (next !== this.cur) {
+      const prev = this.cur;
+      this.cur = next;
+      this.update(prev, dir ?? (next > prev ? 1 : -1));
+    }
     this.schedule();
   }
 
-  update() {
+  /* Cambio de captura: la nueva entra desde un lado (dir 1: desde la derecha) tras un borde ondulado que avanza,
+     y mientras dura las dos ondean con el filtro de agua, más en el centro del barrido que al principio y al final. */
+  wipe(from, to, dir) {
+    cancelAnimationFrame(this.wipeRaf);
+    this.endWipe?.();
+    const inS = this.slides[to];
+    const outS = this.slides[from];
+    const imgs = [inS, outS].map((s) => s.querySelector('img'));
+    outS.classList.add('is-leaving');
+    inS.classList.add('is-wiping');
+    if (this.wavy) imgs.forEach((img) => { img.style.filter = `url(#${this.fid}) brightness(.82)`; });
+    const DUR = 1150;
+    const t0 = performance.now();
+    const STEPS = 18;
+    const seed = Math.random() * 10;
+    this.endWipe = () => {
+      this.endWipe = null;
+      outS.classList.remove('is-leaving');
+      inS.classList.remove('is-wiping');
+      inS.style.clipPath = '';
+      imgs.forEach((img) => { img.style.filter = ''; });
+      this.disp.setAttribute('scale', '0');
+    };
+    const frame = (now) => {
+      const k = Math.min((now - t0) / DUR, 1);
+      const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;   // easeInOutCubic
+      // Borde: recta vertical que cruza la tarjeta con una onda que se mueve; empieza y acaba fuera de ella.
+      const amp = 4.5 * Math.sin(Math.PI * k);   // % del ancho
+      const base = -8 + 116 * e;
+      const pts = [];
+      for (let j = 0; j <= STEPS; j++) {
+        const y = (100 * j) / STEPS;
+        const w = amp * Math.sin(y * 0.075 + seed + k * 9) + amp * 0.45 * Math.sin(y * 0.19 - k * 14);
+        const x = dir > 0 ? 100 - base + w : base + w;
+        pts.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+      }
+      const side = dir > 0 ? ['100% 100%', '100% 0%'] : ['0% 100%', '0% 0%'];
+      inS.style.clipPath = `polygon(${pts.join(',')},${side.join(',')})`;
+      if (this.wavy) {
+        this.disp.setAttribute('scale', (34 * Math.sin(Math.PI * k)).toFixed(1));
+        this.turb.setAttribute('baseFrequency', `${(0.006 + 0.002 * Math.sin(k * 6)).toFixed(4)} ${(0.022 + 0.006 * k).toFixed(4)}`);
+      }
+      if (k < 1) this.wipeRaf = requestAnimationFrame(frame);
+      else this.endWipe();
+    };
+    this.wipeRaf = requestAnimationFrame(frame);
+  }
+
+  update(prev, dir) {
     const i = this.cur;
     const it = this.items[i];
     this.el.style.setProperty('--tint', it.tint);
@@ -164,12 +236,21 @@ export class Prism {
     this.kicker.textContent = `${pad(i + 1)} / ${pad(this.n)} · ${it.kicker}`;
     this.title.textContent = it.title;
     this.text.textContent = it.text;
+    this.links.replaceChildren(...it.links.map((l) => {
+      const a = h('a', `prj-link${l.main ? ' is-main' : ''}`);
+      a.href = l.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.append(h('span', null, `${l.main ? '↗ ' : ''}${l.text}`), h('span', 'sr-only', this.t.newTab));
+      return a;
+    }));
     this.slides.forEach((s, k) => {
       const on = k === i;
       s.classList.toggle('is-on', on);
       s.tabIndex = on ? 0 : -1;
       s.setAttribute('aria-hidden', String(!on));
     });
+    if (prev != null && !this.calm) this.wipe(prev, i, dir);
     this.bars.forEach((b, k) => {
       b.classList.toggle('is-on', k === i);
       b.classList.toggle('is-done', k < i);
@@ -184,6 +265,8 @@ export class Prism {
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
+    cancelAnimationFrame(this.wipeRaf);
+    this.endWipe?.();
     removeEventListener('pointermove', this.onMove);
     removeEventListener('pointerup', this.onUp);
   }
