@@ -6,6 +6,18 @@ import { params } from '../content/theme.js';
 
 const easeOutExpo = (t) => (t === 1 ? 1 : 1 - 2 ** (-10 * t));
 
+/* Pantallas verticales: entre dos tarjetas la activa sale por un lado y la siguiente entra por el otro, y con tan
+   poco ancho durante buena parte del giro no se ve ninguna. Cada tarjeta se queda quieta en el centro un tramo
+   (DWELL a cada lado) y el giro se hace en el resto, suavizado. Solo desde la primera tarjeta: lo anterior (la
+   entrada desde la portada) no cambia, y el recorrido sigue sumando vueltas enteras. */
+const DWELL = 0.28;
+function dwell(pos) {
+  if (pos <= 0) return pos;
+  const base = Math.floor(pos);
+  const u = MathUtils.clamp((pos - base - DWELL) / (1 - 2 * DWELL), 0, 1);
+  return base + u * u * (3 - 2 * u);
+}
+
 /* Scroll real del documento suavizado con Lenis → progress y velocidad. Sin snap: el scroll se queda donde se suelta.
    El recorrido es un bucle: portada → tarjetas → portada. Al llegar al final la portada ya lo tapa todo,
    igual que al principio, y el scroll salta a 0 sin que se note. */
@@ -95,6 +107,7 @@ export class Scroll {
     const lead = params.helix.lead;
     const span = this.count - 1 + lead;
     s.cardPos = MathUtils.clamp((p - T) / (1 - 2 * T), 0, 1) * span - lead;
+    if (innerWidth < innerHeight * 0.9) s.cardPos = dwell(s.cardPos);   // el mismo corte que Experience.fitCards
     // Pasada la última tarjeta (vuelve la portada) la hélice no se para: sigue girando hasta completar vueltas enteras
     // desde el principio del recorrido. Así, al saltar al inicio, columna y racimos están girados exactamente igual.
     const turn = (Math.PI * 2) / params.helix.dTheta;
