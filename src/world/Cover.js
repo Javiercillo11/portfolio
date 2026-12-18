@@ -99,8 +99,11 @@ export class Cover {
     const s = this.store;
     const { size, small } = this;
     camera.getWorldDirection(this.dir);
-    this.group.position.copy(camera.position).addScaledVector(this.dir, params.cover.text);
+    // En la caída de la entrada la cámara está más lejos (intro.dist) y alabeada (intro.roll): el rótulo se queda donde
+    // estará al llegar, así que se ve pequeño y girado y crece según caemos.
+    this.group.position.copy(camera.position).addScaledVector(this.dir, params.cover.text + s.intro.dist);
     this.group.quaternion.copy(camera.quaternion);
+    this.group.rotateZ(-s.intro.roll);
     const t = s.reducedMotion ? 0 : time;
     const float = params.cover.float * size;
     const bob = (phase) => Math.sin(t * 0.55 + phase) * float + Math.sin(t * 0.31 + phase * 2.3) * float * 0.5;

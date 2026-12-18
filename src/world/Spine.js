@@ -143,10 +143,25 @@ export class Spine {
     this.dragVel = 0;         // inercia del giro manual, rad/s
     this.dragging = false;
     const { geo, pieces } = buildGeometry(gltf);
+    this.pieces = pieces;
+    // Sitio de cada pieza en la nube de la portada, respecto al centro de la nube: una dirección y un radio propios.
+    // Se calcula aquí y no en el shader para que la entrada (Plunge.js) sepa dónde acaba cada una.
+    const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    this.base = Array.from({ length: 32 }, (_, i) => {
+      const v = new THREE.Vector3();
+      if (i >= pieces) return v;
+      const id = (i / (pieces - 1)) * 53 + 1;
+      v.set(hash(id) - 0.5 + 1e-4, hash(id + 7) - 0.5 + 1e-4, hash(id + 13) - 0.5 + 1e-4).normalize();
+      v.multiplyScalar(THREE.MathUtils.lerp(C.radius[0], C.radius[1], hash(id + 29)));
+      v.y *= C.squash;
+      return v;
+    });
+    this.fall = Array.from({ length: 32 }, () => new THREE.Vector4());
 
     // uDiscs: 49 piezas con discos intervertebrales, 25 sin ellos.
     this.uniforms = {
       // Portada: piezas sueltas en una nube (ver pieceMotion.glsl y params.cover). Sin portada nueva, siempre montada.
+      uPieceBase: { value: this.base }, uPieceFall: { value: this.fall },
       uAssemble: { value: 1 }, uCloud: { value: new THREE.Vector3() }, uMouseL: { value: new THREE.Vector3(99, 99, 99) },
       uScatter: { value: new THREE.Vector4(C.radius[0], C.radius[1], C.squash, C.stagger) },
       uLoose: { value: new THREE.Vector3(C.swirl, C.tumble, C.repel) }, uFlash: { value: C.flash },
@@ -172,8 +187,8 @@ export class Spine {
     };
 
     // Los contornos y los destellos se mueven con las mismas piezas.
-    const { uAssemble, uCloud, uMouseL, uScatter, uLoose } = this.uniforms;
-    const loose = { uAssemble, uCloud, uMouseL, uScatter, uLoose };
+    const { uAssemble, uCloud, uMouseL, uScatter, uLoose, uPieces, uPieceBase, uPieceFall } = this.uniforms;
+    const loose = { uAssemble, uCloud, uMouseL, uScatter, uLoose, uPieces, uPieceBase, uPieceFall };
 
     // Superficie holográfica (opaca: escribe profundidad y tapa lo que queda detrás).
     this.holo = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -213,6 +228,17 @@ export class Spine {
   }
 
   resize(pointScale) { this.sparkUniforms.uScale.value = pointScale; }
+
+  /* Dónde flota la pieza i en la nube de la portada (coordenadas de la columna), sin el empujón del ratón.
+     Es la misma cuenta que pieceCentre() en pieceMotion.glsl. */
+  rest(i, time, out) {
+    const u = this.uniforms, id = (i / (this.pieces - 1)) * 53 + 1, k = 0.22 * Math.min(u.uLoose.value.y, 1);
+    out.copy(u.uCloud.value).add(this.base[i]);
+    out.x += k * Math.sin(time * 0.21 + id);
+    out.y += k * Math.sin(time * 0.17 + id * 1.7);
+    out.z += k * Math.cos(time * 0.19 + id * 2.3);
+    return out;
+  }
 
   /* Giro manual: dx en píxeles desde el último evento. */
   drag(dx, dt) {

@@ -260,6 +260,57 @@ class WipeEffect extends Effect {
   }
 }
 
+/* Entrada: la caída hacia el agua. Mientras carga, uLight = 0 deja a oscuras todo lo que no esté cerca de la cámara
+   (solo se ve la vértebra que gira delante); al empezar, la escena se enciende. Durante la caída la velocidad estira la
+   imagen desde el centro y lo que cae más despacio que nosotros pasa en estelas. uFlash es un destello. */
+const fallFrag = /* glsl */ `
+uniform float uLight, uSpeed, uTravel, uFlash;
+uniform vec2 uShake;
+float dh(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+  float asp = resolution.x / resolution.y;
+  vec2 c = uv - 0.5;
+  vec2 p = vec2(c.x * asp, c.y);
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+  vec2 suv = uv + uShake;
+  vec3 col = vec3(0.0);
+  float jit = fract(sin(dot(uv * resolution, vec2(12.9898, 78.233))) * 43758.5453);   // cada píxel desplaza sus muestras: sin escalones
+  for (int i = 0; i < TAPS; i++) col += texture2D(inputBuffer, suv - c * ((float(i) + jit) / float(TAPS)) * uSpeed * BLUR * (0.3 + 2.0 * r)).rgb;
+  col /= float(TAPS);
+  // Estelas: una por sector, cada una a su distancia del centro; se alargan con la velocidad.
+  float a01 = ang / 6.28318 + 0.5;
+  float id = floor(a01 * 96.0);
+  float rr = fract(dh(id) + uTravel * (0.6 + dh(id + 7.0)));
+  float rad = (0.03 + pow(rr, 1.8)) * 1.05;
+  float len = 0.012 + uSpeed * rr * 0.3;
+  float along = smoothstep(rad, rad + len * 0.35, r) * (1.0 - smoothstep(rad + len * 0.6, rad + len, r));
+  float across = abs(fract(a01 * 96.0) - 0.5) * (6.28318 / 96.0) * r * resolution.y;   // px al eje de la estela
+  col += vec3(0.75, 0.89, 1.0) * step(0.4, dh(id + 3.0)) * along * (1.0 - smoothstep(0.4, 1.6, across)) * rr * uSpeed * STREAKS;
+  // A oscuras: solo queda lo que está a un paso de la cámara.
+  float near = 1.0 - smoothstep(NEAR, NEAR + 3.0, -getViewZ(depth));
+  col *= mix(near, 1.0, uLight);
+  col += vec3(0.75, 0.89, 1.0) * uFlash;
+  outputColor = vec4(col, inputColor.a);
+}`;
+
+class FallEffect extends Effect {
+  constructor(low) {
+    super('FallEffect', fallFrag, {
+      blendFunction: BlendFunction.SET,
+      attributes: EffectAttribute.CONVOLUTION | EffectAttribute.DEPTH,
+      defines: new Map([
+        ['TAPS', low ? '6' : '10'], ['BLUR', params.intro.blur.toFixed(3)], ['STREAKS', params.intro.streaks.toFixed(3)],
+        ['NEAR', (params.intro.hold + 2).toFixed(2)],
+      ]),
+      uniforms: new Map([
+        ['uLight', new THREE.Uniform(1)], ['uSpeed', new THREE.Uniform(0)], ['uTravel', new THREE.Uniform(0)],
+        ['uFlash', new THREE.Uniform(0)], ['uShake', new THREE.Uniform(new THREE.Vector2())],
+      ]),
+    });
+  }
+}
+
 class GradeEffect extends Effect {
   constructor() {
     super('GradeEffect', gradeFrag, {
@@ -269,7 +320,7 @@ class GradeEffect extends Effect {
   }
 }
 
-/* Postproceso en HDR: profundidad de campo → bruma → bloom → superficie de la portada → aberración por velocidad → viraje → viñeta → ACES. */
+/* Postproceso en HDR: profundidad de campo → bruma → bloom → superficie de la portada → caída de la entrada → aberración por velocidad → viraje → viñeta → ACES. */
 export class PostFX {
   constructor(renderer, scene, camera, store, quality, focusPoint) {
     this.store = store;
@@ -307,6 +358,12 @@ export class PostFX {
     this.wipe.uniforms.get('uFogB').value = new THREE.Color(0.034, 0.014, 0.058);
     this.wipePass = new EffectPass(camera, this.wipe);
     this.composer.addPass(this.wipePass);
+
+    // Entrada: la caída hacia el agua (penumbra de la carga, estelas, desenfoque por velocidad). Solo se enciende entonces.
+    this.fall = new FallEffect(quality.low);
+    this.fallPass = new EffectPass(camera, this.fall);
+    this.composer.addPass(this.fallPass);
+    this.shakeTime = 0;
 
     this.aberration = new ChromaticAberrationEffect({
       offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.4,   // solo hacia los bordes: el centro queda limpio
@@ -354,6 +411,16 @@ export class PostFX {
     const deep = THREE.MathUtils.clamp((s.progress - T) / (1 - 2 * T), 0, 1) * (1 - THREE.MathUtils.clamp((s.progress - (1 - T)) / T, 0, 1));
     this.fog.uniforms.get('uRays').value = s.intro.stars * (1 - 0.9 * deep) * (1 - 0.7 * s.detail);
     this.fog.uniforms.get('uMotion').value = s.reducedMotion ? 0 : 1;
+    // Entrada: penumbra de la carga, estelas, destello y temblor.
+    const i = s.intro;
+    const d = this.fall.uniforms;
+    this.fallPass.enabled = i.light < 0.999 || i.speed > 0.001 || i.flash > 0.001 || i.shake > 0.00001;
+    this.shakeTime += dt;
+    d.get('uLight').value = i.light;
+    d.get('uSpeed').value = i.speed;
+    d.get('uTravel').value = i.travel;
+    d.get('uFlash').value = i.flash;
+    d.get('uShake').value.set(Math.sin(this.shakeTime * 61) * i.shake, Math.cos(this.shakeTime * 53) * i.shake);
     this.composer.render(dt);
   }
 }

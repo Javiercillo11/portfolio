@@ -537,16 +537,24 @@ html.is-3d .detail.is-open { opacity: 1; transform: none; }
   -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%);
 }
 
-/* Carga: una línea fina en el centro que se llena (--p, 0…1) con el número diminuto al final.
-   Al terminar se apaga; la entrada la hace la portada (las letras caen a su sitio y levantan una onda). */
+/* Carga: una línea fina que se llena (--p, 0…1) con el número al final, bajo el centro de la pantalla.
+   Con la entrada (.is-scene) el fondo es la propia escena, a oscuras, con una vértebra girando en el centro; al llegar
+   a 100 el contador se apaga y empieza la caída (world/Plunge.js). Sin ella, es un velo opaco que se funde. */
 .loader {
   --p: 0;
-  position: fixed; inset: 0; z-index: 40; place-items: center; background: #020306;
+  position: fixed; inset: 0; z-index: 40; background: #020306;
   transition: opacity .45s ease;
 }
-html.is-3d .loader { display: grid; }
+html.is-3d .loader { display: block; }
+.loader.is-scene { background: none; }
 .loader.is-done { opacity: 0; pointer-events: none; }
-.loader-mid { display: flex; align-items: center; gap: 14px; }
+/* La vértebra de la carga antes de que exista la escena: una captura fija de la real, en la misma pose, tamaño y sitio
+   en los que arranca (public/vertebra.webp: medio alto de pantalla, centrada). Cuando la escena está lista se funde
+   sobre la de verdad, que aún está quieta. */
+.loader-bone { position: absolute; left: 50%; top: 50%; height: 50%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: opacity .35s ease; }
+.loader.is-scene .loader-bone { opacity: 0; }
+.loader.is-plain .loader-bone { display: none; }
+.loader-mid { position: absolute; left: 50%; top: calc(50% + 19vh); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; }
 .loader-bar { position: relative; width: min(16vw, 220px); min-width: 120px; height: 1px; background: rgba(191, 227, 255, .14); }
 .loader-bar i { position: absolute; inset: 0; background: #bfe3ff; transform-origin: left; transform: scaleX(var(--p)); transition: transform .12s linear; }
 #loader-pct { min-width: 3ch; font: 400 .62rem/1 var(--mono); letter-spacing: .2em; color: #8fa6cf; }

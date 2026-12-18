@@ -16,19 +16,20 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const rippleFrag = /* glsl */ `
 uniform sampler2D uState;
 uniform vec2 uTexel, uA, uB;
-uniform float uForce, uAspect, uRadius;
+uniform float uForce, uAspect, uRadius, uHold;
 varying vec2 vUv;
 void main() {
   vec4 c = texture2D(uState, vUv);
   float sum = texture2D(uState, vUv + vec2(uTexel.x, 0.0)).r + texture2D(uState, vUv - vec2(uTexel.x, 0.0)).r
             + texture2D(uState, vUv + vec2(0.0, uTexel.y)).r + texture2D(uState, vUv - vec2(0.0, uTexel.y)).r;
-  float h = (sum * 0.5 - c.g) * 0.972;
+  // uHold: solo se hunde el agua, sin avanzar la onda (para varios golpes en el mismo fotograma).
+  float h = mix((sum * 0.5 - c.g) * 0.972, c.r, uHold);
   vec2 p = vec2(vUv.x * uAspect, vUv.y), a = vec2(uA.x * uAspect, uA.y), b = vec2(uB.x * uAspect, uB.y);
   vec2 ab = b - a;
   float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
   float d = length(p - (a + ab * t));
   h -= uForce * exp(-d * d / (uRadius * uRadius));
-  gl_FragColor = vec4(clamp(h, -2.0, 2.0), c.r, 0.0, 1.0);
+  gl_FragColor = vec4(clamp(h, -2.0, 2.0), mix(c.r, c.g, uHold), 0.0, 1.0);
 }`;
 
 class Ripples {
@@ -38,7 +39,7 @@ class Ripples {
     this.b = new THREE.WebGLRenderTarget(4, 4, opts);
     this.uniforms = {
       uState: { value: null }, uTexel: { value: new THREE.Vector2() }, uA: { value: new THREE.Vector2(-9, -9) },
-      uB: { value: new THREE.Vector2(-9, -9) }, uForce: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.05 },   // huella ancha y blanda
+      uB: { value: new THREE.Vector2(-9, -9) }, uForce: { value: 0 }, uHold: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.05 },   // huella ancha y blanda
     };
     this.scene = new THREE.Scene();
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -49,6 +50,7 @@ class Ripples {
     this.camera = new THREE.Camera();
     this.last = null;
     this.stir = null;   // { ax, ay, bx, by, force } en uv: remueve el agua a lo largo de un segmento durante un fotograma
+    this.pokes = [];    // { x, y, radius, force } en uv: golpes puntuales (salpicaduras de la entrada); caben varios por fotograma
   }
 
   get texture() { return this.a.texture; }
@@ -74,6 +76,25 @@ class Ripples {
       for (const rt of [this.a, this.b]) { renderer.setRenderTarget(rt); renderer.clear(); }
       renderer.setClearColor(colour, alpha);
     }
+    // Golpes puntuales: cada uno hunde (o levanta, con fuerza negativa) su punto sin avanzar la onda.
+    if (this.pokes.length) {
+      const r0 = u.uRadius.value;
+      u.uHold.value = 1;
+      for (const p of this.pokes) {
+        u.uRadius.value = p.radius;
+        u.uA.value.set(p.x, p.y);
+        u.uB.value.set(p.x, p.y);
+        u.uForce.value = p.force;
+        u.uState.value = this.a.texture;
+        renderer.setRenderTarget(this.b);
+        renderer.render(this.scene, this.camera);
+        [this.a, this.b] = [this.b, this.a];
+      }
+      renderer.setRenderTarget(null);
+      this.pokes.length = 0;
+      u.uHold.value = 0;
+      u.uRadius.value = r0;
+    }
     // Empujón externo (las letras de la portada al caer): este fotograma manda él, no el ratón.
     if (this.stir) {
       const { ax, ay, bx, by, force, radius = 0.05 } = this.stir;
@@ -95,9 +116,12 @@ class Ripples {
     const y = pointer.y * 0.5 + 0.5;
     if (!this.last) this.last = { x, y };
     const moved = Math.hypot((x - this.last.x) * u.uAspect.value, y - this.last.y);
-    u.uA.value.set(this.last.x, this.last.y);
+    // Un movimiento muy rápido (o el ratón entrando por otro lado) no remueve todo el trayecto de golpe: dejaría una
+    // zanja recta de lado a lado, que se ve como una línea que recorre la pantalla. Solo cuenta el último tramo, y más flojo.
+    const reach = Math.min(1, 0.07 / Math.max(moved, 1e-6));
+    u.uA.value.set(x - (x - this.last.x) * reach, y - (y - this.last.y) * reach);
     u.uB.value.set(x, y);
-    u.uForce.value = active ? Math.min(moved * 5, 0.2) : 0;
+    u.uForce.value = active ? Math.min(moved * 5, 0.2) * (0.4 + 0.6 * reach) : 0;
     this.last.x = x; this.last.y = y;
     u.uState.value = this.a.texture;
     renderer.setRenderTarget(this.b);

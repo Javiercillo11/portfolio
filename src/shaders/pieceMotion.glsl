@@ -10,6 +10,10 @@ uniform vec3 uCloud;        // centro de la nube, en coordenadas de la columna
 uniform vec3 uMouseL;       // punto bajo el ratón, en coordenadas de la columna
 uniform vec4 uScatter;      // radio mínimo y máximo de la nube · achatado vertical · escalonado del encaje
 uniform vec3 uLoose;        // giro en espiral al acudir · velocidad de volteo · fuerza con que aparta el ratón
+uniform float uPieces;      // número de piezas
+uniform vec3 uPieceBase[32];   // sitio de cada pieza en la nube, respecto a su centro (lo calcula Spine.js)
+uniform vec4 uPieceFall[32];   // entrada: desplazamiento (xyz) y giro extra (w) de cada pieza mientras cae al agua (Plunge.js)
+int pieceId() { return int(aIndex * (uPieces - 1.0) + 0.5); }
 
 float pieceHash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 // Cuánto de suelta está esta pieza (1 flotando, 0 encajada). Se encajan de abajo arriba, escalonadas.
@@ -42,7 +46,7 @@ mat3 pieceRotation() {
   if (s > 0.0) {
     float id = aIndex * 53.0 + 1.0;
     vec3 axis = normalize(vec3(pieceHash(id + 41.0), pieceHash(id + 43.0), pieceHash(id + 47.0)) - 0.5 + 1e-4);
-    r = axisAngle(axis, s * (pieceHash(id + 51.0) * 6.2832 + uTime * uLoose.y * (0.12 + 0.3 * pieceHash(id + 57.0)))) * r;
+    r = axisAngle(axis, s * (pieceHash(id + 51.0) * 6.2832 + uTime * uLoose.y * (0.12 + 0.3 * pieceHash(id + 57.0)) + uPieceFall[pieceId()].w)) * r;
   }
   return r;
 }
@@ -57,8 +61,7 @@ vec3 pieceCentre() {
   float s = pieceLoose();
   if (s <= 0.0) return aCenter;
   float id = aIndex * 53.0 + 1.0;
-  vec3 dir = normalize(vec3(pieceHash(id), pieceHash(id + 7.0), pieceHash(id + 13.0)) - 0.5 + 1e-4);
-  vec3 cloud = uCloud + dir * mix(uScatter.x, uScatter.y, pieceHash(id + 29.0)) * vec3(1.0, uScatter.z, 1.0);
+  vec3 cloud = uCloud + uPieceBase[pieceId()];
   cloud += 0.22 * vec3(sin(uTime * 0.21 + id), sin(uTime * 0.17 + id * 1.7), cos(uTime * 0.19 + id * 2.3)) * min(uLoose.y, 1.0);
   vec3 dm = cloud - uMouseL;
   cloud += normalize(dm + 1e-4) * uLoose.z * exp(-dot(dm, dm) / 1.1);
@@ -66,7 +69,7 @@ vec3 pieceCentre() {
   // Acude en espiral alrededor del eje: el giro es nulo suelta del todo y encajada.
   float a = s * (1.0 - s) * 4.0 * uLoose.x * (pieceHash(id + 3.0) > 0.5 ? 1.0 : -1.0);
   c.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * c.xz;
-  return c;
+  return c + uPieceFall[pieceId()].xyz * s;
 }
 
 vec3 movePiece(vec3 p, mat3 r) { return r * (p - aCenter) + pieceCentre() + pieceOffset(); }

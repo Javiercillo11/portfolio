@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocetos · animación de entrada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kode+Mono:wght@400&family=Martian+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020306; --panel: #070b16; --line: rgba(191, 227, 255, .12); --core: #bfe3ff; --soft: #8fb0e6;
+    --dim: #7f95bf; --accent: #35e0ff; --title: 'Kode Mono', ui-monospace, monospace; --mono: 'Martian Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--soft); font: 300 13px/1.6 var(--mono); display: flex; flex-direction: column; min-height: 100%; }
+  header { display: flex; align-items: center; gap: 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { margin: 0; font: 400 13px/1 var(--title); letter-spacing: .3em; text-transform: uppercase; color: var(--core); white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button {
+    font: 400 11px/1 var(--mono); letter-spacing: .06em; color: var(--dim); background: none; border: 1px solid var(--line);
+    padding: 9px 12px; cursor: pointer; text-transform: uppercase; transition: color .2s, border-color .2s, background .2s;
+  }
+  .tabs button b { font-weight: 400; color: var(--soft); margin-right: 8px; }
+  .tabs button:hover { color: var(--core); border-color: rgba(191, 227, 255, .35); }
+  .tabs button[aria-selected="true"] { color: var(--bg); background: var(--core); border-color: var(--core); }
+  .tabs button[aria-selected="true"] b { color: var(--bg); }
+  .tabs button:focus-visible, .ctl button:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0; min-height: 0; }
+  .left { display: flex; flex-direction: column; min-width: 0; padding: 20px; gap: 12px; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh - 190px); margin: 0 auto; background: #000; border: 1px solid var(--line); overflow: hidden; }
+  .stage:fullscreen { border: 0; max-height: none; aspect-ratio: auto; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .ctl { display: flex; align-items: center; gap: 12px; }
+  .ctl button { font: 400 11px/1 var(--mono); color: var(--soft); background: none; border: 1px solid var(--line); padding: 8px 10px; cursor: pointer; min-width: 44px; text-transform: uppercase; letter-spacing: .06em; }
+  .ctl button:hover { color: var(--core); border-color: rgba(191, 227, 255, .35); }
+  .ctl button[aria-pressed="true"] { color: var(--accent); border-color: rgba(53, 224, 255, .5); }
+  .ctl input[type=range] { flex: 1; accent-color: #bfe3ff; height: 2px; min-width: 80px; }
+  .ctl output { font-size: 11px; color: var(--dim); min-width: 9ch; text-align: right; font-variant-numeric: tabular-nums; }
+  aside { border-left: 1px solid var(--line); padding: 22px 20px; overflow: auto; background: var(--panel); }
+  aside h2 { margin: 0 0 4px; font: 400 15px/1.3 var(--title); letter-spacing: .14em; text-transform: uppercase; color: var(--core); }
+  aside .tag { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 16px; }
+  aside h3 { margin: 18px 0 4px; font: 400 10px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+  aside p { margin: 0; color: var(--soft); text-wrap: pretty; }
+  aside ol { margin: 0; padding-left: 18px; }
+  aside li { margin: 2px 0; }
+  .keys { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--dim); }
+  kbd { font: inherit; color: var(--soft); border: 1px solid var(--line); padding: 0 5px; }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    .stage { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bocetos de entrada</h1>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Bocetos"></div>
+</header>
+<main>
+  <div class="left">
+    <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+    <div class="ctl">
+      <button id="play" type="button" aria-label="Reproducir o pausar">❚❚</button>
+      <button id="again" type="button" aria-label="Volver a empezar">↺</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posición">
+      <output id="time">0.0 / 0.0 s</output>
+      <button id="slow" type="button" aria-pressed="false">0.5×</button>
+      <button id="loop" type="button" aria-pressed="true">Bucle</button>
+      <button id="full" type="button" aria-label="Pantalla completa">⛶</button>
+    </div>
+  </div>
+  <aside id="notes" aria-live="polite"></aside>
+</main>
+
+<script>
+/* ───────── utilidades ───────── */
+const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
+const lerp = (a, b, x) => a + (b - a) * x;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const outCubic = (x) => 1 - (1 - clamp(x)) ** 3;
+const inOut = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - ((-2 * x + 2) ** 3) / 2; };
+const outBack = (x) => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+const fract = (x) => x - Math.floor(x);
+const pad3 = (n) => String(n).padStart(3, '0');
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* Progreso de carga: arranca lento, corre y remata; 0…1 */
+const prog = (x) => { x = clamp(x); return clamp(.4 * x + .6 * smooth(.08, 1, x)); };
+
+const TITLE_FONT = "'Kode Mono', ui-monospace, monospace";
+const MONO_FONT = "'Martian Mono', ui-monospace, monospace";
+const CORE = '#bfe3ff', TITLE = '#e4eefb', SOFT = '#8fb0e6', ACCENT = '#35e0ff';
+const PEARL = ['#3fb6c4', '#4a6fb0', '#b0608f', '#7d62b8'];
+const REST = 3.4;   // distancia de la cámara al rótulo en la portada (params.cover.text)
+
+/* ───────── piezas de dibujo ───────── */
+function bg(c, W, H, glow = 1) {
+  c.fillStyle = '#020306'; c.fillRect(0, 0, W, H);
+  if (glow > 0) {
+    const g = c.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, Math.hypot(W, H) * .6);
+    g.addColorStop(0, `rgba(18, 44, 130, ${.30 * glow})`); g.addColorStop(.5, `rgba(6, 14, 60, ${.18 * glow})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+}
+
+/* Texto con espaciado, letra a letra. align: 'center' | 'left'. fn(i, n, xRel) → { dy, a } por letra. Devuelve el ancho. */
+function spaced(c, text, x, y, size, sp, font, color, fn, align = 'center') {
+  if (size < .6) return 0;
+  c.font = `400 ${size}px ${font}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  const chars = [...text], ws = chars.map((ch) => c.measureText(ch).width), gap = sp * size;
+  const total = ws.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
+  if (!color) return total;
+  let px = align === 'center' ? x - total / 2 : x;
+  const base = c.globalAlpha;
+  c.fillStyle = color;
+  chars.forEach((ch, i) => {
+    let dy = 0, a = 1;
+    if (fn) { const r = fn(i, chars.length, px + ws[i] / 2 - x); if (r) { dy = r.dy || 0; a = r.a ?? 1; } }
+    if (a > .01 && ch !== ' ') { c.globalAlpha = base * clamp(a); c.fillText(ch, px, y + dy); }
+    px += ws[i] + gap;
+  });
+  c.globalAlpha = base;
+  return total;
+}
+
+/* Vértebra estilizada: cuerpo, arco con su agujero y tres apófisis. Metal oscuro con un filo irisado. */
+const V_ARCH = new Path2D('M-.7 0C-1.9-.2-2.2-.75-1.75-.85C-1.3-.9-.9-.75-.55-.8C-.35-1.2-.15-1.75 0-1.9C.15-1.75.35-1.2.55-.8C.9-.75 1.3-.9 1.75-.85C2.2-.75 1.9-.2.7 0Z');
+V_ARCH.ellipse(0, -.42, .3, .22, 0, 0, Math.PI * 2);
+const V_BODY = new Path2D(); V_BODY.ellipse(0, .38, 1, .62, 0, 0, Math.PI * 2);
+function vertebra(c, x, y, s, rot, a, tilt = 1, tint = 0, flash = 0) {
+  if (a <= .01 || s < .5) return;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s * tilt); c.globalAlpha *= clamp(a);
+  const g = c.createLinearGradient(-1.5, -1.6, 1.2, 1);
+  g.addColorStop(0, '#3d5078'); g.addColorStop(.5, '#141d33'); g.addColorStop(1, '#070a14');
+  c.fillStyle = g; c.fill(V_ARCH, 'evenodd'); c.fill(V_BODY);
+  c.lineWidth = Math.max(.07, 1 / s); c.lineJoin = 'round';
+  c.strokeStyle = PEARL[tint % 4]; c.globalAlpha *= .75; c.stroke(V_ARCH); c.stroke(V_BODY);
+  c.strokeStyle = CORE; c.globalAlpha *= .5; c.beginPath(); c.ellipse(0, .38, .62, .3, 0, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
+  if (flash > 0) { c.globalAlpha = clamp(flash); c.fillStyle = CORE; c.fill(V_ARCH, 'evenodd'); c.fill(V_BODY); }
+  c.restore();
+}
+
+/* Gota: círculo con la punta hacia arriba. */
+function dropPath(x, y, r, st = .3) {
+  const p = new Path2D(), tip = y - r * (1.55 + st);
+  p.moveTo(x, tip);
+  p.bezierCurveTo(x + r * .12, y - r * .95, x + r, y - r * .6, x + r, y);
+  p.arc(x, y, r, 0, Math.PI);
+  p.bezierCurveTo(x - r, y - r * .6, x - r * .12, y - r * .95, x, tip);
+  p.closePath();
+  return p;
+}
+function glass(c, path, x, y, r, a = 1) {
+  c.save(); c.globalAlpha *= a;
+  const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r * 1.2);
+  g.addColorStop(0, 'rgba(191,227,255,.20)'); g.addColorStop(.6, 'rgba(40,90,220,.10)'); g.addColorStop(1, 'rgba(53,224,255,.16)');
+  c.fillStyle = g; c.fill(path);
+  c.lineWidth = Math.max(1, r * .03); c.strokeStyle = 'rgba(191,227,255,.85)'; c.stroke(path);
+  c.lineWidth = Math.max(1, r * .05); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.7)';
+  c.beginPath(); c.arc(x, y, r * .74, Math.PI * 1.08, Math.PI * 1.32); c.stroke();
+  c.strokeStyle = 'rgba(53,224,255,.45)'; c.beginPath(); c.arc(x, y, r * .8, Math.PI * .2, Math.PI * .45); c.stroke();
+  c.restore();
+}
+
+/* ───────── la portada: rótulo + vértebras sueltas ───────── */
+const VERTS = (() => {
+  const r = rng(11), out = [];
+  while (out.length < 26) {
+    const x = (r() * 2 - 1) * .97, y = (r() * 2 - 1) * .9, z = lerp(-2.3, 3, r());
+    if (Math.abs(y) < .2 && Math.abs(x) < .6 && z < 1) continue;   // la franja del rótulo, despejada por delante
+    out.push({ x, y, z, s: lerp(.022, .04, r()), rot: r() * 6.28, spin: (r() - .5) * .5, f: lerp(.4, .9, r()), ph: r() * 6.28, tilt: lerp(.55, 1, r()), i: out.length });
+  }
+  return out.sort((a, b) => b.z - a.z);
+})();
+const WORDS = ['APLICACIONES WEB.', 'AGENTES DE IA.', 'AUTOMATIZACIONES.'];
+
+/* Dónde queda cada vértebra en pantalla (respecto al centro) con la cámara a distancia d del rótulo. */
+function vertAt(v, W, H, time, d) {
+  const dist = v.z + d;
+  if (dist < .25) return null;
+  const k = REST / dist;
+  let a = Math.min(1, (dist - .25) / .8) * lerp(1, .42, clamp(v.z / 3));
+  if (k > 1.8) a *= Math.max(.22, 1 - (k - 1.8) * .45);   // muy cerca de la cámara: desenfocada
+  return {
+    x: v.x * W / 2 * k + Math.sin(time * v.f + v.ph) * H * .008 * k, y: v.y * H / 2 * k + Math.cos(time * v.f * .8 + v.ph) * H * .01 * k,
+    s: v.s * H * k, rot: v.rot + time * v.spin, a, tilt: v.tilt, flash: 0,
+  };
+}
+
+/* o: d (distancia de cámara), roll, ox, oy, alpha, textA, subA, vertA, hint, letterFn(i,n,x,size), vertFn(v, r) */
+function cover(c, W, H, time, o = {}) {
+  const d = o.d ?? REST, k0 = REST / d, alpha = o.alpha ?? 1;
+  if (alpha <= 0) return;
+  c.save(); c.globalAlpha *= alpha; c.translate(W / 2 + (o.ox || 0), H / 2 + (o.oy || 0)); c.rotate(o.roll || 0);
+  const drawV = (front) => {
+    for (const v of VERTS) {
+      if ((v.z < 0) !== front) continue;
+      let r = vertAt(v, W, H, time, d);
+      if (o.vertFn) r = o.vertFn(v, r, vertAt(v, W, H, time, REST));
+      if (!r) continue;
+      vertebra(c, r.x, r.y, r.s, r.rot, r.a * (o.vertA ?? 1), r.tilt, v.i, r.flash);
+    }
+  };
+  drawV(false);
+  const size = Math.min(W * .023, H * .06, W * .86 / 23) * k0, small = Math.max(size * .36, H * .013 * k0);
+  const tA = o.textA ?? 1;
+  if (tA > 0 && size > .6) {
+    c.save(); c.globalAlpha *= tA;
+    c.shadowColor = 'rgba(110,170,255,.55)'; c.shadowBlur = size * .6;
+    const bob = Math.sin(time * .7) * size * .03;
+    spaced(c, 'BIENVENIDO A MI PORTFOLIO', 0, -size * .45 + bob, size, .3, TITLE_FONT, TITLE, o.letterFn && ((i, n, x) => o.letterFn(i, n, x, size)));
+    c.shadowBlur = 0;
+    const sA = o.subA ?? 1;
+    if (sA > 0) {
+      c.globalAlpha *= sA;
+      const word = WORDS[Math.floor(time / 3) % 3];
+      const wl = spaced(c, 'DESARROLLO ', 0, 0, small, .06, MONO_FONT, null), ww = spaced(c, word, 0, 0, small, .06, MONO_FONT, null);
+      const x0 = -(wl + ww + small * .06) / 2, y = size * .75 + small * .6 + Math.sin(time * .7 + 1) * size * .03;
+      spaced(c, 'DESARROLLO ', x0, y, small, .06, MONO_FONT, SOFT, null, 'left');
+      spaced(c, word, x0 + wl + small * .06, y, small, .06, MONO_FONT, ACCENT, null, 'left');
+    }
+    c.restore();
+  }
+  drawV(true);
+  c.restore();
+  if (o.hint > 0) {
+    c.save(); c.globalAlpha *= o.hint * alpha;
+    const s = Math.max(9, H * .013);
+    spaced(c, 'SCROLL PARA EXPLORAR', W / 2, H * .93, s, .25, MONO_FONT, SOFT);
+    c.strokeStyle = SOFT; c.lineWidth = 1; const yy = H * .95 + fract(time * .6) * H * .02;
+    c.beginPath(); c.moveTo(W / 2, H * .945); c.lineTo(W / 2, yy + H * .012); c.stroke();
+    c.restore();
+  }
+}
+
+function rings(c, x, y, tau, speed, squash, n = 3, life = 1.3) {
+  for (let i = 0; i < n; i++) {
+    const tt = tau - i * .16; if (tt <= 0) continue;
+    const r = tt * speed, a = Math.exp(-tt * life) * (1 - i * .22);
+    if (a < .01) continue;
+    c.save(); c.globalAlpha *= a; c.strokeStyle = CORE; c.lineWidth = Math.max(1, 3 * Math.exp(-tt * 1.5));
+    c.beginPath(); c.ellipse(x, y, r, r * squash, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+  }
+}
+
+/* ───────── estanque del boceto 6: superficie de ondas (ecuación de onda sobre una rejilla) ─────────
+   Cada impacto hunde el agua (cráter) y un instante después la empuja hacia arriba (rebote): de ahí salen solos los trenes
+   de anillos, que se cruzan e interfieren. Cada gota de la corona vuela en parábola y, al volver a caer, hunde su punto.
+   Todo es determinista: al retroceder en el tiempo se vuelve a simular desde el principio. */
+const POND = { gw: 256, gh: 0, t: 0 };
+const POND_G = 3.4, POND_V = 1.5, POND_STOP = 1.5;   // gravedad de las gotas · velocidad de caída (alturas de cámara/s) · cuándo se frena la cámara
+function pondSetup(W, H) {
+  const gw = POND.gw, gh = Math.max(64, Math.round(gw * H / W));
+  if (gh === POND.gh) return;
+  const N = gw * gh, edge = new Float32Array(N), asp = H / W;
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const m = Math.min(x, y, gw - 1 - x, gh - 1 - y); edge[y * gw + x] = m < 10 ? .93 + .07 * m / 10 : 1; }   // los bordes absorben: sin rebotes
+  const cv = document.createElement('canvas'); cv.width = gw; cv.height = gh;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(gw, gh); img.data.fill(255);
+  const hits = [], ev = [], drops = [];
+  for (const v of VERTS) {
+    const k = REST / (v.z + REST), px = .5 + v.x * k / 2, py = .5 + v.y * k / 2;
+    hits.push({ v, k, px, py, size: Math.min(v.s * k / .03, 1.6), on: px > -.08 && px < 1.08 && py > -.08 && py < 1.08, ti: 2.05 + fract(v.i * .618) * 1.2 });
+  }
+  // la primera: la más centrada de las que quedan a tamaño normal
+  const main = hits.filter((h) => h.on && h.k < 1.3).sort((a, b) => Math.hypot(a.px - .5, a.py - .5) - Math.hypot(b.px - .5, b.py - .5))[0];
+  const f0 = Math.max(.075 / (main.v.s * main.k), 2), y0 = 1 - 1 / f0;
+  main.ti = POND_STOP + y0 / POND_V;
+  for (const h of hits) {
+    if (!h.on) continue;
+    const r = rng(100 + h.v.i), z = h.size, big = Math.sqrt(z);
+    ev.push({ t: h.ti, x: h.px, y: h.py, r: 2 + 2.2 * z, a: -.85 * z }, { t: h.ti + .15, x: h.px, y: h.py, r: 1.6 + 1.6 * z, a: .55 * z });
+    const add = (d) => {
+      drops.push(d);
+      ev.push({ t: d.t0 + d.T, x: d.px + Math.cos(d.a) * d.vr * d.T * asp, y: d.py + Math.sin(d.a) * d.vr * d.T, r: 1 + d.s * 1.2, a: -.3 * d.s });
+    };
+    // corona: gotas hacia fuera y hacia arriba
+    for (let j = 0, nn = Math.round(8 + 6 * z); j < nn; j++) {
+      const vz = lerp(.5, 1.15, r());
+      add({ t0: h.ti + r() * .06, T: 2 * vz / POND_G, px: h.px, py: h.py, a: r() * 6.283, vr: lerp(.05, .2, r()) * big, vz, s: lerp(.3, .7, r()) * big });
+    }
+    // chorro central: una gota gorda que sube recta y vuelve a caer en el mismo sitio
+    add({ t0: h.ti + .16, T: 2 * 1.45 / POND_G, px: h.px, py: h.py, a: r() * 6.283, vr: .012, vz: 1.45, s: 1.1 * big });
+  }
+  ev.sort((a, b) => a.t - b.t);
+  Object.assign(POND, { gh, cur: new Float32Array(N), prev: new Float32Array(N), edge, cv, ctx, img, hits, ev, drops, main, f0, y0, t: 1e9, e: 0 });
+}
+function pondAdvance(tau) {
+  const P = POND, { gw, gh, edge, ev } = P;
+  if (tau < P.t) { P.cur.fill(0); P.prev.fill(0); P.t = 0; P.e = 0; }
+  const dt = 1 / 120;
+  while (P.t + dt <= tau) {
+    P.t += dt;
+    for (; P.e < ev.length && ev[P.e].t <= P.t; P.e++) {
+      const e = ev[P.e], ex = e.x * gw, ey = e.y * gh, R = Math.ceil(e.r * 2.2), cur = P.cur;
+      for (let y = Math.max(1, Math.floor(ey - R)); y <= Math.min(gh - 2, ey + R); y++) for (let x = Math.max(1, Math.floor(ex - R)); x <= Math.min(gw - 2, ex + R); x++) {
+        cur[y * gw + x] += e.a * Math.exp(-((x - ex) ** 2 + (y - ey) ** 2) / (e.r * e.r * .5));
+      }
+    }
+    const cur = P.cur, prev = P.prev;
+    for (let y = 1; y < gh - 1; y++) { let i = y * gw + 1; for (let x = 1; x < gw - 1; x++, i++) prev[i] = (2 * cur[i] - prev[i] + .44 * (cur[i - 1] + cur[i + 1] + cur[i - gw] + cur[i + gw] - 4 * cur[i])) * .99 * edge[i]; }   // por debajo del límite de estabilidad (.5): sin rizado de rejilla
+    P.cur = prev; P.prev = cur;
+  }
+}
+/* Altura del agua en un punto de la pantalla (0…1). */
+function pondHeight(nx, ny) {
+  const P = POND, x = Math.round(clamp(nx) * (P.gw - 1)), y = Math.round(clamp(ny) * (P.gh - 1));
+  return clamp(P.cur[y * P.gw + x], -1, 1);
+}
+/* Sombreado: la pendiente del agua frente a una luz que entra por arriba a la izquierda. Sobre las ondas simuladas
+   va un oleaje de fondo que se ve más fino cuanto más alta está la cámara (zoom < 1). */
+function pondRender(time, zoom) {
+  const P = POND, { gw, gh, cur, img } = P, d = img.data;
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const i = y * gw + x, o = i * 4;
+    let sx = 0, sy = 0;
+    if (x > 0 && x < gw - 1 && y > 0 && y < gh - 1) { sx = cur[i + 1] - cur[i - 1]; sy = cur[i + gw] - cur[i - gw]; }
+    const X = (x - gw / 2) / zoom, Y = (y - gh / 2) / zoom;
+    // cinco trenes de olas con direcciones y ritmos que no casan entre sí: sin patrón repetido a la vista
+    const w1 = Math.cos(X * .19 + Y * .12 + time * 1.2), w2 = Math.cos(-X * .1 + Y * .26 - time * 1.6), w3 = Math.cos(X * .43 - Y * .37 + time * 2.2);
+    const w4 = Math.cos(X * .071 - Y * .053 + time * .7 + 1.3), w5 = Math.cos(X * .31 + Y * .67 - time * 2.9 + w4 * 1.5);
+    sx += (w1 * .19 - w2 * .1 + w3 * .16 + w4 * .21 + w5 * .09) * .055; sy += (w1 * .12 + w2 * .26 - w3 * .14 - w4 * .16 + w5 * .2) * .055;
+    const l = -(sx * .6 + sy * .8), spec = l > 0 ? l : 0, shade = l < 0 ? -l : 0;
+    const glow = Math.max(0, 1 - Math.hypot(x / gw - .22, (y / gh - .12) * .7) * 1.25);          // la luz cae desde una esquina
+    const dim = 1 - Math.min(shade * 1.7, .7), hi = Math.min(spec * 1.5, .85), glint = Math.min((spec * 2.1) ** 3, 1);
+    d[o] = (5 + 16 * glow) * dim + 110 * hi + 150 * glint;
+    d[o + 1] = (13 + 44 * glow) * dim + 170 * hi + 90 * glint;
+    d[o + 2] = (38 + 78 * glow) * dim + 215 * hi + 45 * glint;
+  }
+  P.ctx.putImageData(img, 0, 0);
+}
+
+/* ───────── los bocetos ───────── */
+const STREAKS = (() => { const r = rng(5); return Array.from({ length: 110 }, () => ({ a: r() * 6.283, ph: r(), sp: lerp(.6, 1.6, r()), w: lerp(.5, 1.6, r()) })); })();
+const BUBBLES = (() => { const r = rng(9); return Array.from({ length: 46 }, () => ({ x: r(), ph: r(), sp: lerp(.25, .7, r()), s: lerp(.15, .7, r()) })); })();
+const SPLASH = (() => { const r = rng(21); return Array.from({ length: 16 }, () => ({ vx: (r() - .5) * 1.1, vy: -lerp(.5, 1.25, r()), s: lerp(.2, .55, r()) })); })();
+
+const SKETCHES = [
+  {
+    name: 'Caída en primera persona', tag: 'Tu idea · la más cinematográfica', dur: 10.5,
+    idea: 'El contador vive dentro de una gota que engorda con la carga. Al llegar a 100 se suelta, la cámara se mete dentro y pasamos a ser la gota: caemos en picado hacia el rótulo, las vértebras nos pasan rozando y el impacto levanta una onda que sacude las letras.',
+    beats: ['000 → 100: la gota cuelga y se hincha', 'Se suelta y la cámara entra en ella', 'Caída en POV: alabeo, estelas, vértebras que pasan', 'Impacto: destello, ondas, letras que oscilan'],
+    pro: 'Un único gesto continuo de la carga a la portada, sin corte. Es la que más se recuerda.',
+    con: 'La más larga (≈4 s tras la carga). Necesita un «saltar» o acortarse en visitas repetidas, y versión sin movimiento.',
+    real: 'Barata en la escena actual: es mover la cámara real por el eje del rótulo (de lejos a cover.text) con algo de roll y FOV abierto. El borde de la gota y las ondas van en PostFX; el rótulo ya está en WebGL.',
+    draw(c, t, W, H) {
+      const L = 3.6, tF = 4.5, tI = 7.5, u = H / 100, cx = W / 2, diag = Math.hypot(W, H);
+      const p = prog(t / L), n = Math.floor(p * 100);
+      if (t < tF) {
+        bg(c, W, H, .25);
+        const z = smooth(L + .05, tF, t), zz = z * z * z;
+        const r0 = lerp(2.4, 8.6, outCubic(p)) * u * (1 + Math.sin(t * 5) * .012);
+        const y0 = lerp(9, 25, p) * u;
+        const R = r0 * Math.exp(zz * Math.log(diag * .8 / r0)), y = lerp(y0, H / 2, zz), x = cx + Math.sin(t * 1.7) * u * .5 * (1 - z);
+        const path = dropPath(x, y, R, lerp(.35, .1, z));
+        // el hilo del que cuelga: se estira con la carga y se recoge al soltarse
+        const snap = smooth(L, L + .18, t);
+        c.strokeStyle = 'rgba(191,227,255,.6)'; c.lineWidth = Math.max(1, lerp(.9, .25, p) * u * .5);
+        c.beginPath(); c.moveTo(cx, 0); c.lineTo(lerp(x, cx, snap), (y - R * 1.85) * (1 - snap)); c.stroke();
+        // dentro de la gota: lo que hay abajo, diminuto
+        c.save(); c.clip(path);
+        bg(c, W, H, z);
+        cover(c, W, H, t, { d: 30, roll: .55, alpha: smooth(.35, 1, z) });
+        c.restore();
+        glass(c, path, x, y, R, 1 - smooth(.6, 1, z));
+        c.save(); c.globalAlpha = 1 - smooth(0, .45, z);
+        c.font = `400 ${R * .62}px ${TITLE_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = CORE;
+        c.fillText(pad3(n), x, y + R * .08);
+        c.restore();
+        return;
+      }
+      const x = clamp((t - tF) / (tI - tF)), tau = t - tI, hit = tau > 0;
+      const d = hit ? REST - .3 * Math.exp(-tau * 4) * Math.sin(tau * 9) : 30 - (30 - REST) * x ** 2.2;
+      const speed = hit ? 0 : x ** 1.2;
+      const roll = .55 * (1 - x) ** 1.6 + Math.sin(t * 1.9) * .03 * (1 - x);
+      const shake = hit ? Math.exp(-tau * 6) * u * 1.6 : speed * u * .35;
+      const ox = Math.sin(t * 1.3) * 4 * u * (1 - x) + Math.sin(t * 61) * shake, oy = Math.cos(t * 1.1) * 3 * u * (1 - x) + Math.cos(t * 53) * shake;
+      bg(c, W, H, 1);
+      // estelas: lo que cae más despacio que nosotros se abre desde el centro
+      if (!hit || tau < .3) {
+        const T = x ** 2.2 * 5, fade = hit ? 1 - tau / .3 : 1;
+        c.lineCap = 'round';
+        for (const s of STREAKS) {
+          const rr = fract(s.ph + T * s.sp), rad = (.04 + rr ** 1.8) * diag * .62, len = (.01 + speed * rr * .16) * diag;
+          c.globalAlpha = rr * (.15 + speed * .6) * fade; c.strokeStyle = CORE; c.lineWidth = s.w;
+          const ca = Math.cos(s.a + roll), sa = Math.sin(s.a + roll);
+          c.beginPath(); c.moveTo(cx + ox + ca * rad, H / 2 + oy + sa * rad); c.lineTo(cx + ox + ca * (rad + len), H / 2 + oy + sa * (rad + len)); c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
+      const front = tau * W * .55;
+      cover(c, W, H, t, {
+        d, roll, ox, oy, hint: smooth(1.3, 2.1, tau),
+        letterFn: hit ? (i, nn, lx, size) => ({ dy: Math.abs(lx) < front ? Math.sin(Math.abs(lx) * .03 - tau * 10) * Math.exp(-tau * 2.2) * size * .55 : 0 }) : null,
+        vertFn: hit ? (v, r) => { if (!r) return r; const push = 1 + .12 * Math.exp(-tau * 2.4) * Math.sin(Math.min(tau * 6, Math.PI)); r.x *= push; r.y *= push; r.rot += Math.exp(-tau * 2) * .6; return r; } : null,
+      });
+      if (hit) {
+        rings(c, cx, H / 2, tau, W * .55, 1, 3, 1.4);
+        c.fillStyle = `rgba(191,227,255,${.6 * Math.exp(-tau * 7)})`; c.fillRect(0, 0, W, H);
+      }
+      // el borde de la gota: vemos a través de ella hasta que revienta
+      const rim = 1 - smooth(-.04, .12, tau);
+      if (rim > 0) {
+        const path = new Path2D(), edge = new Path2D();
+        path.rect(0, 0, W, H);
+        for (let i = 0; i <= 72; i++) {
+          const a = i / 72 * 6.2832, wob = 1 + Math.sin(a * 3 + t * 4) * .025 + Math.sin(a * 5 - t * 6.5) * .015 * (1 + speed * 2);
+          const px = cx + Math.cos(a) * W * .57 * wob, py = H / 2 + Math.sin(a) * H * .62 * wob;
+          i ? edge.lineTo(px, py) : edge.moveTo(px, py);
+        }
+        edge.closePath(); path.addPath(edge);
+        c.save(); c.globalAlpha = rim;
+        c.fillStyle = 'rgba(2,4,12,.82)'; c.fill(path, 'evenodd');
+        c.lineWidth = u * 2.2; c.strokeStyle = 'rgba(53,224,255,.16)'; c.stroke(edge);
+        c.lineWidth = u * .35; c.strokeStyle = 'rgba(191,227,255,.75)'; c.stroke(edge);
+        const g = c.createRadialGradient(cx, H / 2, H * .3, cx, H / 2, diag * .55);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,2,10,.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.restore();
+      }
+    },
+  },
+  {
+    name: 'La salpicadura', tag: 'La gota vista desde fuera', dur: 9.5,
+    idea: 'La misma gota, pero la miramos caer. El contador es diminuto, a su lado, como en la carga actual. Cae en vertical hasta el centro; la onda del impacto va destapando las letras a su paso y las salpicaduras salen despedidas y se convierten en las vértebras.',
+    beats: ['Gota pequeña arriba, contador al lado', 'Caída limpia con estela', 'La onda escribe el rótulo del centro hacia fuera', 'Las salpicaduras se vuelven vértebras'],
+    pro: 'Corta y elegante (≈1 s de caída). Explica de dónde salen las vértebras sueltas.',
+    con: 'Menos inmersiva que la primera: somos espectadores.',
+    real: 'Media: aparición por letra con troika (clipRect o una malla por letra) y lanzar las vértebras desde el centro reutilizando el movimiento de pieceMotion.glsl.',
+    draw(c, t, W, H) {
+      const L = 3.6, fall = .8, tI = L + fall, u = H / 100, cx = W / 2, cy = H / 2;
+      const p = prog(t / L), n = Math.floor(p * 100), tau = t - tI;
+      bg(c, W, H, smooth(-.2, 1.2, tau));
+      const y0 = lerp(6, 11, p) * u, r = lerp(1.1, 2.8, outCubic(p)) * u;
+      if (tau < 0) {
+        const q = clamp((t - L) / fall), y = lerp(y0, cy, q * q), st = .35 + q * 2.2;
+        // guía de la caída y contador
+        c.save(); c.globalAlpha = .28 * (1 - q); c.strokeStyle = SOFT; c.setLineDash([2, 7]); c.lineWidth = 1;
+        c.beginPath(); c.moveTo(cx, y0 + r * 1.6); c.lineTo(cx, cy); c.stroke(); c.setLineDash([]);
+        c.beginPath(); c.moveTo(cx - 3 * u, cy); c.lineTo(cx + 3 * u, cy); c.stroke(); c.restore();
+        c.save(); c.globalAlpha = 1 - smooth(0, .4, q);
+        spaced(c, pad3(n), cx + r + 2.2 * u, y0 + u * .6, Math.max(10, 1.5 * u), .2, MONO_FONT, SOFT, null, 'left');
+        c.strokeStyle = 'rgba(191,227,255,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, y0 - r * 1.8); c.stroke();
+        c.restore();
+        if (q > 0) { const g = c.createLinearGradient(0, y - r * 14 * q, 0, y); g.addColorStop(0, 'rgba(191,227,255,0)'); g.addColorStop(1, 'rgba(191,227,255,.35)'); c.strokeStyle = g; c.lineWidth = r * .6; c.beginPath(); c.moveTo(cx, y - r * 14 * q); c.lineTo(cx, y); c.stroke(); }
+        glass(c, dropPath(cx, y, r * (1 - q * .15), st), cx, y, r);
+        return;
+      }
+      const front = tau * W * .5;
+      rings(c, cx, cy, tau, W * .5, .17, 3, 1.1);
+      // corona de salpicaduras
+      for (const s of SPLASH) {
+        const a = 1 - tau / .9; if (a <= 0) break;
+        const px = cx + s.vx * tau * H * .5, py = cy + (s.vy * tau + 1.3 * tau * tau) * H * .45;
+        c.globalAlpha = a; c.fillStyle = CORE; c.beginPath(); c.arc(px, py, s.s * u, 0, 6.3); c.fill();
+      }
+      c.globalAlpha = 1;
+      cover(c, W, H, t, {
+        subA: smooth(.9, 1.6, tau), hint: smooth(2, 2.8, tau),
+        letterFn: (i, nn, lx, size) => { const loc = tau - Math.abs(lx) / (W * .5); return { a: loc * 6, dy: -Math.sin(loc * 11) * Math.exp(-loc * 4) * size * .9 }; },
+        vertFn: (v, r) => {
+          if (!r) return r;
+          const q = outCubic((tau - .05 - v.i * .018) / 1.5); if (q <= 0) return null;
+          const arc = Math.sin(q * Math.PI) * H * .14;
+          return { ...r, x: r.x * q, y: r.y * q - arc, s: r.s * lerp(.08, 1, q), rot: r.rot + (1 - q) * 7, a: r.a * Math.min(1, q * 5), flash: (1 - q) ** 2 * .9 };
+        },
+      });
+      c.fillStyle = `rgba(191,227,255,${.35 * Math.exp(-tau * 9)})`; c.fillRect(0, 0, W, H);
+    },
+  },
+  {
+    name: 'Inmersión', tag: 'El contador es el nivel del agua', dur: 9.5,
+    idea: 'Sin gota: un número enorme en el centro y el agua subiendo por la pantalla al ritmo de la carga. Lo sumergido se rellena y se refracta. Al llegar a 100 la superficie se va por arriba, nos hundimos, el número se deshace en burbujas y el rótulo aparece en la penumbra mientras las vértebras bajan desde arriba.',
+    beats: ['El agua sube: 0 % abajo, 100 % arriba', 'El número se llena según se moja', 'Nos hundimos: burbujas y rayos de luz', 'Rótulo y vértebras aparecen en el fondo'],
+    pro: 'El progreso se lee de un vistazo y ocupa toda la pantalla. Recupera el agua de la portada anterior.',
+    con: 'Tipografía gigante: cambia el tono sobrio de «subtítulo de cine». Es la menos ligada a la gota.',
+    real: 'Media: la línea de agua ya existió (WipeEffect en PostFX, params.hero). El número grande puede ser HTML encima del lienzo.',
+    draw(c, t, W, H) {
+      const L = 3.8, u = H / 100, cx = W / 2, p = prog(t / L), n = Math.floor(p * 100), tau = t - L;
+      const sink = Math.max(0, tau);
+      bg(c, W, H, smooth(.2, 1.6, tau));
+      const level = H * (1 - p) - sink * sink * H * 1.6 - (tau > 0 ? u * 4 * sink : 0);
+      const wave = (x) => level + (Math.sin(x * .011 + t * 2.1) * 1.3 + Math.sin(x * .027 - t * 3.3) * .55) * u;
+      const water = new Path2D(); water.moveTo(0, H);
+      for (let x = 0; x <= W + 8; x += 8) water.lineTo(x, wave(x));
+      water.lineTo(W, H); water.closePath();
+      // agua
+      const g = c.createLinearGradient(0, Math.max(level, 0), 0, H);
+      g.addColorStop(0, 'rgba(22,62,170,.5)'); g.addColorStop(1, 'rgba(3,8,34,.2)');
+      c.save(); c.globalAlpha = 1 - smooth(.4, 1.8, tau); c.fillStyle = g; c.fill(water);
+      // rayos de luz al hundirnos
+      if (tau > 0) {
+        c.clip(water); c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 7; i++) {
+          const x0 = W * (.08 + i * .14) + Math.sin(t * .6 + i) * u * 3, a = .05 + .03 * Math.sin(t * 1.4 + i * 2);
+          const lg = c.createLinearGradient(0, 0, 0, H * .9); lg.addColorStop(0, `rgba(120,180,255,${a})`); lg.addColorStop(1, 'rgba(120,180,255,0)');
+          c.fillStyle = lg; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0 + u * 7, 0); c.lineTo(x0 + u * 22, H); c.lineTo(x0 - u * 6, H); c.fill();
+        }
+      }
+      c.restore();
+      // número: contorno en seco, relleno y desplazado bajo el agua
+      const fs = H * .44, ny = H / 2 + fs * .34 - sink * sink * H * .5, nA = 1 - smooth(.15, 1.1, tau);
+      if (nA > 0) {
+        c.save(); c.globalAlpha = nA; c.font = `400 ${fs}px ${TITLE_FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+        c.lineWidth = 1.2; c.strokeStyle = 'rgba(191,227,255,.4)'; c.strokeText(String(n), cx, ny);
+        c.clip(water); c.fillStyle = CORE; c.fillText(String(n), cx + Math.sin(t * 2.3) * u * .9, ny + u * .6);
+        c.restore();
+      }
+      // superficie
+      c.save(); c.globalAlpha = 1 - smooth(.3, .9, tau); c.strokeStyle = CORE; c.lineWidth = 1.5; c.beginPath();
+      for (let x = 0; x <= W + 8; x += 8) x ? c.lineTo(x, wave(x)) : c.moveTo(x, wave(x));
+      c.stroke();
+      spaced(c, pad3(n) + ' %', W - 7 * u, clamp(level - 1.6 * u, 3 * u, H - 2 * u), Math.max(10, 1.4 * u), .2, MONO_FONT, SOFT, null, 'left');
+      c.restore();
+      if (tau > 0) {
+        // burbujas
+        const bA = smooth(0, .3, tau) * (1 - smooth(2.2, 4, tau));
+        for (const b of BUBBLES) {
+          const yy = H * (1.1 - fract(b.ph + tau * b.sp) * 1.3), xx = b.x * W + Math.sin(tau * 3 + b.ph * 20) * u * 1.4;
+          c.globalAlpha = bA * .7; c.strokeStyle = CORE; c.lineWidth = 1; c.beginPath(); c.arc(xx, yy, b.s * u, 0, 6.3); c.stroke();
+        }
+        c.globalAlpha = 1;
+        cover(c, W, H, t, {
+          d: lerp(4.6, REST, outCubic(tau / 3.2)), alpha: smooth(.5, 1.9, tau), hint: smooth(2.8, 3.6, tau),
+          letterFn: (i) => ({ a: (tau - .9 - fract(i * .618) * .9) * 2.5 }), subA: smooth(2, 2.8, tau),
+          vertFn: (v, r) => { if (!r) return r; const q = outCubic((tau - .3 - fract(v.i * .37) * .8) / 2.6); r.y -= (1 - q) * H * .45; r.rot += (1 - q) * 2; r.a *= q; return r; },
+        });
+      }
+    },
+  },
+  {
+    name: 'La columna cuenta', tag: 'Sin agua · la carga monta la columna', dur: 9.5,
+    idea: 'La barra de progreso es la propia columna: cada tramo de carga encaja una vértebra, de abajo arriba, con el número subiendo a su lado. Al llegar a 100 la columna se tensa un instante y estalla: las vértebras salen en espiral a flotar donde las deja la portada, y el rótulo aparece entre ellas.',
+    beats: ['Las vértebras se apilan con la carga', 'El contador sube pegado a la última', '100: pausa, tensión', 'Estallido en espiral → portada'],
+    pro: 'Presenta el elemento estrella desde el primer segundo y hace rima con el scroll, que la vuelve a montar.',
+    con: 'Enseña la columna antes de tiempo: el encaje al hacer scroll pierde algo de sorpresa.',
+    real: 'Muy barata: es la animación de encaje de la portada (cover.stagger/swirl) reproducida al revés y gobernada por la carga en vez de por el scroll.',
+    draw(c, t, W, H) {
+      const L = 4, u = H / 100, N = VERTS.length, p = prog(t / L), n = Math.floor(p * 100), tau = t - L;
+      const hold = .4, tense = tau > 0 ? Math.sin(clamp(tau / hold) * Math.PI) : 0;
+      bg(c, W, H, smooth(hold, hold + 1.4, tau));
+      const slotY = (i) => lerp(.38, -.38, i / (N - 1)) * H * (1 - tense * .06);
+      cover(c, W, H, t, {
+        subA: smooth(hold + 1.4, hold + 2, tau), hint: smooth(hold + 2.2, hold + 3, tau),
+        letterFn: (i, nn, lx, size) => { const a = (tau - hold - .7 - Math.abs(i - nn / 2) * .04) * 3; return { a, dy: (1 - clamp(a)) * size * .7 }; },
+        vertFn: (v, r, rest) => {
+          const i = v.i, loc = p * N - i;
+          if (loc <= 0) return null;
+          const inn = outBack(loc), side = i % 2 ? 1 : -1;
+          const col = { x: side * (1 - inn) * W * .12 + Math.sin(i * .55 + t * 1.2) * u * .5, y: slotY(i), s: H * .021, rot: Math.sin(i * .55 + t * 1.2) * .22, tilt: .5, a: clamp(loc * 3), flash: Math.max(0, 1 - loc) * .9 + tense * .5 };
+          if (tau <= hold) return col;
+          const q = inOut((tau - hold - (N - 1 - i) * .012) / 1.7), sw = (1 - q) * q * 2.6;
+          const tx = lerp(col.x, rest.x, q), ty = lerp(col.y, rest.y, q), cs = Math.cos(sw), sn = Math.sin(sw);
+          return { x: tx * cs - ty * sn, y: tx * sn + ty * cs, s: lerp(col.s, rest.s, q), rot: lerp(col.rot, rest.rot, q) + sw * 2, tilt: lerp(.5, rest.tilt, q), a: lerp(1, rest.a, q), flash: (1 - q) ** 3 * .6 };
+        },
+      });
+      // contador: sube con la última vértebra encajada
+      const cA = 1 - smooth(hold * .5, hold + .2, tau);
+      if (cA > 0) {
+        const y = H / 2 + slotY(Math.min(N - 1, p * N)), x = W / 2 + 5.5 * u;
+        c.save(); c.globalAlpha = cA; c.strokeStyle = 'rgba(191,227,255,.4)'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(x - 1.6 * u, y); c.lineTo(x + 2.4 * u, y); c.stroke();
+        spaced(c, pad3(n), x + 3.6 * u, y + u * .75, Math.max(12, 2.1 * u), .2, TITLE_FONT, CORE, null, 'left');
+        c.restore();
+      }
+      if (tau > hold) { const tt = tau - hold; c.fillStyle = `rgba(191,227,255,${.3 * Math.exp(-tt * 8)})`; c.fillRect(0, 0, W, H); }
+    },
+  },
+  {
+    name: 'La lente', tag: 'La gota como objetivo de cámara', dur: 9,
+    idea: 'Una gota quieta en el centro que hace de lente: dentro ya se ve la portada, pequeña y del revés, como refracta una gota de verdad, enfocándose con la carga. Al llegar a 100 la gota viene hacia la cámara, la imagen se endereza mientras crece y el borde del cristal barre la pantalla.',
+    beats: ['Gota-lente con la portada invertida dentro', 'Se enfoca y crece con el contador', '100: la gota se nos viene encima', 'La imagen gira 180° y llena la pantalla'],
+    pro: 'Mínima y muy fotográfica. La portada se adivina durante la carga, así la espera se hace corta.',
+    con: 'El giro de 180° hay que medirlo bien para que no maree; en móvil conviene dejarlo en un simple zoom.',
+    real: 'Media: renderizar la escena a una textura y un pase de refracción circular en PostFX (uv invertido dentro del radio). El resto es animar radio y ángulo.',
+    draw(c, t, W, H) {
+      const L = 3.8, u = H / 100, cx = W / 2, p = prog(t / L), n = Math.floor(p * 100), tau = t - L, diag = Math.hypot(W, H);
+      const x = clamp(tau / 1.7), e = inOut(x), g = x * x * x;
+      bg(c, W, H, .2);
+      const r0 = lerp(5, 13.5, outCubic(p)) * u * (1 + Math.sin(t * 2.4) * .012);
+      const R = r0 * Math.exp(g * Math.log(diag * .9 / r0)), cy = lerp(H * .45, H / 2, e) + Math.sin(t * 1.3) * u * .5 * (1 - x);
+      const sIn = lerp(r0 * 2.5 / H, 1, e), ang = Math.PI * (1 - e);
+      const lens = new Path2D(); lens.arc(cx, cy, R, 0, Math.PI * 2);
+      c.save(); c.clip(lens);
+      bg(c, W, H, lerp(.5, 1, p));
+      c.translate(cx, cy); c.rotate(ang); c.scale(sIn, sIn); c.translate(-W / 2, -H / 2);
+      if (x < 1) c.filter = `blur(${((1 - p) * 5 + 0) / sIn * .12 * u}px)`;
+      cover(c, W, H, t, { alpha: lerp(.35, 1, p), hint: smooth(2.6, 3.4, tau) });
+      c.restore();
+      if (x < 1) {
+        // cristal: sombra interior, filo con algo de aberración y brillos
+        c.save(); c.globalAlpha = 1 - smooth(.75, 1, x);
+        const sh = c.createRadialGradient(cx, cy, R * .55, cx, cy, R); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,4,20,.7)');
+        c.fillStyle = sh; c.fill(lens);
+        c.lineWidth = Math.max(1, R * .012); c.strokeStyle = 'rgba(176,96,143,.6)'; c.beginPath(); c.arc(cx, cy, R * 1.006, 0, 6.3); c.stroke();
+        c.strokeStyle = 'rgba(53,224,255,.6)'; c.beginPath(); c.arc(cx, cy, R * .994, 0, 6.3); c.stroke();
+        c.strokeStyle = 'rgba(191,227,255,.9)'; c.beginPath(); c.arc(cx, cy, R, 0, 6.3); c.stroke();
+        c.lineCap = 'round'; c.lineWidth = Math.max(1.5, R * .035); c.strokeStyle = 'rgba(255,255,255,.75)';
+        c.beginPath(); c.arc(cx, cy, R * .86, Math.PI * 1.1, Math.PI * 1.3); c.stroke();
+        c.restore();
+        // contador, como la carga actual: línea fina y número
+        c.save(); c.globalAlpha = 1 - smooth(0, .3, tau);
+        const y = H * .45 + 13.5 * u + 7 * u, bw = Math.min(W * .16, 220);
+        c.fillStyle = 'rgba(191,227,255,.14)'; c.fillRect(cx - bw / 2 - 2 * u, y, bw, 1);
+        c.fillStyle = CORE; c.fillRect(cx - bw / 2 - 2 * u, y, bw * p, 1);
+        spaced(c, pad3(n), cx + bw / 2, y + u * .45, Math.max(10, 1.3 * u), .2, MONO_FONT, SOFT, null, 'left');
+        c.restore();
+      }
+    },
+  },
+  {
+    name: 'La primera vértebra', tag: 'Primera persona · caen al agua', dur: 11,
+    idea: 'En la carga solo hay una vértebra girando despacio. Al llegar a 100 se enciende lo que hay debajo: agua, vista desde arriba. Caemos con la vértebra, mirando hacia abajo; a media altura la cámara se frena y se queda ahí. La vértebra sigue y las demás nos adelantan desde detrás, enormes al pasar, hasta romper la superficie. Cada impacto abre un cráter, levanta una corona de gotas y un chorro central, y suelta trenes de ondas que se cruzan; cada gota, al volver a caer, deja su propia onda. Las vértebras quedan sumergidas y el rótulo aparece flotando, mecido por las ondas.',
+    beats: ['Una vértebra girando, contador debajo', '100: caemos con ella mirando al agua', 'A media altura la cámara se frena', 'Las demás nos adelantan y rompen la superficie', 'Coronas, gotas y ondas que se cruzan', 'El rótulo aparece flotando sobre el agua'],
+    pro: 'La carga ya es la escena y el agua hace de protagonista: las ondas siguen vivas bajo el rótulo. La vista cenital hace que los anillos sean círculos limpios.',
+    con: 'Deja la portada mirando al agua desde arriba, no dentro de ella: cambia el encuadre actual. Unas 25 salpicaduras en un segundo es mucho; en la real, escalonarlas más.',
+    real: 'Alta: la superficie y sus ondas ya existen (Ripples en Hero.js, la misma ecuación de onda que usa este boceto), pero las gotas son partículas nuevas con su sombra y su onda al caer, y hace falta el sombreado del agua visto desde arriba.',
+    draw(c, t, W, H) {
+      const L = 3.6, u = H / 100, cx = W / 2, cy = H / 2, p = prog(t / L), n = Math.floor(p * 100), tau = t - L, diag = Math.hypot(W, H);
+      pondSetup(W, H); pondAdvance(tau);
+      const P = POND, fx = smooth(0, 1, tau / POND_STOP);                       // caída de la cámara: acelera y se frena a media altura
+      const zoom = 1 / lerp(2.8, 1, fx), speed = tau > 0 && tau < POND_STOP ? Math.sin(Math.PI * tau / POND_STOP) : 0;
+      c.fillStyle = '#020306'; c.fillRect(0, 0, W, H);
+      // agua vista desde arriba
+      const wA = smooth(0, .6, tau);
+      if (wA > 0) {
+        pondRender(t, zoom);
+        c.save(); c.globalAlpha = wA; c.imageSmoothingQuality = 'high'; c.drawImage(P.cv, 0, 0, W, H); c.restore();
+      }
+      const at = (h, f) => ({ x: cx + (h.px - .5) * W * f, y: cy + (h.py - .5) * H * f });
+      // vértebras ya sumergidas, con el brillo del agua por encima
+      for (const h of P.hits) {
+        const dt = tau - h.ti; if (dt < 0) continue;
+        const q = outCubic(dt / 1.4), v = h.v, o = at(h, 1);
+        vertebra(c, o.x + Math.sin(t * v.f + v.ph) * u * .5, o.y + Math.cos(t * v.f * .8 + v.ph) * u * .6, v.s * H * h.k * lerp(1, .86, q), v.rot + t * v.spin * .5, lerp(.95, .5, q) * (h.k > 1.8 ? .5 : 1), v.tilt, v.i, (1 - q) ** 6 * .4);
+      }
+      if (wA > 0 && tau > 1.9) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .38; c.drawImage(P.cv, 0, 0, W, H); c.restore(); }
+      // espuma del impacto
+      for (const h of P.hits) {
+        const dt = tau - h.ti; if (!h.on || dt < 0 || dt > .7) continue;
+        const o = at(h, 1), r = h.size * u * (2.2 + dt * 16), a = Math.exp(-dt * 7) * .55;
+        const g = c.createRadialGradient(o.x, o.y, r * .2, o.x, o.y, r);
+        g.addColorStop(0, `rgba(225,240,255,${a})`); g.addColorStop(.7, `rgba(190,225,255,${a * .45})`); g.addColorStop(1, 'rgba(190,225,255,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, r, 0, 6.3); c.fill();
+      }
+      // rótulo flotando: cada letra sube y baja con el agua que tiene debajo
+      if (tau > 3.4) cover(c, W, H, t, {
+        vertFn: () => null, subA: smooth(4.6, 5.2, tau), hint: smooth(5.4, 6.2, tau),
+        letterFn: (i, nn, lx, size) => { const a = (tau - 3.6 - fract(i * .618) * .7) * 2.5; return { a, dy: pondHeight((cx + lx) / W, .5) * size * 1.6 + (1 - clamp(a)) * size * .4 }; },
+      });
+      // vértebras en el aire: sombra en el agua y la pieza, más grande cuanto más cerca de la cámara
+      const air = [];
+      for (const h of P.hits) {
+        const v = h.v, rs = v.s * H * h.k;
+        if (h === P.main && tau < POND_STOP) { air.push({ h, y: P.y0, f: P.f0, x: cx, yy: cy + (tau < 0 ? Math.sin(t * 1.1) * u * .6 : 0), s: rs * P.f0, a: 1, lead: true }); continue; }
+        const y = (h.ti - tau) * POND_V; if (y <= 0 || y > .93) continue;
+        const f = 1 / (1 - y);
+        if (h === P.main) { const o = at(h, (P.f0 - f) / (P.f0 - 1)); air.push({ h, y, f, x: o.x, yy: o.y, s: rs * f, a: 1, lead: true }); continue; }
+        const o = at(h, f);
+        air.push({ h, y, f, x: o.x, yy: o.y, s: rs * f, a: clamp((.93 - y) * 7) * (f > 4 ? .55 : 1) });
+      }
+      air.sort((m, k) => m.y - k.y);
+      for (const m of air) {
+        if (wA <= 0 || !m.h.on) continue;
+        const o = at(m.h, 1), r = m.h.v.s * H * m.h.k * (1.4 + m.y * 3), a = .5 * (1 - m.y) ** 2 * wA * (m.lead && tau < POND_STOP ? .5 : 1);
+        const g = c.createRadialGradient(o.x, o.y, 0, o.x, o.y, r); g.addColorStop(0, `rgba(0,2,10,${a})`); g.addColorStop(1, 'rgba(0,2,10,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, r, 0, 6.3); c.fill();
+      }
+      for (const m of air) {
+        const v = m.h.v, spin = t * .7;
+        if (m.lead && tau < POND_STOP) vertebra(c, m.x, m.yy, m.s, Math.sin(spin) * .35 + Math.max(tau, 0) * .8, 1, .55 + .45 * Math.cos(spin * .8) ** 2, v.i, 0);
+        else vertebra(c, m.x, m.yy, m.s, v.rot + m.y * 5, m.a, lerp(v.tilt, .7, m.y), v.i, 0);
+      }
+      // gotas: cada una con su sombra en el agua; crecen al subir hacia la cámara
+      for (const d of P.drops) {
+        const td = tau - d.t0; if (td <= 0 || td >= d.T) continue;
+        const z = d.vz * td - POND_G * .5 * td * td, kz = 1 / (1 - z * .8);
+        const gx = d.px * W + Math.cos(d.a) * d.vr * td * H, gy = d.py * H + Math.sin(d.a) * d.vr * td * H;
+        const x = cx + (gx - cx) * kz, y = cy + (gy - cy) * kz, r = Math.max(.8, d.s * u * .5 * kz);
+        c.fillStyle = `rgba(0,2,10,${.32 / kz})`; c.beginPath(); c.ellipse(gx + z * u * 3, gy + z * u * 4, r * 1.1, r * .9, 0, 0, 6.3); c.fill();
+        const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.45, 'rgba(170,215,255,.8)'); g.addColorStop(1, 'rgba(40,90,190,.55)');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill();
+      }
+      // estelas de la caída
+      if (speed > 0) {
+        c.lineCap = 'round'; c.strokeStyle = CORE;
+        for (const s of STREAKS) {
+          const rr = fract(s.ph + fx * 3 * s.sp), rad = (.06 + rr ** 1.8) * diag * .62, len = (.01 + speed * rr * .12) * diag;
+          c.globalAlpha = rr * speed * .4; c.lineWidth = s.w;
+          c.beginPath(); c.moveTo(cx + Math.cos(s.a) * rad, cy + Math.sin(s.a) * rad); c.lineTo(cx + Math.cos(s.a) * (rad + len), cy + Math.sin(s.a) * (rad + len)); c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
+      // contador bajo la vértebra
+      if (tau < .3) {
+        c.save(); c.globalAlpha = 1 - smooth(0, .3, tau);
+        const y = cy + 17 * u, bw = Math.min(W * .16, 220);
+        c.fillStyle = 'rgba(191,227,255,.14)'; c.fillRect(cx - bw / 2 - 2 * u, y, bw, 1);
+        c.fillStyle = CORE; c.fillRect(cx - bw / 2 - 2 * u, y, bw * p, 1);
+        spaced(c, pad3(n), cx + bw / 2, y + u * .45, Math.max(10, 1.3 * u), .2, MONO_FONT, SOFT, null, 'left');
+        c.restore();
+      }
+    },
+  },
+];
+
+/* ───────── reproductor ───────── */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), stage = document.getElementById('stage');
+const tabs = document.getElementById('tabs'), notes = document.getElementById('notes');
+const seek = document.getElementById('seek'), timeOut = document.getElementById('time');
+const btn = (id) => document.getElementById(id);
+const state = { i: 0, t: 0, playing: true, speed: 1, loop: true, last: 0, W: 0, H: 0 };
+
+SKETCHES.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.role = 'tab'; b.innerHTML = `<b>${i + 1}</b>${s.name}`;
+  b.addEventListener('click', () => select(i));
+  tabs.append(b);
+});
+
+function select(i) {
+  state.i = (i + SKETCHES.length) % SKETCHES.length; state.t = 0; state.playing = true;
+  const s = SKETCHES[state.i];
+  [...tabs.children].forEach((b, k) => b.setAttribute('aria-selected', k === state.i));
+  notes.innerHTML = `<h2>${state.i + 1}. ${s.name}</h2><p class="tag">${s.tag}</p><p>${s.idea}</p>
+    <h3>Secuencia</h3><ol>${s.beats.map((b) => `<li>${b}</li>`).join('')}</ol>
+    <h3>A favor</h3><p>${s.pro}</p><h3>Ojo</h3><p>${s.con}</p><h3>En la escena real</h3><p>${s.real}</p>
+    <p class="keys"><kbd>1</kbd>–<kbd>${SKETCHES.length}</kbd> boceto · <kbd>espacio</kbd> pausa · <kbd>R</kbd> repetir · <kbd>F</kbd> pantalla completa<br>Bocetos en 2D: marcan ritmo y composición, no el acabado.</p>`;
+  syncUi();
+}
+function syncUi() { btn('play').textContent = state.playing ? '❚❚' : '▶'; }
+
+function resize() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  state.W = r.width; state.H = r.height;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+new ResizeObserver(resize).observe(stage);
+
+function frame(now) {
+  const dt = Math.min((now - state.last) / 1000, .1); state.last = now;
+  const s = SKETCHES[state.i];
+  if (state.playing) {
+    state.t += dt * state.speed;
+    if (state.t >= s.dur) { if (state.loop) state.t = 0; else { state.t = s.dur; state.playing = false; syncUi(); } }
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+function render() {
+  const s = SKETCHES[state.i], { W, H } = state;
+  if (!W) return;
+  ctx.save(); ctx.globalAlpha = 1; ctx.filter = 'none';
+  s.draw(ctx, state.t, W, H);
+  ctx.restore();
+  if (document.activeElement !== seek) seek.value = Math.round(state.t / s.dur * 1000);
+  timeOut.textContent = `${state.t.toFixed(1)} / ${s.dur.toFixed(1)} s`;
+}
+
+btn('play').addEventListener('click', () => { if (!state.playing && state.t >= SKETCHES[state.i].dur) state.t = 0; state.playing = !state.playing; syncUi(); });
+btn('again').addEventListener('click', () => { state.t = 0; state.playing = true; syncUi(); });
+btn('slow').addEventListener('click', (e) => { state.speed = state.speed === 1 ? .5 : 1; e.currentTarget.setAttribute('aria-pressed', state.speed !== 1); });
+btn('loop').addEventListener('click', (e) => { state.loop = !state.loop; e.currentTarget.setAttribute('aria-pressed', state.loop); });
+btn('full').addEventListener('click', toggleFull);
+function toggleFull() { document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.(); }
+seek.addEventListener('input', () => { state.t = seek.value / 1000 * SKETCHES[state.i].dur; state.playing = false; syncUi(); });
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input') && e.key !== ' ') return;
+  if (e.key >= '1' && e.key <= String(SKETCHES.length)) select(+e.key - 1);
+  else if (e.key === ' ') { e.preventDefault(); btn('play').click(); }
+  else if (e.key === 'r' || e.key === 'R') btn('again').click();
+  else if (e.key === 'f' || e.key === 'F') toggleFull();
+  else if (e.key === 'ArrowRight') select(state.i + 1);
+  else if (e.key === 'ArrowLeft') select(state.i - 1);
+});
+window.__seek = (i, t) => { select(i); state.t = t; state.playing = false; syncUi(); render(); };
+
+const start = () => { resize(); select(0); state.last = performance.now(); requestAnimationFrame(frame); };
+Promise.race([
+  Promise.all([document.fonts.load(`400 20px 'Kode Mono'`), document.fonts.load(`400 20px 'Martian Mono'`)]),
+  new Promise((r) => setTimeout(r, 1500)),
+]).then(start, start);
+</script>
+</body>
+</html>

@@ -25,7 +25,14 @@ export class Store {
     this.detailLift = 0;        // en pantallas estrechas, cuánto sube la tarjeta centrada (fracción de media altura)
     this.sweep = -0.2;       // banda de luz que recorre la columna al cerrar
     // hud: sube el nombre de la portada · sub: llega la frase de debajo, después · focus: la portada pasa de oscura y turbia a nítida.
-    this.intro = { stars: 0, reveal: 0, draw: 0, hud: 0, sub: 0, focus: 0 };
+    // Entrada (params.intro): falling: la cámara va clavada, sin suavizado · dist: cuánto más atrás del rótulo está
+    // roll: alabeo · light: 0 solo se ve lo que está cerca de la cámara (la vértebra de la carga), 1 la escena entera
+    // speed: velocidad de la caída 0…1 · travel: camino recorrido (mueve las estelas) · flash: destello
+    // shake: temblor de la imagen (fracción de pantalla).
+    this.intro = {
+      stars: 0, reveal: 0, draw: 0, hud: 0, sub: 0, focus: 0,
+      falling: false, dist: 0, roll: 0, light: 1, speed: 0, travel: 0, flash: 0, shake: 0,
+    };
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.listeners = new Map();
   }

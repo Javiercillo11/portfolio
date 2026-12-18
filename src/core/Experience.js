@@ -10,6 +10,7 @@ import { Background } from '../world/Background.js';
 import { Particles } from '../world/Particles.js';
 import { Plankton } from '../world/Plankton.js';
 import { Cover } from '../world/Cover.js';
+import { Plunge } from '../world/Plunge.js';
 import { CardRing } from '../world/CardRing.js';
 import { ParticleIcons, contactIcons } from '../world/ParticleIcons.js';
 import { CardCovers } from '../world/CardCovers.js';
@@ -32,6 +33,9 @@ export async function start() {
   const canvas = document.getElementById('scene');
   const loaderEl = document.getElementById('loader');
   const loaderPct = document.getElementById('loader-pct');
+  // Sin entrada (enlace directo a una sección, movimiento reducido), la carga no enseña la vértebra.
+  const wantsIntro = params.cover.on && !matchMedia('(prefers-reduced-motion: reduce)').matches && location.hash.length < 2;
+  if (!wantsIntro) loaderEl.classList.add('is-plain');
   const sections = [...document.querySelectorAll('main section[data-card-meta]')];
   const ids = sections.map((s) => s.id);
   const store = new Store();
@@ -49,18 +53,21 @@ export async function start() {
   const camera = new THREE.PerspectiveCamera(params.browseFov, 1, 0.1, 200);
   const look = new THREE.Vector3(0, 4.4, 0);
 
-  /* Contador de carga: recorre del 1 al 100 de uno en uno, en torno a 1 s (un número cada 10 ms).
-     No se salta ninguno; si la escena aún no está lista, espera en 99. */
-  let loaded = false;
+  /* Contador de carga: sube de uno en uno. Mientras la escena no está lista se queda en 60; desde ahí hasta 100 va
+     más despacio, que es cuando ya se ve la vértebra de la entrada girando. No se salta ningún número. */
+  let ready = false;
   const counted = new Promise((done) => {
     let n = 0;
-    const timer = setInterval(() => {
-      if (n >= 99 && !loaded) return;
-      n += 1;
-      loaderPct.textContent = String(n).padStart(3, '0');
-      loaderEl.style.setProperty('--p', (n / 100).toFixed(2));
-      if (n >= 100) { clearInterval(timer); done(); }
-    }, 10);
+    const step = () => {
+      if (n < (ready ? 100 : 60)) {
+        n += 1;
+        loaderPct.textContent = String(n).padStart(3, '0');
+        loaderEl.style.setProperty('--p', (n / 100).toFixed(2));
+      }
+      if (n >= 100) done();
+      else setTimeout(step, ready ? 26 : 12);
+    };
+    step();
   });
 
   const gltf = await loadSpine(() => {});
@@ -97,6 +104,9 @@ export async function start() {
   post.wipe.uniforms.get('uHero').value = hero.rt.texture;
   post.wipe.uniforms.get('uRippleTexel').value = hero.ripples.uniforms.uTexel.value;
   post.water.uniforms.get('uRippleTexel').value = hero.ripples.uniforms.uTexel.value;
+  // Entrada: la caída de las vértebras al agua (solo con la portada nueva).
+  const plunge = cover ? new Plunge({ spine, ripples: hero.ripples, camera }) : null;
+  if (plunge) scene.add(plunge.points);
 
   /* Reflejos de la columna oscura: una cámara de 360° en el eje de la columna, a la altura de la vista,
      fotografía lo que la rodea (racimos, tarjetas, fondo) unas cuantas veces por segundo. */
@@ -109,7 +119,12 @@ export async function start() {
   function updateEnv() {
     spine.group.visible = false;
     envCam.position.set(0, baseY, 0);
+    // El compositor de postproceso deja el borrado automático apagado: sin borrar cada cara antes de pintarla, lo
+    // semitransparente (motas, polvo, estrellas) se suma captura tras captura y a los pocos minutos el reflejo se quema.
+    const autoClear = renderer.autoClear;
+    renderer.autoClear = true;
     envCam.update(renderer, scene);
+    renderer.autoClear = autoClear;
     spine.group.visible = true;
     spine.uniforms.uEnvOn.value = 1;
   }
@@ -274,6 +289,7 @@ export async function start() {
     const pointScale = (innerHeight * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     for (const m of [spine, particles, plankton, coral]) m.resize(pointScale, pr);
     icons?.resize(pointScale);
+    plunge?.resize(pointScale);
     background.resize(pointScale, pr);
   }
 
@@ -310,6 +326,7 @@ export async function start() {
   const coverEye = new THREE.Vector3();
   const coverLook = new THREE.Vector3();
   const coverMouse = new THREE.Vector3();
+  const fallDir = new THREE.Vector3();
   const coverRay = new THREE.Raycaster();
   const ease = (x) => { const k = THREE.MathUtils.clamp(x, 0, 1); return k * k * (3 - 2 * k); };
   // Altura de la cámara al empezar el recorrido: la referencia para que la portada del final sea igual que la del principio.
@@ -332,6 +349,8 @@ export async function start() {
       coverLook.set(0, y, 0);
       const k = ease(store.browse);
       camTarget.lerpVectors(coverEye, camTarget, k);
+      // Entrada: la cámara cae hacia la portada a lo largo de su propia línea de visión, desde intro.dist más atrás.
+      if (store.intro.dist) camTarget.addScaledVector(fallDir.subVectors(coverEye, coverLook).normalize(), store.intro.dist * (1 - k));
       orbit += (1 - k) * CV.orbit;
     }
     if (!store.reducedMotion && pointerMoved) {
@@ -340,13 +359,14 @@ export async function start() {
       camTarget.x += pointerSmooth.x * 0.55 * orbit;
       camTarget.y += pointerSmooth.y * 0.3 * orbit;
     }
-    if (camJump) { camera.position.copy(camTarget); look.copy(lookTarget); camJump = false; }
+    if (camJump || store.intro.falling) { camera.position.copy(camTarget); look.copy(lookTarget); camJump = false; }
     else {
       const a = 1 - Math.exp(-5 * dt);
       camera.position.lerp(camTarget, a);
       look.lerp(lookTarget, a);
     }
     camera.lookAt(look);
+    if (store.intro.roll) camera.rotateZ(store.intro.roll);
     camera.updateMatrixWorld();
   }
 
@@ -388,7 +408,7 @@ export async function start() {
     c.assemble = store.browse;
     c.cloud.set(0, baseY + 0.2, -1.2);   // algo detrás del eje: el rótulo queda por delante de casi todas
     c.mouse = null;
-    if (!store.reducedMotion && pointerMoved && store.browse < 1) {
+    if (!store.reducedMotion && pointerMoved && store.browse < 1 && !plunge.active) {
       // El ratón, sobre un plano vertical que pasa por el centro de la nube.
       coverRay.setFromCamera(pointer, camera);
       const { origin, direction } = coverRay.ray;
@@ -427,6 +447,7 @@ export async function start() {
     stage.position.y = sink;
     ring.ring.position.y = store.heroSide ? sink : 0;   // las tarjetas toman su sitio del anillo
     if (cover) updateCover(time);
+    plunge?.update(time, dt);
 
     const browsing = store.state === State.BROWSE && store.browse > 0.9;
     if (pointerMoved && (browsing || store.state === State.DETAIL) && frames % 3 === 0) {
@@ -470,15 +491,8 @@ export async function start() {
   await Promise.all([ring.setContent(cardItems()), hero.ready(), cover?.ready(), covers.logo?.loaded]);
   updateCamera(0);
   await warmUp();
-  loaded = true;
-  await counted;
 
-  /* Intro: la pantalla de carga se apaga, la portada aparece poco a poco y ya se puede hacer scroll. */
-  store.set(State.INTRO);
-  requestAnimationFrame(tick);
-  loaderEl.classList.add('is-done');
-  setTimeout(() => loaderEl.remove(), 600);
-
+  /* Intro */
   const finish = () => {
     store.set(State.BROWSE);
     scroll.start();
@@ -486,36 +500,63 @@ export async function start() {
     if (deep >= 0) { goTo(deep); openDetail(deep); }
   };
   const i = store.intro;
-  Object.assign(i, { reveal: 1, draw: 1 });
-  if (router.current() >= 0 || store.reducedMotion) {
-    // Enlace directo a una sección (o movimiento reducido): sin ceremonia.
-    Object.assign(i, { stars: 1, hud: 1, sub: 1, focus: 1 });
+  const IN = params.intro;
+  // Enlace directo a una sección o movimiento reducido: sin ceremonia.
+  const ceremony = Boolean(plunge) && router.current() < 0 && !store.reducedMotion;
+  Object.assign(i, { reveal: 1, draw: 1, stars: 1, focus: 1 });
+  if (ceremony) {
+    // La escena se pinta ya, a oscuras, detrás del contador: solo se ve una vértebra girando delante de la cámara.
+    Object.assign(i, { falling: true, dist: IN.dist, light: 0 });
+    plunge.begin();
+    camJump = true;
+    loaderEl.classList.add('is-scene');
+  } else Object.assign(i, { hud: 1, sub: 1 });
+  store.set(State.INTRO);
+  requestAnimationFrame(tick);
+  ready = true;
+  await counted;
+  loaderEl.classList.add('is-done');
+  setTimeout(() => loaderEl.remove(), 600);
+
+  if (!ceremony) {
     hud.ready();
     finish();
   } else {
-    /* Entrada: el agua llega oscura y turbia y se va aclarando. Mientras, el nombre sube desde su línea (primero
-       el nombre, luego el apellido) y después llega la frase.
-       Cuando el nombre está entero cae una gota en el centro: la onda se abre hacia fuera y mece las letras.
-       Al final entran los botones y el aviso de scroll. */
-    i.stars = 1;
-    const splash = { n: 0 };
-    gsap.timeline({ delay: 0.3 })
-      .to(i, { focus: 1, duration: 2.2, ease: 'power2.out' }, 0)
-      .to(i, { hud: 1, duration: 1.5, ease: 'none' }, 0.35)
-      .to(i, { sub: 1, duration: 0.8, ease: 'none' }, 1.6)
-      .add(finish, 1.2)
-      // La gota: unos fotogramas hundiendo el agua en el centro; la onda sale sola en anillo.
-      .to(splash, {
-        n: 1, duration: 0.14, ease: 'none',
-        onUpdate: () => { hero.ripples.stir = { ax: 0.5, ay: 0.5, bx: 0.5, by: 0.5, force: 0.3, radius: 0.09 }; },
-      }, 1.95)
-      .add(() => hud.ready(), 2.7);
+    /* Entrada en primera persona (world/Plunge.js mueve las vértebras, las gotas y las ondas; aquí va el ritmo).
+       Al llegar a 100 la escena se enciende y caemos con la vértebra de la carga, mirando al agua: la cámara recorre
+       IN.dist a lo largo de su línea de visión y se frena en IN.stop. Desde ahí se queda quieta y las vértebras nos
+       adelantan y rompen la superficie. Cuando el agua se calma aparece el rótulo y, después, los botones y el aviso
+       de scroll. Cualquier pulsación la acelera (IN.skip). */
+    const fall = { x: 0 };
+    const tl = gsap.timeline({ onComplete: () => stopSkip() });
+    const skip = () => tl.timeScale(IN.skip);
+    const skipEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    const stopSkip = () => skipEvents.forEach((type) => removeEventListener(type, skip));
+    skipEvents.forEach((type) => addEventListener(type, skip, { passive: true }));
+    tl.fromTo(plunge, { t: 0 }, { t: IN.total, duration: IN.total, ease: 'none' }, 0)
+      .to(i, { light: 1, duration: 0.8, ease: 'power1.out' }, 0)
+      .to(i, { dist: 0, duration: IN.stop, ease: 'sine.inOut' }, 0)
+      .to(fall, {
+        x: 1, duration: IN.stop, ease: 'none',
+        onUpdate: () => {
+          i.speed = Math.sin(Math.PI * fall.x);
+          i.travel = (1 - Math.cos(Math.PI * fall.x)) * 1.2;
+          i.shake = i.speed * 0.0008;
+        },
+      }, 0)
+      .set(i, { speed: 0, shake: 0, falling: false }, IN.stop)
+      .to(i, { hud: 1, duration: 1.4, ease: 'none' }, IN.text)
+      .to(i, { sub: 1, duration: 0.8, ease: 'none' }, IN.text + 1.1)
+      .add(finish, IN.text)
+      .add(() => hud.ready(), IN.text + 1.6)
+      .add(() => plunge.end(), IN.total);
+    if (import.meta.env.DEV) window.__intro = tl;
   }
 
   if (import.meta.env.DEV) {
     // advance(n): n fotogramas a 60 fps, para pruebas en ventanas donde el navegador limita rAF.
     const advance = (n = 60) => { for (let k = 0; k < n; k++) frame(1 / 60); };
-    window.__exp = { panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, ring, background, particles, plankton, gsap, advance };
+    window.__exp = { plunge, envRT, panel, store, scroll, renderer, camera, openDetail, closeDetail: requestClose, goTo, post, hero, spine, ring, background, particles, plankton, gsap, advance };
     if (new URLSearchParams(location.search).has('gui')) {
       const { setupDevTools } = await import('../ui/DevTools.js');
       setupDevTools({ post, spine });

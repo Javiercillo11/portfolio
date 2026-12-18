@@ -65,4 +65,17 @@ export const params = {
     on: true, back: 5.2, side: 1.6, rise: 0.7, text: 3.4, float: 0.03, orbit: 1.5,
     radius: [2.4, 5.2], squash: 0.55, stagger: 0.55, swirl: 0.9, tumble: 1, repel: 0.5, flash: 0.6,
   },
+  // Entrada: mientras carga, una vértebra gira delante de la cámara; al llegar a 100 caemos con ella mirando al agua,
+  // la cámara se frena y las demás nos adelantan desde detrás y rompen la superficie salpicando (world/Plunge.js).
+  // dist: desde cuánto más atrás cae la cámara · stop: cuándo se frena (s) · hold: a qué distancia va la primera vértebra
+  // sink: a qué distancia de la cámara acaba la primera, que cae recta por el centro de la pantalla
+  // surface: distancia de la cámara a la superficie del agua · speed: velocidad de caída en el aire (unidades/s)
+  // drag: freno del agua (más alto, antes se paran) · spread: tramo en el que van saliendo las demás (s)
+  // drops: gotas de la corona de cada impacto · gravity: gravedad de las gotas · force: fuerza de la onda de cada impacto
+  // lead: qué vértebra es la primera (0 = sacro) · text: cuándo aparece el rótulo (s) · total: duración de todo (s)
+  // blur: desenfoque radial por la velocidad · streaks: brillo de las estelas · skip: cuánto se acelera si se pulsa algo
+  intro: {
+    dist: 26, stop: 2.3, hold: 4.6, sink: 11.5, surface: 8.5, speed: 10, drag: 3, spread: 2, drops: 10, gravity: 14, force: 0.6,
+    lead: 6, text: 5.6, total: 9.6, blur: 0.05, streaks: 0.3, skip: 4,
+  },
 };
