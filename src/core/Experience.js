@@ -344,10 +344,20 @@ export async function start() {
     ring.shared.uRes.value.set(w * pr, h * pr);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    fitCards();
     rescalePoints();
     camJump = true;
   }
   addEventListener('resize', resize);
+
+  /* En pantallas verticales la cámara no puede alejarse lo bastante (browseDistance) y la tarjeta se saldría por los
+     lados: se centra y se encoge hasta que quepa con algo de margen. */
+  function fitCards() {
+    const narrow = camera.aspect < 0.9;
+    ring.yaw = narrow ? 0 : params.helix.yaw;
+    const half = tanBrowse * camera.aspect * (browseDistance() - params.helix.radius);
+    ring.fit = Math.min(1, (2 * (half * 0.9 - 0.1)) / params.card.width);   // 0.1: la cámara va algo a la izquierda
+  }
 
   /* De cerca: la tarjeta activa ocupa en torno a la mitad del ancho. */
   function browseDistance() {

@@ -87,6 +87,8 @@ export class CardRing {
       this.cards.push(card);
     }
     this.jump = true;
+    this.yaw = yaw;   // giro de la activa respecto a la cámara; 0 en pantallas verticales (Experience.fitCards)
+    this.fit = 1;     // escala de las tarjetas para que quepan a lo ancho; 1 salvo en pantallas verticales
     this.coralSpots = this.slots.flatMap((slot) => coralAround(slot));
     this.focusPoint = new THREE.Vector3(0, y0, radius);   // dónde enfoca la cámara
     this._p = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3();
@@ -157,7 +159,7 @@ export class CardRing {
     const s = this.store;
     this.shared.uTime.value = time;
     // La tarjeta activa queda algo girada y a un lado, con la columna asomando detrás.
-    const targetRot = -s.cardPos * dTheta - yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
+    const targetRot = -s.cardPos * dTheta - this.yaw;   // yaw > 0 desplaza la activa a la izquierda; < 0, a la derecha
     this.ring.rotation.y = this.jump ? targetRot : THREE.MathUtils.damp(this.ring.rotation.y, targetRot, 6, dt);
     this.jump = false;
     this.ring.updateMatrixWorld(true);
@@ -173,7 +175,7 @@ export class CardRing {
       const near = 1 - smooth(Math.abs(s.cardPos - i), 1.15, 1.9);
       // Opacas siempre que se ven: si fueran translúcidas, la escena nítida se colaría a través del vidrio.
       let opacity = near;
-      let scale = THREE.MathUtils.lerp(0.94, 1, focus);
+      let scale = THREE.MathUtils.lerp(0.94, 1, focus) * this.fit;
       this._n.set(0, 0, 1).applyQuaternion(this._q);
 
       if (i === s.detailIndex && d > 0) {

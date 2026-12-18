@@ -463,6 +463,8 @@ export class DetailPanel {
       pane.append(it.phase.el, cap);
       pane.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.cloakGo(i); });
       pane.addEventListener('focusin', () => this.cloakGo(i));
+      // En táctil no hay pointerenter: se abre con un toque (en el ya abierto, cloakGo no hace nada).
+      pane.addEventListener('click', () => this.cloakGo(i));
       panes.append(pane);
       return { ...it.phase, pane };
     });

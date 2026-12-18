@@ -959,6 +959,10 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   .cloak-panes { top: 6%; bottom: 6%; flex-direction: column; }
   .cloak-link { top: calc(100% + 16px); right: auto; left: 0; }
   .cloak-about-text { top: 100%; bottom: auto; max-width: none; margin-top: 70px; }
+  /* El panel cerrado queda en una franja baja: solo su rótulo; etiquetas, tirador y altímetro, en el abierto. */
+  .cloak-pane:not(.is-on) :is(.split-tag, .split-handle, .reel-hud) { display: none; }
+  /* Ni el abierto tiene alto para la descripción: se cortaría y pisaría el tirador. Queda el número y el título. */
+  .cloak-pane-cap span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cloak > *, .cloak-link::before, .cloak-link-arrow { animation: none; } .cloak-pane, .cloak-pane-cap span, .cloak .veil, .split-grip { transition: none; } }
 
@@ -1100,7 +1104,9 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   /* En estrecho el mapa ocupa la tarjeta y la ficha va debajo. */
   .metro .contact-head { max-width: none; }
   .metro-board { display: none; }
-  .metro-mapbox { left: 50%; top: 4%; width: auto; height: 92%; transform: translateX(-50%); }
+  /* Centrado sin transform: la animación de entrada (.metro > *) lo pisaría. 92 % del alto de la tarjeta (1,6) en 4:3
+     son 76,67 % de su ancho. */
+  .metro-mapbox { left: 11.67%; top: 4%; width: 76.67%; height: auto; }
   .metro-job { left: 0; right: 0; top: 100%; bottom: auto; margin-top: 14px; }
   /* Sube lo mismo que la tarjeta 3D (store.detailLift = 0,3 de media altura = 15vh). */
   .detail.is-exp .detail-body { transform: translateY(-15vh); }

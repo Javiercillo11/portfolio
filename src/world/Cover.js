@@ -75,11 +75,13 @@ export class Cover {
     this.line1.text = this.two ? this.parts[0] : this.parts.join(' ');
     this.line2.text = this.two ? this.parts[1] : '';
     const longest = Math.max(this.line1.text.length, this.line2.text.length, 8);
-    this.size = Math.min((wide * 0.86) / (longest * 0.92), wide * 0.023, high * 0.06);
+    // El tope por ancho (wide * 0.023) es para pantallas apaisadas; en vertical lo deja diminuto, más pequeño que la frase.
+    this.size = Math.min((wide * 0.86) / (longest * 0.92), this.two ? wide * 0.06 : wide * 0.023, high * 0.06);
     this.small = Math.max(this.size * 0.36, high * 0.013);
     // Líneas base, respecto al centro de la pantalla: título arriba, frase debajo. Los botones (HTML) van bajo la frase:
-    // tools es la distancia del centro a su borde superior, como fracción del alto de la pantalla.
-    this.titleY = this.two ? this.size * 1.15 : this.size * 0.45;
+    // tools es la distancia del centro a su borde superior, como fracción del alto de la pantalla. En dos líneas, la
+    // segunda (titleY - 1.35 size) queda donde iría la única: no pisa la frase.
+    this.titleY = this.two ? this.size * 1.8 : this.size * 0.45;
     this.subY = -this.size * 0.75;
     this.tools = (-this.subY + this.small * 2.4) / high;
     this.line1.fontSize = this.line2.fontSize = this.size;
