@@ -480,6 +480,8 @@ canvas.flag { display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
 }
 .hud-btn[aria-pressed="true"] { color: #fff; border-color: var(--cyan-400); }
 .hud-btn .icon { width: 15px; height: 15px; }
+/* Pantalla completa: fuera muestra «ampliar» y dentro «reducir». */
+.hud-fs:not([aria-pressed="true"]) .fs-exit, .hud-fs[aria-pressed="true"] .fs-enter { display: none; }
 /* Al pasar el ratón el botón se llena desde abajo, como agua que sube, y el contenido se ilumina nítido. */
 .hud-btn { position: relative; overflow: hidden; isolation: isolate; }
 .hud-btn::before {
