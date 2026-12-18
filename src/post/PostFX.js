@@ -111,7 +111,12 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float z = -getViewZ(depth);
   vec2 q = vec2(uv.x * resolution.x / resolution.y, uv.y);
   float t = time * uMotion;
+  // FOG_LEAN (nivel mínimo): una sola escala de ruido en el sedimento y otra en los rayos.
+  #ifdef FOG_LEAN
+  float silt = fn(q * 2.2 + vec2(t * 0.035, -t * 0.02));
+  #else
   float silt = fn(q * 2.2 + vec2(t * 0.035, -t * 0.02)) * 0.65 + fn(q * 5.0 - vec2(t * 0.05, t * 0.03)) * 0.35;
+  #endif
   float f = min(1.0 - exp(-max(z - 1.2, 0.0) * uDensity * (0.55 + 0.9 * silt)), uMax);
   // Cuatro campos de luz radiales, cada uno con su centro fuera o al borde de la pantalla y una caída muy ancha
   // (no se ven círculos): petróleo arriba a la derecha, turquesa abajo a la derecha, violeta abajo a la izquierda
@@ -128,7 +133,11 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   // Rayos: abanico desde un punto fuera de la pantalla; dos escalas de ruido en el ángulo dan haces anchos con vetas.
   vec2 ld = q - vec2(0.16 * resolution.x / resolution.y, 1.55);
   float ang = atan(ld.x, -ld.y);
+  #ifdef FOG_LEAN
+  float rays = fn(vec2(ang * 10.0 + t * 0.05, t * 0.03)) * 0.75;
+  #else
   float rays = fn(vec2(ang * 10.0 + t * 0.05, t * 0.03)) * (0.5 + 0.5 * fn(vec2(ang * 29.0 - t * 0.08, 5.0 + t * 0.02)));
+  #endif
   rays = smoothstep(0.2, 0.72, rays);
   // Cuanto más hondo, menos luz llega y antes se apagan los haces.
   float reach = exp(-length(ld) * mix(2.6, 0.95, uRays));
@@ -262,11 +271,11 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }`;
 
 class WipeEffect extends Effect {
-  constructor(low) {
+  constructor() {
     super('WipeEffect', wipeFrag, {
       blendFunction: BlendFunction.SET,
       attributes: EffectAttribute.CONVOLUTION,
-      defines: new Map([['TAPS', low ? '14' : '30'], ['uDim', params.hero.dim.toFixed(3)]]),
+      defines: new Map([['TAPS', '30'], ['uDim', params.hero.dim.toFixed(3)]]),
       uniforms: new Map([
         ['uHero', new THREE.Uniform(null)], ['uRipple', new THREE.Uniform(null)], ['uRippleTexel', new THREE.Uniform(new THREE.Vector2(1 / 256, 1 / 256))], ['uEdge', new THREE.Uniform(0)], ['uSide', new THREE.Uniform(0)],
         ['uFogA', new THREE.Uniform(null)], ['uFogB', new THREE.Uniform(null)],
@@ -311,12 +320,12 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
 }`;
 
 class FallEffect extends Effect {
-  constructor(low) {
+  constructor() {
     super('FallEffect', fallFrag, {
       blendFunction: BlendFunction.SET,
       attributes: EffectAttribute.CONVOLUTION | EffectAttribute.DEPTH,
       defines: new Map([
-        ['TAPS', low ? '6' : '10'], ['BLUR', params.intro.blur.toFixed(3)], ['STREAKS', params.intro.streaks.toFixed(3)],
+        ['TAPS', '10'], ['BLUR', params.intro.blur.toFixed(3)], ['STREAKS', params.intro.streaks.toFixed(3)],
         ['NEAR', (params.intro.hold + 2).toFixed(2)],
       ]),
       uniforms: new Map([
@@ -336,50 +345,44 @@ class GradeEffect extends Effect {
   }
 }
 
-/* Postproceso en HDR: profundidad de campo → bruma → bloom → superficie de la portada → caída de la entrada → aberración por velocidad → viraje → viñeta → ACES. */
+/* Postproceso en HDR: profundidad de campo → bruma → bloom → superficie de la portada → caída de la entrada → aberración por velocidad → viraje → viñeta → ACES.
+   Los efectos se crean una vez; las pasadas que los agrupan dependen del nivel de calidad (core/Quality.js) y se
+   rehacen cuando cambia: en los niveles bajos hay menos efectos y menos pasadas a pantalla completa. */
 export class PostFX {
   constructor(renderer, scene, camera, store, quality, focusPoint) {
     this.store = store;
+    this.camera = camera;
     renderer.toneMapping = THREE.NoToneMapping;
     this.composer = new EffectComposer(renderer, {
       frameBufferType: THREE.HalfFloatType,
       multisampling: quality.level.msaa,
     });
-    this.composer.addPass(new RenderPass(scene, camera));
+    this.renderPass = new RenderPass(scene, camera);
 
     // Profundidad de campo: nítida la tarjeta activa, desenfocado lo que queda delante y detrás.
     this.dof = null;
+    this.dofPass = null;
     this.dofOn = quality.level.dof > 0;
     if (this.dofOn) {
       this.dof = new DepthOfFieldEffect(camera, { worldFocusRange: 6.5, bokehScale: 1.4, resolutionScale: quality.level.dof });
       this.dof.target = focusPoint;
-      this.dofPass = new EffectPass(camera, this.dof);
-      this.composer.addPass(this.dofPass);
     }
 
     this.fog = new FogEffect();
-    this.composer.addPass(new EffectPass(camera, this.fog));
-
     const b = params.bloom;
     this.bloom = new BloomEffect({
       intensity: b.intensity, luminanceThreshold: b.threshold, luminanceSmoothing: b.smoothing,
       mipmapBlur: true, radius: b.radius,
     });
     this.water = new WaterEffect();
-    this.composer.addPass(new EffectPass(camera, this.water, this.bloom));
 
     // La portada entra después del bloom y la bruma y antes del viraje: es la propia escena vista a través del agua.
-    this.wipe = new WipeEffect(quality.low);
+    this.wipe = new WipeEffect();
     // La portada tiene su propia agua, más limpia y oscura que la del fondo, para que el texto se lea.
     this.wipe.uniforms.get('uFogA').value = new THREE.Color(0.012, 0.05, 0.046);
     this.wipe.uniforms.get('uFogB').value = new THREE.Color(0.034, 0.014, 0.058);
-    this.wipePass = new EffectPass(camera, this.wipe);
-    this.composer.addPass(this.wipePass);
-
     // Entrada: la caída hacia el agua (penumbra de la carga, estelas, desenfoque por velocidad). Solo se enciende entonces.
-    this.fall = new FallEffect(quality.low);
-    this.fallPass = new EffectPass(camera, this.fall);
-    this.composer.addPass(this.fallPass);
+    this.fall = new FallEffect();
     this.shakeTime = 0;
 
     this.aberration = new ChromaticAberrationEffect({
@@ -387,16 +390,64 @@ export class PostFX {
     });
     this.grade = new GradeEffect();
     this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.3 });
-    const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    this.composer.addPass(new EffectPass(camera, this.aberration, this.grade, this.vignette, tone));
+    this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     this.tint = this.grade.uniforms.get('uTint').value;
+    this.chain = '';
+    this.build(quality.level);
   }
 
-  /* Cambio de nivel en marcha (core/Quality.js): antialiasing y profundidad de campo. La resolución la pone resize(). */
+  /* Monta las pasadas para un nivel. No hace nada si la cadena que le toca es la que ya hay. */
+  build(level) {
+    const chain = [level.bloom, level.aberration, level.lean, level.merged].join();
+    if (chain === this.chain) return;
+    this.chain = chain;
+    const { composer, camera } = this;
+    // Las pasadas que se encienden y apagan según el momento conservan su estado.
+    const on = { dof: this.dofPass?.enabled ?? true, wipe: this.wipePass?.enabled ?? true, fall: this.fallPass?.enabled ?? true };
+    // Las pasadas viejas sueltan sus efectos (dejan de escucharlos) y su shader; los efectos siguen vivos.
+    for (const pass of composer.passes) {
+      if (!(pass instanceof EffectPass)) continue;
+      pass.setEffects([]);
+      pass.fullscreenMaterial.dispose();
+    }
+    composer.removeAllPasses();
+
+    this.wipe.defines.set('TAPS', level.lean ? '14' : '30');
+    this.fall.defines.set('TAPS', level.lean ? '6' : '10');
+    if (level.merged) this.fog.defines.set('FOG_LEAN', '1');
+    else this.fog.defines.delete('FOG_LEAN');
+
+    composer.addPass(this.renderPass);
+    if (this.dof) {
+      this.dofPass = new EffectPass(camera, this.dof);
+      this.dofPass.enabled = on.dof;
+      composer.addPass(this.dofPass);
+    }
+    // El bloom sale de la escena ya con bruma, así que la bruma necesita su propia pasada antes. Sin bloom, bruma y
+    // agua caben en una: el resultado es el mismo y es una pasada a pantalla completa menos.
+    if (level.merged && !level.bloom) {
+      composer.addPass(new EffectPass(camera, this.fog, this.water));
+    } else {
+      composer.addPass(new EffectPass(camera, this.fog));
+      composer.addPass(level.bloom ? new EffectPass(camera, this.water, this.bloom) : new EffectPass(camera, this.water));
+    }
+    this.wipePass = new EffectPass(camera, this.wipe);
+    this.wipePass.enabled = on.wipe;
+    composer.addPass(this.wipePass);
+    this.fallPass = new EffectPass(camera, this.fall);
+    this.fallPass.enabled = on.fall;
+    composer.addPass(this.fallPass);
+    const last = [this.grade, this.vignette, this.tone];
+    if (level.aberration) last.unshift(this.aberration);
+    composer.addPass(new EffectPass(camera, ...last));
+  }
+
+  /* Cambio de nivel en marcha (core/Quality.js): antialiasing, profundidad de campo y pasadas. La resolución la pone resize(). */
   setLevel(level) {
     this.composer.multisampling = level.msaa;
     this.dofOn = level.dof > 0;
     if (this.dof && this.dofOn) this.dof.resolution.scale = level.dof;
+    this.build(level);
   }
 
   resize(width, height) {
@@ -414,7 +465,7 @@ export class PostFX {
     w.get('uMouseAmp').value = s.reducedMotion ? 0 : s.detail * Math.min(0.25 + speed * 1.6, 1.6);
     // La portada va limpia: sin separación de colores en las letras ni grano. Aparecen con la escena de las tarjetas.
     const ca = s.browse < 1 ? 0 : 0.0002 + Math.abs(s.velocity) * 0.0007;
-    this.aberration.offset.set(ca, ca * 0.6);
+    this.aberration.offset.set(ca, ca * 0.6);   // sin efecto en los niveles que no llevan aberración
     if (s.detailIndex >= 0) this.tint.set(sectionTones[s.detailIndex % sectionTones.length]);
     this.grade.uniforms.get('uMix').value = s.detail;
     this.grade.uniforms.get('uGrain').value = s.browse;

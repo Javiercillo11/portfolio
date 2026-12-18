@@ -55,14 +55,14 @@ function coralAround(slot) {
 /* Tarjetas en hélice alrededor de la columna. Cada tarjeta sigue a su hueco (slot) del anillo
    y, en el detalle, se interpola hacia una posición fija respecto a la cámara. */
 export class CardRing {
-  constructor(store, count, low = false) {
+  constructor(store, count, lean = false) {
     this.store = store;
     this.ring = new THREE.Group();     // gira con el scroll; contiene los huecos
     this.group = new THREE.Group();    // tarjetas, en coordenadas de mundo
     this.hovered = -1;
     this.raycaster = new THREE.Raycaster();
     this.shared = {
-      low,   // calidad baja: el vidrio desenfoca con menos muestras
+      lean,   // calidad baja: el vidrio desenfoca con menos muestras
       uTime: { value: 0 },
       uScene: { value: null },
       uRes: { value: new THREE.Vector2(1, 1) },
@@ -96,6 +96,16 @@ export class CardRing {
   }
 
   cardY(pos) { return y0 + pos * dY; }
+
+  /* Cambio de nivel de calidad en marcha: muestras del desenfoque del vidrio. */
+  setLean(lean) {
+    if (lean === this.shared.lean) return;
+    this.shared.lean = lean;
+    for (const card of this.cards) {
+      card.face.material.defines.GLASS_TAPS = lean ? 8 : 16;
+      card.face.material.needsUpdate = true;
+    }
+  }
 
   setContent(items) {
     return Promise.all(this.cards.map((c, i) => c.setContent(items[i])));

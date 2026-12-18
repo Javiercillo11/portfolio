@@ -1305,6 +1305,18 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
 .ci-ic.is-big { width: 18px; height: 18px; margin-top: 2px; }
 .ci-ic.is-running, .ci-job.is-run .ci-ic, .ci-step.is-run .ci-ic { border: 2px solid var(--run); border-right-color: transparent; animation: ci-spin .8s linear infinite; }
 .ci-ic.is-success, .ci-job.is-ok .ci-ic, .ci-step.is-ok .ci-ic { border: 0; background: var(--ok); }
+
+/* Calidad baja o mínima (core/Quality.js): sin desenfoque de lo que hay detrás. Sobre un lienzo que cambia en cada
+   fotograma, backdrop-filter obliga al navegador a desenfocar esa zona 60 veces por segundo, y en Firefox y Safari
+   es de lo más caro de la página. A cambio, el fondo se hace más opaco para que el texto se lea igual. */
+html:is([data-quality="baja"], [data-quality="minima"]) .hud-tools .hud-btn {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: rgba(16, 30, 34, .6);
+}
+html:is([data-quality="baja"], [data-quality="minima"]) .term-window {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(155deg, rgba(30, 70, 170, .2), rgba(9, 22, 60, .14) 45%, rgba(122, 60, 255, .1)), rgba(6, 14, 34, .74);
+}
 .ci-ic.is-success::after, .ci-job.is-ok .ci-ic::after, .ci-step.is-ok .ci-ic::after { content: ""; position: absolute; left: 36%; top: 17%; width: 24%; height: 46%; border: solid #000814; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 @keyframes ci-spin { to { transform: rotate(360deg); } }
 

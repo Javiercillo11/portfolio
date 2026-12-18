@@ -49,6 +49,13 @@ export async function start() {
     canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance',
   });
   renderer.setClearColor(palette.void, 1);
+  /* Toda la escena se pinta en texturas de 16 bits por canal (HDR, ondas del agua). WebGL 2 no garantiza poder pintar
+     en ellas: sin la extensión no hay escena que valga, y main.js enseña la página sin 3D. */
+  const gl2 = renderer.getContext();
+  if (!gl2.getExtension('EXT_color_buffer_float') && !gl2.getExtension('EXT_color_buffer_half_float')) {
+    renderer.dispose();
+    throw new Error('Este navegador no pinta en texturas de 16 bits');
+  }
   // El nivel de calidad sale de la gráfica que pinta de verdad: hace falta el contexto ya creado.
   const quality = createQuality(renderer.getContext());
   const scene = new THREE.Scene();
@@ -82,7 +89,7 @@ export async function start() {
   const particles = new Particles(store, quality);
   const plankton = new Plankton(store, quality);
   const background = new Background(store, quality);
-  const ring = new CardRing(store, sections.length, quality.low);
+  const ring = new CardRing(store, sections.length, quality.level.lean);
   // Coral de las tarjetas: racimos agarrados a sus bordes, dentro del anillo para girar con ellas.
   const coral = new Plankton(store, quality, { spots: ring.coralSpots, per: quality.low ? 30 : 50 });
   ring.ring.add(coral.group);
@@ -161,7 +168,9 @@ export async function start() {
     frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     return ring.cards.some((c) => c.group.visible && c.uniforms.uOpacity.value > 0.001 && frustum.intersectsSphere(cardSphere.set(c.group.position, cardSphere.radius)));
   }
+  let glassAge = Infinity;   // fotogramas desde la última vez que se pintó
   function renderBehindGlass() {
+    glassAge = 0;
     ring.group.visible = false;
     renderer.setRenderTarget(glassRT);
     renderer.render(scene, camera);
@@ -437,7 +446,8 @@ export async function start() {
      baja de DEAD ms: la escena no se va a mover (navegador sin aceleración) y toca la página sin 3D. */
   function benchmark() {
     if (quality.forced) return true;
-    const SLOW = 40, DEAD = 90;
+    // SLOW deja algo de margen sobre el ritmo que se pide (20 ms para 45 fps): aquí se pinta con todo a la vista.
+    const SLOW = 900 / quality.targetFps, DEAD = 90;
     post.wipePass.enabled = !CV.on;
     post.fallPass.enabled = false;
     if (post.dof) post.dofPass.enabled = post.dofOn;
@@ -489,8 +499,8 @@ export async function start() {
   let frames = 0;
   let stopped = false;
   /* Calidad en marcha: si los fotogramas no llegan, un escalón menos (resolución, antialiasing, profundidad de campo,
-     ritmo de los reflejos). */
-  const applyLevel = () => { post.setLevel(quality.level); resize(); };
+     pasadas de postproceso, muestras de los desenfoques, ritmo de los reflejos y del vidrio). */
+  const applyLevel = () => { post.setLevel(quality.level); ring.setLean(quality.level.lean); resize(); };
   /* La escena no se mueve en este equipo: se deja la marca que lee el script de index.html para que, al recargar,
      salga la página sin 3D. Devuelve false si no se puede (sin almacenamiento): entonces se sigue en 3D, aunque vaya lento. */
   function markFlat() {
@@ -507,6 +517,33 @@ export async function start() {
     return performance.now() - t;
   }
   const governor = new Governor(quality, { probe, onLower: applyLevel });
+  /* Contexto perdido: el navegador se ha quedado sin memoria de vídeo (lo normal en iOS) o el controlador se ha
+     reiniciado. three.js lo recupera solo si el navegador se lo devuelve. Si no vuelve en unos segundos con la pestaña
+     a la vista, o se pierde por segunda vez, este equipo no puede con la escena: página sin 3D. */
+  let losses = 0;
+  let lostTimer = 0;
+  const giveUp = () => {
+    if (stopped || !markFlat()) return;
+    stopped = true;
+    location.reload();
+  };
+  canvas.addEventListener('webglcontextlost', () => {
+    losses += 1;
+    if (losses > 1) { giveUp(); return; }
+    clearInterval(lostTimer);
+    let waited = 0;
+    // Con la pestaña oculta el navegador no devuelve el contexto: ese tiempo no cuenta.
+    lostTimer = setInterval(() => {
+      if (document.hidden) return;
+      waited += 1;
+      if (waited >= 4) { clearInterval(lostTimer); giveUp(); }
+    }, 1000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearInterval(lostTimer);
+    governor.reset();
+    resize();
+  });
   function tick(now) {
     if (stopped) return;
     requestAnimationFrame(tick);
@@ -560,7 +597,12 @@ export async function start() {
     background.update(time);
     hud.update();
     // Con la portada de agua (params.cover.on = false) la escena se ve también bajo ella: ahí se pinta siempre.
-    if (!cover || cardsOnScreen()) renderBehindGlass();
+    // En los niveles por debajo del alto no se repinta en cada fotograma: el vidrio la enseña borrosa y ondulada, y un
+    // fotograma o dos de retraso no se notan. Al entrar una tarjeta en pantalla se pinta en el acto.
+    if (!cover || cardsOnScreen()) {
+      glassAge += 1;
+      if (glassAge >= quality.level.glassEvery) renderBehindGlass();
+    } else glassAge = Infinity;
     // Solo con la columna oscura y sin un detalle abierto.
     if (spine.uniforms.uDark.value > 0 && store.detail < 0.9 && frames % quality.level.envEvery === 0) {
       updateEnv(envFace);
@@ -663,14 +705,16 @@ export async function start() {
       const { setupDevTools } = await import('../ui/DevTools.js');
       setupDevTools({ post, spine });
     }
-    if (new URLSearchParams(location.search).has('fps')) {
-      // Medidor: fotogramas por segundo reales, nivel de calidad y tamaño del lienzo.
-      const meter = document.createElement('div');
-      meter.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;padding:4px 8px;background:#000a;color:#9fe;font:12px monospace;pointer-events:none';
-      document.body.append(meter);
-      setInterval(() => {
-        meter.textContent = `${governor.fps.toFixed(0)} fps · ${quality.level.name} · ${canvas.width}×${canvas.height} · ${quality.renderer}`;
-      }, 500);
-    }
+  }
+  if (new URLSearchParams(location.search).has('fps')) {
+    /* Medidor (?fps, también en la versión publicada, para probar en cada navegador): fotogramas por segundo reales,
+       ms del fotograma medio y del más largo de la última ventana, ms de la prueba de carga, nivel, lienzo y gráfica. */
+    const meter = document.createElement('div');
+    meter.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:calc(100vw - 16px);padding:4px 8px;background:#000a;color:#9fe;font:12px monospace;pointer-events:none';
+    document.body.append(meter);
+    setInterval(() => {
+      const f = governor.fps;
+      meter.textContent = `${f.toFixed(0)} fps · ${f ? (1000 / f).toFixed(1) : '–'} ms (máx ${governor.worst.toFixed(0)}) · carga ${(quality.benchMs ?? 0).toFixed(1)} ms · ${quality.level.name} · ${canvas.width}×${canvas.height} · ${quality.renderer}`;
+    }, 500);
   }
 }
