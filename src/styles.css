@@ -684,6 +684,15 @@ html.is-3d .loader { display: block; }
   html.is-3d .detail { background: linear-gradient(180deg, rgba(0, 2, 10, 0) 26%, rgba(0, 2, 10, .7) 44%, rgba(0, 2, 10, .86) 100%); }
   .detail-scroll { width: 100%; padding: 42vh 18px 16px; }
   .detail-hint { padding: 10px 18px; }
+  /* En móvil no se cierra con scroll (DetailPanel.push): el aviso deja su sitio a un botón visible. */
+  .detail-hint { visibility: hidden; }
+  .detail-scroll { padding-bottom: 40px; }
+  .detail-close, .detail-close:focus-visible {
+    position: absolute; left: 50%; bottom: 14px; z-index: 2; transform: translateX(-50%);
+    width: auto; height: auto; margin: 0; clip: auto; overflow: visible; padding: .6rem 1.4rem;
+    border: 1px solid rgba(64, 158, 252, .5); background: rgba(0, 5, 29, .8); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .detail-close:focus-visible { top: auto; border-color: var(--cyan-400); }
 }
 
 /* «Sobre mí»: ficha de identidad centrada */
@@ -1008,7 +1017,8 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   .skills .contact-head { max-width: none; }
   .skills-label { display: none; }
   .skills-cloud { left: 0; width: 100%; }
-  .hive { left: 12%; bottom: auto; top: 100%; width: 76%; margin-top: 14px; }
+  /* 66 %: el panal acaba por encima del botón de cerrar (bajo el aviso de scroll). */
+  .hive { left: 17%; bottom: auto; top: 100%; width: 66%; margin-top: 14px; }
   .hive-tip { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .skills > *, .skills-label.is-swap > * { animation: none; } }
@@ -1107,7 +1117,15 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   /* Centrado sin transform: la animación de entrada (.metro > *) lo pisaría. 92 % del alto de la tarjeta (1,6) en 4:3
      son 76,67 % de su ancho. */
   .metro-mapbox { left: 11.67%; top: 4%; width: 76.67%; height: auto; }
-  .metro-job { left: 0; right: 0; top: 100%; bottom: auto; margin-top: 14px; }
+  /* La ficha se desplaza por dentro y acaba sobre el botón de cerrar: la tarjeta (alto --cw / 1,6) va centrada y
+     subida 15vh, así que empieza en 35vh + --cw / 3,2 + 14px; abajo quedan 64px para el botón. */
+  .metro-job {
+    left: 0; right: 0; top: 100%; bottom: auto; margin-top: 14px;
+    max-height: calc(65vh - var(--cw) / 3.2 - 78px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    -webkit-mask: linear-gradient(#000 calc(100% - 24px), transparent); mask: linear-gradient(#000 calc(100% - 24px), transparent);
+  }
+  .metro-job::-webkit-scrollbar { display: none; }
+  .metro-job > :last-child { padding-bottom: 18px; }
   /* Sube lo mismo que la tarjeta 3D (store.detailLift = 0,3 de media altura = 15vh). */
   .detail.is-exp .detail-body { transform: translateY(-15vh); }
   .metro-bullets { gap: 4px; }

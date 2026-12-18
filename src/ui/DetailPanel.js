@@ -15,6 +15,7 @@ const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/_#';   // descifrado del 
 /* Panel de detalle: muestra un clon de la sección abierta y se cierra con un gesto de scroll
    (si el contenido no cabe, primero se desplaza y cierra al llegar al extremo). */
 const LIMIT = 30;   // basta un gesto de rueda o un arrastre corto en el extremo del contenido para cerrar
+const NARROW = matchMedia('(max-width: 900px)');   // el mismo corte que la vista móvil de styles.css
 
 export class DetailPanel {
   constructor({ onClose, onContact, onSkill }) {
@@ -67,7 +68,8 @@ export class DetailPanel {
 
   /* Acumula el scroll que sobra en los extremos; el anillo se llena antes de cerrar. */
   push(delta) {
-    if (!this.isOpen || delta === 0) return;
+    // En móvil se cierra con el botón (styles.css lo pone donde va el aviso): el scroll solo mueve el contenido.
+    if (!this.isOpen || delta === 0 || NARROW.matches) return;
     const el = this.scroller;
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
     const atTop = el.scrollTop <= 0;
