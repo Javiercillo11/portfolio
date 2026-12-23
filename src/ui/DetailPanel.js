@@ -42,8 +42,6 @@ export class DetailPanel {
         e.preventDefault();
         this.aboutTerm.enter();
       }
-      else if (this.cloakPhases && e.key === 'ArrowLeft') this.cloakStep(-1);
-      else if (this.cloakPhases && e.key === 'ArrowRight') this.cloakStep(1);
       else if (this.links && e.key === 'ArrowLeft') this.stepContact(-1);
       else if (this.links && e.key === 'ArrowRight') this.stepContact(1);
       else if (this.metro && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) this.metro.step(-1);
@@ -97,10 +95,8 @@ export class DetailPanel {
     this.prism = null;
     this.reel?.pause();
     this.reel = null;
-    cancelAnimationFrame(this.cloakRaf);
     this.cloakToken = (this.cloakToken ?? 0) + 1;
     this.cloakAlive = null;
-    this.cloakPhases = null;
     this.el.classList.toggle('is-exp', this.section.id === 'experiencia');
     this.el.classList.toggle('is-cloak', this.section.id === 'cloak-studios');
     this.el.classList.toggle('is-edu', this.section.id === 'formacion');
@@ -379,9 +375,8 @@ export class DetailPanel {
     this.tip.style.transform = `translate(calc(${(cx + hot.x * R + hot.ox).toFixed(1)}px - 50%), ${(cy + hot.y * R + hot.oy + R * 0.92 * hot.s).toFixed(1)}px)`;
   }
 
-  /* «cLoak Studios»: dentro de la tarjeta, la cabecera con la C arriba a la izquierda y, debajo, dos paneles en fila
-     que se abren al pasar el ratón: así se hizo (modelo frente a resultado, con la barra que se arrastra) y la web
-     (el descenso en vídeo). Abajo, qué es el estudio. El título se descifra y el lema se revela bajo el ratón
+  /* «cLoak Studios»: dentro de la tarjeta, la cabecera con la C arriba a la izquierda; debajo, a todo el ancho, un
+     recorrido por su web en vídeo y, al pie, qué es el estudio. El título se descifra y el lema se revela bajo el ratón
      («beyond the visible»). Todo se clona de la sección, así que se traduce con el resto. */
   cloak() {
     const sec = this.section;
@@ -447,29 +442,8 @@ export class DetailPanel {
 
     head.append(h('p', 'contact-meta', this.meta.textContent), brand);
 
-    // Dos paneles: así se hizo (modelo frente a resultado) y la web. El que está abierto ocupa más; se abre al pasar
-    // el ratón o con las flechas del teclado.
     const reelSrc = sec.querySelector('.cloak-reel');
     const href = reelSrc.getAttribute('href');
-    const panes = h('div', 'cloak-panes');
-    const items = [
-      { phase: this.cloakSplit(calm, h), n: '01', title: t('cloak.how.t') || 'Modelo y render',
-        text: t('cloak.how.d') || 'El mismo plano en Blender: el relieve real del Cervino (swisstopo) y 1.287 fotogramas trazados por rayos con Cycles.' },
-      { phase: this.cloakVideo(reelSrc, calm, h), n: '02', title: t('cloak.web.t') || 'Web',
-        text: t('cloak.web.d') || 'Un preview de la web inmersiva cloakstudios.app' },
-    ];
-    const phases = items.map((it, i) => {
-      const pane = h('div', 'cloak-pane');
-      const cap = h('div', 'cloak-pane-cap');
-      cap.append(h('small', null, it.n), h('b', null, it.title), h('span', null, it.text));
-      pane.append(it.phase.el, cap);
-      pane.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.cloakGo(i); });
-      pane.addEventListener('focusin', () => this.cloakGo(i));
-      // En táctil no hay pointerenter: se abre con un toque (en el ya abierto, cloakGo no hace nada).
-      pane.addEventListener('click', () => this.cloakGo(i));
-      panes.append(pane);
-      return { ...it.phase, pane };
-    });
     const about = h('p', 'cloak-about-text', sec.querySelector('.cloak-about').textContent);
     const link = h('a', 'cloak-link');
     link.append(h('span', 'cloak-link-text', 'cloakstudios.app'), h('span', 'cloak-link-arrow', '↗'));
@@ -477,18 +451,7 @@ export class DetailPanel {
     link.target = '_blank';
     link.rel = 'noopener';
     link.append(h('span', 'sr-only', reelSrc.querySelector('.sr-only')?.textContent ?? ''));
-    wrap.append(head, panes, about, link);
-    this.cloakPhases = phases;
-    this.cloakIndex = -1;
-    this.cloakGo(this.cloakLast ?? 1, true);
-    phases.forEach((p) => p.enter?.(true));
-
-    const loop = (now) => {
-      for (const p of this.cloakPhases ?? []) p.frame?.(now);
-      this.cloakRaf = requestAnimationFrame(loop);
-    };
-    cancelAnimationFrame(this.cloakRaf);
-    this.cloakRaf = requestAnimationFrame(loop);
+    wrap.append(head, this.cloakVideo(reelSrc, calm, h), about, link);
 
     // Título: letras al azar que se fijan de izquierda a derecha.
     if (!calm) {
@@ -508,121 +471,19 @@ export class DetailPanel {
     return wrap;
   }
 
-  /* Abre otro panel en el detalle de cLoak Studios. */
-  cloakStep(dir) {
-    const n = this.cloakPhases.length;
-    this.cloakGo((this.cloakIndex + dir + n) % n);
-  }
-
-  cloakGo(i) {
-    if (i === this.cloakIndex) return;
-    this.cloakPhases.forEach((p, k) => p.pane.classList.toggle('is-on', k === i));
-    this.cloakIndex = i;
-    this.cloakLast = i;
-  }
-
-  /* Panel de la web: el descenso en vídeo. Los primeros 12 s son la pantalla de carga y el «Bienvenido», todo en
-     blanco: se repite solo el tramo de la montaña. */
+  /* Un recorrido grabado por cloakstudios.app, en bucle. */
   cloakVideo(reelSrc, calm, h) {
-    const FROM = 12;
     const el = h('div', 'cloak-media');
     const video = reelSrc.querySelector('video').cloneNode(true);
     video.className = 'phase-video';
-    video.loop = false;
     video.preload = 'auto';
-    video.removeAttribute('poster');   // el póster es la pantalla de carga, en blanco
+    video.muted = true;   // el clon no hereda el silencio, y sin él no arranca solo
     video.disablePictureInPicture = true;   // sin los botones del navegador encima (imagen en imagen)
     video.setAttribute('disableremoteplayback', '');
-    const jump = () => { if (video.currentTime < FROM - 0.3) video.currentTime = FROM; };
-    video.addEventListener('loadedmetadata', jump);
-    video.addEventListener('timeupdate', jump);
-    video.addEventListener('ended', () => { video.currentTime = FROM; if (!calm) video.play().catch(() => {}); });
     el.append(video);
     this.reel = video;
-    return {
-      el,
-      enter: () => { jump(); if (!calm) video.play().catch(() => {}); },
-      leave: () => video.pause(),
-    };
-  }
-
-  /* Panel de así se hizo. Una foto del mismo plano en dos versiones apiladas (arriba el render final de Cycles,
-     abajo el modelo técnico de Blender) que una barra separa: se arrastra para comparar. En reposo se mece sola. */
-  cloakSplit(calm, h) {
-    const el = h('div', 'cloak-media');
-    const frame = h('div', 'split-frame');
-    const canvas = h('canvas', 'split-canvas');
-    const howText = t('cloak.how') || 'Así se hizo: el mismo plano en Blender, del modelo al render final';
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', howText);
-    const img = new Image();
-    img.src = `${import.meta.env.BASE_URL}cloak-split.webp`;
-    const handle = h('span', 'split-handle');
-    handle.tabIndex = 0;
-    handle.setAttribute('role', 'slider');
-    handle.setAttribute('aria-label', t('cloak.drag') || 'Arrastra para comparar');
-    handle.setAttribute('aria-valuemin', '0');
-    handle.setAttribute('aria-valuemax', '100');
-    handle.append(h('i', 'split-grip'));
-    frame.append(canvas, h('span', 'split-tag l', t('cloak.model') || 'Modelo'), h('span', 'split-tag r', t('cloak.result') || 'Resultado'), handle);
-    el.append(frame);
-
-    let split = 0.5;
-    let touched = false;
-    const set = (v) => {
-      split = Math.min(1, Math.max(0, v));
-      frame.style.setProperty('--split', split.toFixed(4));
-      handle.setAttribute('aria-valuenow', String(Math.round(split * 100)));
-    };
-    set(0.5);
-    const fromEvent = (e) => { const r = frame.getBoundingClientRect(); set((e.clientX - r.left) / r.width); };
-    frame.addEventListener('pointerdown', (e) => {
-      touched = true;
-      frame.setPointerCapture(e.pointerId);
-      frame.classList.add('is-drag');
-      fromEvent(e);
-    });
-    frame.addEventListener('pointermove', (e) => { if (frame.classList.contains('is-drag')) fromEvent(e); });
-    const up = () => frame.classList.remove('is-drag');
-    frame.addEventListener('pointerup', up);
-    frame.addEventListener('pointercancel', up);
-    handle.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      e.stopPropagation();   // con la barra enfocada, las flechas la mueven en vez de cambiar de fase
-      touched = true;
-      set(split + (e.key === 'ArrowLeft' ? -0.05 : 0.05));
-    });
-
-    const ctx = canvas.getContext('2d');
-    let drawn = -1;
-    return {
-      el,
-      enter: () => { drawn = -1; },
-      frame: (now) => {
-        if (!touched && !calm) set(0.5 + 0.22 * Math.sin(now * 0.0009));
-        if (!img.complete || !img.naturalWidth) return;
-        // El lienzo sigue el tamaño del panel, que cambia al abrirse y cerrarse.
-        const dpr = Math.min(devicePixelRatio || 1, 2);
-        const W = Math.max(1, Math.round(frame.clientWidth * dpr));
-        const H = Math.max(1, Math.round(frame.clientHeight * dpr));
-        if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; drawn = -1; }
-        if (drawn === split) return;
-        drawn = split;
-        // Cada mitad de la foto cubre el panel entero (como object-fit: cover), centrada.
-        const sw = img.naturalWidth;
-        const sh = img.naturalHeight / 2;
-        const k = Math.max(W / sw, H / sh);
-        const vw = W / k;
-        const vh = H / k;
-        const x0 = (sw - vw) / 2;
-        const y0 = (sh - vh) / 2;
-        const x = Math.round(split * W);
-        // izquierda: el modelo (mitad de abajo); derecha: el resultado (mitad de arriba)
-        if (x > 0) ctx.drawImage(img, x0, sh + y0, (x / W) * vw, vh, 0, 0, x, H);
-        if (x < W) ctx.drawImage(img, x0 + (x / W) * vw, y0, vw - (x / W) * vw, vh, x, 0, W - x, H);
-      },
-    };
+    if (!calm) video.play().catch(() => {});
+    return el;
   }
 
   /* «Contacto»: todo va dentro de la tarjeta, grande y centrada. Arriba el título; en el centro,
@@ -770,10 +631,8 @@ export class DetailPanel {
     this.pipeline?.stop();
     this.prism?.stop();
     this.reel?.pause();
-    cancelAnimationFrame(this.cloakRaf);
     this.cloakToken = (this.cloakToken ?? 0) + 1;
     this.cloakAlive = null;
-    this.cloakPhases = null;
     clearInterval(this.clockTimer);
     cancelAnimationFrame(this.hiveRaf);
     clearTimeout(this.decay);

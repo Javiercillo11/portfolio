@@ -8,14 +8,11 @@ import '@fontsource/martian-mono/latin-400.css';
 import '@fontsource/kode-mono/latin-400.css';
 import { initI18n } from './i18n.js';
 import { initPage } from './ui/page.js';
-import { Cursor } from './ui/Cursor.js';
 
 const root = document.documentElement;
 
 initI18n();
 initPage();
-// El mismo cursor (aro y burbujas) en toda la web, con y sin 3D; solo con ratón.
-if (Cursor.supported()) new Cursor();
 
 /* Sin WebGL 2, o si la escena falla al arrancar, queda la página sin 3D. */
 function fallback(error) {

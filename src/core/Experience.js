@@ -673,7 +673,7 @@ export async function start() {
   // Calidad por debajo de la alta: se dice bajo la línea de carga.
   if (quality.index > 0) loaderNote.textContent = `${t('loader.quality')}: ${t(`loader.${quality.level.name}`)}`;
 
-  /* Interfaz lista (al acabar la entrada): HUD, esquina, cursor propio y, cuando el navegador esté desocupado, las
+  /* Interfaz lista (al acabar la entrada): HUD, esquina y, cuando el navegador esté desocupado, las
      imágenes que solo se ven al abrir una tarjeta, para que estén en caché al llegar. */
   let uiShown = false;
   const uiReady = () => {
@@ -685,7 +685,7 @@ export async function start() {
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
     idle(() => {
       const shots = [...document.querySelectorAll('.project[data-shot]')].map((p) => p.dataset.shot);
-      for (const src of [...shots, 'cloak-split.webp']) {
+      for (const src of shots) {
         const img = new Image();
         img.decoding = 'async';
         img.src = `${import.meta.env.BASE_URL}${src}`;

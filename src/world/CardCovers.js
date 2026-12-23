@@ -458,47 +458,31 @@ function contact() {
   };
 }
 
-/* cLoak Studios: el plano del Cervino de su web, mitad modelo (malla y curvas de nivel) y mitad render final,
-   con la cortina del comparador del detalle yendo y viniendo. Sin rótulos: el logo en 3D flota en el centro
-   (CardLogo, en la escena). */
+/* cLoak Studios: la portada de su web, una puerta de luz en la oscuridad, que respira despacio. Sin rótulos: el logo en
+   3D flota en el centro (CardLogo, en la escena). */
 const CLOAK_LOGO = { x: 256, y: 160, w: 250 };   // centro y ancho del logo en el lienzo
 function cloak() {
-  // cloak-split.webp: arriba el render (1280 × 720), abajo el mismo plano en modelo.
-  let split = null;
+  let hero = null;
   const im = new Image();
-  im.onload = () => { split = im; };
-  im.src = `${import.meta.env.BASE_URL}cloak-split.webp`;
+  im.onload = () => { hero = im; };
+  im.src = `${import.meta.env.BASE_URL}cloak-hero.webp`;
   const draw = (ctx, t) => {
     ctx.globalCompositeOperation = 'source-over';
-    const sx = 256 + 190 * Math.sin(t * 0.45);
-    const zoom = 1.03 + 0.02 * Math.sin(t * 0.2);
-    const dw = 569 * zoom; const dh = 320 * zoom; const dx = (CW - dw) / 2; const dy = (CH - dh) / 2 + 6;
-    if (split) {
-      ctx.drawImage(split, 0, 720, 1280, 720, dx, dy, dw, dh);
-      ctx.save();
-      ctx.beginPath(); ctx.rect(sx, 0, CW - sx, CH); ctx.clip();
-      ctx.drawImage(split, 0, 0, 1280, 720, dx, dy, dw, dh);
-      // El render, con sus nubes blancas, se rebaja y se tiñe de violeta para que no queme el vidrio.
-      ctx.fillStyle = 'rgba(30,8,58,.42)';
-      ctx.fillRect(sx, 0, CW - sx, CH);
-      ctx.restore();
+    if (hero) {
+      const zoom = 1.06 + 0.04 * Math.sin(t * 0.3);
+      const k = Math.max(CW / hero.naturalWidth, CH / hero.naturalHeight) * zoom;
+      const dw = hero.naturalWidth * k; const dh = hero.naturalHeight * k;
+      // La puerta está en el centro de la imagen: se lleva a la derecha del logo (los bordes de la imagen son negros).
+      ctx.drawImage(hero, 442 - dw / 2, (CH - dh) / 2, dw, dh);
     }
-    // Un velo oscuro en el centro, detrás del logo, para que se lea sobre las nubes.
-    const v = ctx.createRadialGradient(256, 160, 30, 256, 160, 230);
-    v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,.15)');
-    ctx.fillStyle = v;
+    // La puerta es blanca: se tiñe de violeta para que no queme el vidrio ni se coma el logo.
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#7a52a8';
     ctx.fillRect(0, 0, CW, CH);
-    // Cortina del comparador.
-    ctx.globalCompositeOperation = 'lighter';
-    glowDot(ctx, sx, 160, 60, '#d400f0', 0.3);
     ctx.globalCompositeOperation = 'source-over';
-    const g = ctx.createLinearGradient(0, 0, 0, CH);
-    g.addColorStop(0, 'rgba(240,107,255,0)'); g.addColorStop(0.15, 'rgba(240,107,255,.9)'); g.addColorStop(0.85, 'rgba(240,107,255,.9)'); g.addColorStop(1, 'rgba(240,107,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(sx - 0.75, 0, 1.5, CH);
   };
-  draw.still = 0;   // fotograma fijo: la cortina en el centro
-  draw.ready = () => !!split;
+  draw.still = 0;
+  draw.ready = () => !!hero;
   return draw;
 }
 

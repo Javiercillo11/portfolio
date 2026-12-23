@@ -239,6 +239,8 @@ section + section { border-top: 1px solid var(--border); }
 :where(#cloak-studios, .detail-body) .cloak-head ~ .grid .project { box-shadow: inset 0 2px 0 rgba(212, 0, 240, .7); }
 .cloak-about { color: var(--muted); max-width: 68ch; margin: -8px 0 24px; }
 .cloak-links { margin-top: 20px; }
+/* Cuatro servicios: dos y dos, sin dejar uno suelto. */
+@media (min-width: 700px) { .cloak-facts + .grid { grid-template-columns: repeat(2, 1fr); } }
 /* Bucle del descenso de la web, enlazado. En la página clásica va bajo la entradilla. */
 .cloak-reel { display: block; max-width: 760px; margin: 0 0 28px; color: inherit; text-decoration: none; }
 .cloak-reel-frame { display: block; }
@@ -253,8 +255,8 @@ section + section { border-top: 1px solid var(--border); }
   box-shadow: 0 0 0 1px rgba(124, 0, 196, .25), 0 18px 60px -18px rgba(212, 0, 240, .55);
   transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s;
 }
+@media (min-width: 901px) { .cloak-reel video { aspect-ratio: 1536 / 650; } }   /* la versión de escritorio es más apaisada */
 .cloak-reel-label { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; font: 400 .8rem var(--mono); color: var(--muted); }
-.cloak-reel-credit { display: block; margin-top: 6px; font: 400 .66rem var(--mono); color: var(--muted); opacity: .75; }
 .cloak-reel-label b { font-weight: 600; color: #e05cf5; transition: color .25s; }
 .cloak-reel:hover video { transform: scale(1.015); box-shadow: 0 0 0 1px rgba(224, 92, 245, .6), 0 22px 70px -16px rgba(212, 0, 240, .75); }
 .cloak-reel:hover .cloak-reel-label b { color: #f3a6ff; }
@@ -581,47 +583,8 @@ html.is-3d .hud-corner {
 .snd-state { min-width: 3ch; text-align: left; }
 .hud-sound[aria-pressed="true"] .snd-state { color: rgb(var(--glow)); }
 
-/* Cursor propio (solo con ratón): un aro pequeño pegado al puntero que suelta burbujas al moverse, más cuanto más
-   rápido. Sobre una tarjeta se rellena y crece, y aparece «Abrir →» a su lado; sobre un botón o un enlace crece un
-   poco. El mismo en toda la web, con y sin 3D y también dentro del detalle. Lo mueve ui/Cursor.js;
-   html.has-cursor esconde el del sistema en todas partes. */
-html.has-cursor, html.has-cursor * { cursor: none !important; }
-html.has-cursor .mouse, html.has-cursor .mouse-bubbles { display: block; }
-.mouse, .mouse-bubbles { display: none; position: fixed; left: 0; top: 0; pointer-events: none; }
-.mouse { z-index: 60; width: 0; height: 0; opacity: 0; transition: opacity .25s; }
-.mouse.is-on { opacity: 1; }
-.mouse-ring {
-  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
-  border: 1.5px solid #fff; background: rgba(255, 255, 255, 0);
-  box-shadow: 0 0 0 1px rgba(0, 6, 20, .35), inset 0 0 0 1px rgba(0, 6, 20, .25);
-  transition: scale .35s cubic-bezier(.16, 1, .3, 1), background .3s;
-}
-.mouse.is-link .mouse-ring { scale: 1.6; }
-.mouse.is-card .mouse-ring { scale: 1.8; background: rgba(255, 255, 255, .28); }
-.mouse-label {
-  position: absolute; left: 0; top: 0; translate: 14px -50%; white-space: nowrap;
-  font: 400 .7rem/1 var(--hud-mono); letter-spacing: .22em; text-transform: uppercase; color: #fff;
-  text-shadow: 0 1px 8px rgba(0, 4, 18, .8);
-  opacity: 0; transition: opacity .2s, translate .35s cubic-bezier(.16, 1, .3, 1);
-}
-.mouse-label::after { content: " →"; }
-.mouse.is-card .mouse-label { opacity: 1; translate: 20px -50%; }
-.mouse-bubbles { z-index: 59; inset: 0; overflow: hidden; }
-.mouse-bubbles i {
-  position: absolute; left: 0; top: 0; border-radius: 50%; border: 1px solid rgba(225, 242, 255, .65);
-  animation:
-    mouse-rise 1.9s cubic-bezier(.3, .1, .6, 1) forwards,
-    mouse-sway .8s ease-in-out infinite alternate,
-    mouse-fade 1.9s linear forwards;
-}
-/* Tres animaciones independientes, cada una con su propiedad, para que el movimiento sea continuo: la subida hacia la
-   superficie (translate, un solo tramo), el vaivén a un lado y al otro (transform) y el fundido del final (opacity). */
-@keyframes mouse-rise { to { translate: 0 -210px; scale: .8; } }
-@keyframes mouse-sway { from { transform: translateX(calc(var(--dx) * -1)); } to { transform: translateX(var(--dx)); } }
-@keyframes mouse-fade { 0%, 60% { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .hud-index, .hud-index-ticks i, .hud-index-ticks span, .mouse-ring, .mouse-label { transition: none; }
-  .mouse-bubbles { display: none !important; }
+  .hud-index, .hud-index-ticks i, .hud-index-ticks span { transition: none; }
 }
 
 /* ── Portada: terminal de vidrio ──
@@ -990,7 +953,7 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
 @media (prefers-reduced-motion: reduce) { .contact > *, .contact-label.is-swap > * { animation: none; } }
 
 /* «cLoak Studios»: dentro de la tarjeta (mismo tamaño que .contact). Arriba a la izquierda, la C con
-   el título; en el centro, el bucle del descenso de la web. */
+   el título; en el centro, el recorrido por la web en vídeo. */
 .cloak { position: relative; width: var(--cw); aspect-ratio: 1.6; font-family: var(--hud-mono); color: #f3e8ff; }
 .cloak > * { animation: detail-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
 .cloak .contact-head { max-width: 50%; }
@@ -1016,23 +979,11 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
   mask: radial-gradient(circle var(--veil) at var(--mx, -100px) var(--my, -100px), #000 45%, transparent 100%);
 }
 .cloak .veil.is-revealed .veil-reveal { -webkit-mask: radial-gradient(circle var(--veil) at 0 50%, #000 45%, transparent 100%); mask: radial-gradient(circle var(--veil) at 0 50%, #000 45%, transparent 100%); }
-/* Dos paneles en fila bajo la cabecera: así se hizo (modelo frente a resultado) y la web. El abierto ocupa más
-   y enseña su descripción; los dos se ven siempre. */
-.cloak-panes { position: absolute; left: 6.5%; right: 6.5%; top: 29%; bottom: 20%; display: flex; gap: 1.2%; animation-delay: .12s; }
-.cloak-pane {
-  position: relative; flex: 1; min-width: 0; overflow: hidden; border: 1px solid rgba(224, 92, 245, .28); background: #0a0612;
-  transition: flex .6s cubic-bezier(.16, 1, .3, 1), border-color .3s;
-}
-.cloak-pane.is-on { flex: 1.9; border-color: rgba(224, 92, 245, .75); box-shadow: 0 0 34px -10px rgba(212, 0, 240, .6); }
-.cloak-media { position: absolute; inset: 0; }
-/* Velo abajo para el rótulo de cada panel. */
-.cloak-pane::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(10, 4, 16, .94), rgba(10, 4, 16, .25) 45%, transparent 62%); }
-.cloak-pane-cap { position: absolute; left: 4.5%; right: 4.5%; bottom: 6%; z-index: 1; display: grid; gap: 4px; pointer-events: none; }
-.cloak-pane-cap small { font: 500 .62rem/1 var(--hud-mono); letter-spacing: .12em; color: #e05cf5; }
-.cloak-pane-cap b { font: 400 clamp(1rem, 1.7vw, 1.4rem)/1.1 var(--section-font); text-transform: uppercase; color: #fff; font-weight: 400; }
-.cloak-pane-cap span { font-size: clamp(.66rem, .82vw, .76rem); line-height: 1.5; color: #e2d4f5; max-height: 0; opacity: 0; overflow: hidden; transition: opacity .4s, max-height .6s cubic-bezier(.16, 1, .3, 1); }
-.cloak-pane.is-on .cloak-pane-cap span { max-height: 5em; opacity: 1; }
-.cloak-about-text { position: absolute; left: 6.5%; bottom: 7.5%; max-width: 62%; margin: 0; font-size: clamp(.68rem, .85vw, .8rem); line-height: 1.6; color: #b9a9d6; animation-delay: .2s; }
+/* El vídeo de la web, a todo el ancho entre la cabecera y el texto. Está grabado casi con la proporción de este hueco. */
+.cloak-media { position: absolute; left: 6.5%; right: 6.5%; top: 26.5%; bottom: 21.5%; overflow: hidden; border: 1px solid rgba(224, 92, 245, .55); background: #050505; box-shadow: 0 0 34px -10px rgba(212, 0, 240, .6); }
+.cloak > .cloak-media { animation-delay: .12s; }
+.phase-video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; pointer-events: none; }
+.cloak-about-text { position: absolute; left: 6.5%; right: 6.5%; bottom: 5.5%; margin: 0; font-size: clamp(.68rem, .85vw, .8rem); line-height: 1.6; color: #b9a9d6; animation-delay: .2s; }
 /* Botón de la web: un filo de luz que da vueltas al borde y una flecha que se mece; al pasar, se llena de magenta
    y la flecha sale disparada y vuelve. */
 .cloak-link {
@@ -1055,44 +1006,14 @@ html.is-3d .contact .contact-credits { position: absolute; left: 0; top: 100%; m
 @keyframes cloak-orbit { to { transform: translate(-50%, -50%) rotate(1turn); } }
 @keyframes cloak-bob { 0%, 100% { transform: none; } 50% { transform: translate(2px, -2px); } }
 @keyframes cloak-fly { 0% { transform: none; } 45% { transform: translate(14px, -14px); opacity: 0; } 46% { transform: translate(-12px, 12px); opacity: 0; } 100% { transform: none; opacity: 1; } }
-/* Comparador de modelo frente a resultado (la barra se arrastra) y vídeo del descenso: llenan su panel. */
-.split-frame { position: absolute; inset: 0; overflow: hidden; cursor: ew-resize; touch-action: pan-y; --split: .5; }
-.split-canvas { display: block; width: 100%; height: 100%; }
-.phase-video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.split-handle { position: absolute; top: 0; bottom: 0; left: calc(var(--split) * 100%); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, .7); outline: 0; }
-.split-grip {
-  position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
-  background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, .45), 0 0 0 4px rgba(212, 0, 240, .35);
-  transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s;
-}
-/* Tres rayas en el tirador, como un agarre. */
-.split-grip::before { content: ""; position: absolute; left: 11px; right: 11px; top: 11px; bottom: 11px; background: repeating-linear-gradient(90deg, #7c00c4 0 2px, transparent 2px 5px); }
-.split-frame:hover .split-grip, .split-frame.is-drag .split-grip { transform: scale(1.12); }
-.split-handle:focus-visible .split-grip { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #d400f0; }
-.split-tag { position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; font: 500 .62rem/1 var(--hud-mono); letter-spacing: .14em; text-transform: uppercase; color: #fff; background: rgba(10, 6, 24, .62); pointer-events: none; }
-.split-tag.l { left: 12px; border: 1px solid rgba(85, 223, 255, .6); }
-.split-tag.r { right: 12px; border: 1px solid rgba(224, 92, 245, .6); }
-/* Altímetro en las esquinas de arriba, como el marcador de la web. */
-.reel-hud { position: absolute; inset: 0; pointer-events: none; font: 400 .62rem/1 var(--hud-mono); letter-spacing: .08em; color: rgba(255, 255, 255, .88); text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
-.reel-hud b { font-weight: 500; color: #fff; font-variant-numeric: tabular-nums; }
-.reel-c { position: absolute; }
-.reel-c.tl { left: 14px; top: 12px; }
-.reel-c.tr { right: 14px; top: 12px; }
-.reel-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, .2); }
-.reel-bar::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #d400f0, #c4b5fd); }
 @media (max-width: 900px) {
   .cloak .contact-head { max-width: none; }
-  /* En estrecho la cabecera sale por encima de la tarjeta, los paneles van uno encima del otro y, debajo de la
-     tarjeta, el enlace a la web y el texto del estudio. */
-  .cloak-panes { top: 6%; bottom: 6%; flex-direction: column; }
+  /* En estrecho la cabecera sale por encima de la tarjeta, el vídeo la llena y, debajo, el enlace a la web y el texto. */
+  .cloak-media { left: 5%; right: 5%; top: 6%; bottom: 6%; }
   .cloak-link { top: calc(100% + 16px); right: auto; left: 0; }
-  .cloak-about-text { top: 100%; bottom: auto; max-width: none; margin-top: 70px; }
-  /* El panel cerrado queda en una franja baja: solo su rótulo; etiquetas, tirador y altímetro, en el abierto. */
-  .cloak-pane:not(.is-on) :is(.split-tag, .split-handle, .reel-hud) { display: none; }
-  /* Ni el abierto tiene alto para la descripción: se cortaría y pisaría el tirador. Queda el número y el título. */
-  .cloak-pane-cap span { display: none; }
+  .cloak-about-text { top: 100%; bottom: auto; margin-top: 70px; }
 }
-@media (prefers-reduced-motion: reduce) { .cloak > *, .cloak-link::before, .cloak-link-arrow { animation: none; } .cloak-pane, .cloak-pane-cap span, .cloak .veil, .split-grip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cloak > *, .cloak-link::before, .cloak-link-arrow { animation: none; } .cloak .veil { transition: none; } }
 
 /* «Skills»: todo dentro de la tarjeta (mismo tamaño que .contact). Izquierda: título y panal de iconos;
    derecha: el icono activo en partículas y su rótulo. */

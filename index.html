@@ -7,7 +7,7 @@
 <meta name="description" content="Portafolio de Javier Sánchez, desarrollador de software especializado en Angular, NestJS, Docker e IA generativa con LLMs.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#000008">
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M22 22 12 32l10 10M42 22l10 10-10 10' fill='none' stroke='%232dd4bf' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M36 18 28 46' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Vista previa al compartir el enlace (LinkedIn, WhatsApp, Slack, X…). Las URL de la imagen tienen que ser absolutas. -->
 <link rel="canonical" href="https://javiercillo11.github.io/portfolio/">
@@ -141,10 +141,6 @@
   </button>
 </div>
 
-<!-- Cursor propio en escritorio (ui/Cursor.js): un aro que suelta burbujas al moverse; sobre una tarjeta se rellena
-     y aparece «Abrir →» al lado. -->
-<div class="mouse" id="cursor" aria-hidden="true"><i class="mouse-ring"></i><span class="mouse-label" id="cursor-label">Abrir</span></div>
-<div class="mouse-bubbles" id="cursor-bubbles" aria-hidden="true"></div>
 
 <aside class="detail" id="detail" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Detalle de la sección" data-i18n-attr="aria-label:detail.label" hidden>
   <button class="detail-close" id="detail-close" type="button"><span data-i18n="detail.close">Cerrar</span></button>
@@ -371,47 +367,47 @@
         </div>
       </div>
       <p class="section-lead" data-i18n="cloak.lead">Mi proyecto más ambicioso hasta la fecha: mi propio estudio de desarrollo digital.</p>
-      <p class="cloak-about" data-i18n="cloak.about">cLoak Studios es un estudio independiente: páginas web, aplicaciones de gestión y soluciones digitales para que los negocios trabajen mejor y crezcan. Llevo cada proyecto de principio a fin, con trato directo.</p>
+      <p class="cloak-about" data-i18n="cloak.about">cLoak Studios nace de mis ganas de aprender y enfrentarme a nuevos retos. Es mi gran proyecto personal, en el que pongo cada día todo lo que sé y, sobre todo, mucha ilusión. Un espacio donde puedo dar forma a mis ideas, explorar y seguir aprendiendo con cada proyecto. Es mi manera de descubrir hasta dónde puedo llegar.</p>
       <a class="cloak-reel" href="https://www.cloakstudios.app" target="_blank" rel="noopener">
         <span class="cloak-reel-frame">
-          <video muted loop playsinline preload="none" poster="/cloak-descent.jpg" aria-hidden="true">
+          <video muted loop playsinline preload="none" poster="/cloak-web.jpg" aria-hidden="true">
             <!-- En pantallas estrechas el vídeo se ve pequeño: basta la versión de 480p (la mitad de peso). -->
-            <source src="/cloak-descent-480.webm" type="video/webm" media="(max-width: 900px)">
-            <source src="/cloak-descent-480.mp4" type="video/mp4" media="(max-width: 900px)">
-            <source src="/cloak-descent.webm" type="video/webm">
-            <source src="/cloak-descent.mp4" type="video/mp4">
+            <source src="/cloak-web-480.mp4" type="video/mp4" media="(max-width: 900px)">
+            <source src="/cloak-web.mp4" type="video/mp4">
           </video>
         </span>
-        <span class="cloak-reel-label"><span data-i18n="cloak.reel">El descenso de cloakstudios.app</span> <b>cloakstudios.app ↗</b></span>
+        <span class="cloak-reel-label"><span data-i18n="cloak.reel">Un recorrido por cloakstudios.app</span> <b>cloakstudios.app ↗</b></span>
         <span class="sr-only" data-i18n="a11y.newTab">(se abre en una pestaña nueva)</span>
-        <small class="cloak-reel-credit" data-i18n="cloak.credit">Relieve de la cima: swissALTI3D © swisstopo</small>
       </a>
       <div class="cloak-facts">
         <h3 class="group-title" data-i18n="cloak.factsTitle">En cifras</h3>
         <ul class="cloak-metrics">
-          <li><b data-count="1287">1.287</b> <span data-i18n="cloak.m1">fotogramas trazados por rayos en Blender (Cycles)</span></li>
-          <li><b data-count="2.44" data-dec="2" data-unit=" m">2,44 m</b> <span data-i18n="cloak.m2">de resolución en el relieve real del Cervino (swisstopo)</span></li>
-          <li><b data-count="4.3" data-dec="1" data-unit=" MB">4,3 MB</b> <span data-i18n="cloak.m3">de carga inicial en escritorio (2,8 MB en móvil)</span></li>
-          <li><b data-count="48">48</b> <span data-i18n="cloak.m4">tests automáticos</span></li>
+          <li><b data-count="4">4</b> <span data-i18n="cloak.m1">servicios para negocios, cada uno con su demostración</span></li>
+          <li><b data-count="76">76</b> <span data-i18n="cloak.m2">tests automáticos con Playwright</span></li>
         </ul>
         <h3 class="group-title" data-i18n="cloak.stackTitle">Stack</h3>
-        <ul class="tags cloak-stack"><li>three.js · WebGPU</li><li>TSL</li><li>Svelte 5</li><li>TypeScript</li><li>Lenis</li><li>Vite</li><li>Blender · Cycles</li><li>glTF Transform · KTX2</li><li>Supabase</li><li>GitHub Actions</li></ul>
+        <ul class="tags cloak-stack"><li>Astro</li><li>three.js</li><li>GSAP</li><li>TypeScript</li><li>Blender</li><li>glTF Transform</li><li>Playwright</li><li>Supabase</li><li>GitHub Actions</li></ul>
       </div>
       <div class="grid">
         <article class="card project">
           <span class="project-kicker">01</span>
-          <h3 data-i18n="cloak.s1.t">Páginas web para negocios</h3>
-          <p data-i18n="cloak.s1.d">Web profesional, adaptada a la identidad del negocio, responsive y preparada para SEO.</p>
+          <h3 data-i18n="cloak.s1.t">Páginas web</h3>
+          <p data-i18n="cloak.s1.d">Tu web en 3D, hecha a medida e igual de bien en el móvil que en el PC.</p>
         </article>
         <article class="card project">
           <span class="project-kicker">02</span>
-          <h3 data-i18n="cloak.s2.t">Aplicaciones de gestión</h3>
-          <p data-i18n="cloak.s2.d">Clientes, citas, empleados, inventario, pedidos, paneles y automatización.</p>
+          <h3 data-i18n="cloak.s2.t">Tu negocio en una app</h3>
+          <p data-i18n="cloak.s2.d">Clientes, proveedores, facturas y empleados, en un solo sitio.</p>
         </article>
         <article class="card project">
           <span class="project-kicker">03</span>
-          <h3 data-i18n="cloak.s3.t">QR para conseguir reseñas</h3>
-          <p data-i18n="cloak.s3.d">QR personalizado con acceso directo a la página de reseñas y material imprimible.</p>
+          <h3 data-i18n="cloak.s3.t">Carta digital con QR</h3>
+          <p data-i18n="cloak.s3.d">Se escanea y se abre al momento; platos y precios se cambian al instante.</p>
+        </article>
+        <article class="card project">
+          <span class="project-kicker">04</span>
+          <h3 data-i18n="cloak.s4.t">Placa NFC para reseñas</h3>
+          <p data-i18n="cloak.s4.d">Se acerca el móvil a la placa y se abre la página de reseñas.</p>
         </article>
       </div>
       <div class="links cloak-links">
